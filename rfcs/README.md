@@ -51,7 +51,9 @@ Each RFC has one of the following statuses:
 
 ## Active RFCs
 
-None.
+| Number | Title | Status | Author | Created |
+|--------|-------|--------|--------|---------|
+| 0018 | [`foreach` Composition Step](0018-foreach.md) | Draft | Charlie Holland | 2026-11-29 |
 
 ## Process
 
