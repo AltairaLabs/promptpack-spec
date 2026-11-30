@@ -188,6 +188,8 @@ compositions:
 
 `durable` is a boolean, and it defaults to `false`. It means exactly one thing: the run must survive orchestrator restarts (G5). Everything else in this RFC, waiting included, applies to every composition.
 
+`durable: true` is a requirement, not a hint. A runtime that cannot provide G5 MUST reject the composition at load time, with an error that names the composition and says durability is unsupported. It MUST NOT run the composition non-durably, whether by default, as a fallback, or under an operator setting. See [Runtime Support Levels](#runtime-support-levels).
+
 ### Suspension and Ready Steps
 
 A run often has nothing to do but wait: for a long agent step, for an event, or for a decision. A runtime MAY suspend a run between step executions, releasing whatever process or request was carrying it, and resume it later. Suspension never shows in the composition's result.
@@ -422,9 +424,9 @@ RFC 0010 defines Levels 0 to 3 for compositions. This RFC adds to them as follow
 
 Level 4 requires Level 2 but not Level 3. Vendor extension kinds (Level 3) and durability are independent. The numbers record the order in which the levels were defined; they are not a ladder.
 
-A runtime below Level 4 that loads a composition with `durable: true` MUST NOT run it as though it were durable. Whether it MUST refuse the composition, or MAY run it non-durably under an explicit opt-in, is [Unresolved Question 1](#unresolved-questions).
+A runtime below Level 4 MUST reject, at load time, any composition with `durable: true`. There is no opt-in: no flag, test mode or operator setting lets a runtime below Level 4 run such a composition. A pack that declares it needs restart survival either gets it or does not run.
 
-**Single-process runtimes.** A runtime that keeps each run in one process for its whole life can be at Level 2. It meets G1 to G4, can wait in process, and can take events from a script. The only guarantee it cannot give is G5. The main case is a test harness, which exercises everything in this RFC except an actual restart.
+**Single-process runtimes.** A runtime that keeps each run in one process for its whole life can be at Level 2. It meets G1 to G4, can wait in process, and can take events from a script. The only guarantee it cannot give is G5, so it rejects `durable: true` compositions like any other runtime below Level 4. The main case is a test harness. It exercises everything in this RFC except an actual restart, using compositions that do not set `durable`.
 
 ## Examples
 
@@ -580,6 +582,7 @@ Each delivery of `service_approved` must name its iteration, for example `approv
 - **Existing runtimes take on new obligations.** G1 to G4, lost executions, waiting and `await_event` join Level 2. A Level 2 runtime that cannot attach a re-dispatch to a live execution, cannot wait, or reloads a pack into a run in flight has work to do before it conforms to the spec version that ships this RFC. For a single-process runtime the work is small, but not zero.
 - **Rejecting early events pushes work onto senders.** A sender that can race ahead of the graph has to retry until the step is waiting. That is easy for a script or an approval UI, and awkward for fire-and-forget integrations.
 - **`on_timeout` is a second way to skip a step.** Its skip rule mirrors `branch`, but authors now have two constructs that make a step conditional.
+- **A test harness cannot run a durable pack as written.** A runtime below Level 4 rejects `durable: true`, so a single-process harness tests a durable composition through a copy with `durable` removed, or the runtime under test has to reach Level 4. That is the price of never running a durability requirement without durability.
 - **The level numbers are not a ladder.** Level 4 does not include Level 3. Readers who assume it does will be misled, so the docs have to say so.
 
 ## Alternatives
@@ -636,7 +639,13 @@ When an executor is lost, dispatch the same attempt again with the same key, and
 
 Make `await_event` invalid unless `durable: true` is set, on the grounds that waits are long.
 
-**Why not chosen:** Hosts already impose waits on compositions the author marked non-durable, and the spec has to define those anyway. Treating a declared wait more strictly than an imposed one would be inconsistent, and it would stop a single-process test harness from running a pack's waits without a durability opt-in. A validator warning keeps the useful part of the rule.
+**Why not chosen:** Hosts already impose waits on compositions the author marked non-durable, and the spec has to define those anyway. Treating a declared wait more strictly than an imposed one would be inconsistent, and, because a runtime below Level 4 rejects `durable: true`, it would stop a single-process test harness from running any declared wait at all. A validator warning keeps the useful part of the rule.
+
+### Alternative 10: Let a runtime below Level 4 run `durable: true` under an explicit opt-in
+
+Reject `durable: true` by default, but let an operator ask for non-durable execution, for example with a test-mode flag, so that a single-process harness can run the production pack as written.
+
+**Why not chosen:** An opt-in that exists for testing also exists in production, and the pack cannot tell which environment it is in. The failure it permits is the worst kind for this feature: a run that waits for a day, loses its state on a restart, and reports nothing until someone notices it never finished. `durable: true` is only worth declaring if every runtime that accepts the pack honours it. A harness pays a small, visible cost instead: it tests a copy without `durable`, or the runtime reaches Level 4.
 
 ## Adoption Strategy
 
@@ -656,18 +665,13 @@ Runtimes:
 
 1. **To stay at Level 2:** meet G1 to G4, record lost executions as interrupted, let steps wait (or refuse holds they cannot keep), meet the suspension rule, and either implement `timeout` and `await_event` or reject compositions that use them.
 2. **To reach Level 4:** meet G5.
-3. **Below Level 4:** handle `durable: true` according to the outcome of Unresolved Question 1.
+3. **Below Level 4:** reject any composition with `durable: true` at load time.
 
 ## Unresolved Questions
 
-1. **What should a runtime below Level 4 do with `durable: true`?** This RFC leaves the decision open. Waiting no longer depends on it, since every composition can wait. What remains is whether a runtime that cannot survive restarts may run a pack that says it must. There are two positions:
-   - **Always refuse.** The runtime rejects the composition at load time: the pack declared that it needs restart survival, and the runtime cannot provide it. The cost is that a single-process test harness cannot run the production pack, so it has to test a copy with `durable` removed.
-   - **Refuse by default, with an explicit opt-in.** The runtime rejects the composition unless its operator has explicitly asked for non-durable execution, for example with a test-mode flag. Under the opt-in, it runs the composition like any other and reports that G5 is not provided. The production pack is then testable as-is, and production never silently loses durability, because the opt-in is a deliberate act by the operator, not a fallback the runtime chooses.
-
-   The requester recommends the second position, on the grounds that a capability must never degrade silently, and an explicit opt-in is not silent. The question for review is whether a spec-level opt-in invites misuse in production that outweighs the benefit to local testing. If an opt-in is allowed, should the spec name it, or leave its form to each runtime?
-2. **Should `seconds` have a maximum?** Week-long waits are plausible, and year-long ones are probably mistakes. No limit is proposed.
-3. **Event names inside `foreach`.** Today the delivery names the iteration. Should `await_event` instead allow a keyed event name, such as `event: "${service.name}.approved"`? That would put a reference in a field that is currently a literal.
-4. **Should a tool be able to declare that it deduplicates on the key?** If it could, a runtime could safely re-run a lost attempt that only called such tools, without spending one of the author's retries. That would be a tool-level field, perhaps alongside RFC 0013's `action_scope`, and belongs in its own RFC if there is demand.
+1. **Should `seconds` have a maximum?** Week-long waits are plausible, and year-long ones are probably mistakes. No limit is proposed.
+2. **Event names inside `foreach`.** Today the delivery names the iteration. Should `await_event` instead allow a keyed event name, such as `event: "${service.name}.approved"`? That would put a reference in a field that is currently a literal.
+3. **Should a tool be able to declare that it deduplicates on the key?** If it could, a runtime could safely re-run a lost attempt that only called such tools, without spending one of the author's retries. That would be a tool-level field, perhaps alongside RFC 0013's `action_scope`, and belongs in its own RFC if there is demand.
 
 ## Implementation Plan
 
@@ -757,12 +761,13 @@ Cases:
 
 Timeout fixtures use a fake clock, which the fixture runner advances. How a runtime exposes a fake clock to a test is up to the runtime.
 
-A single-process runtime can run all of these fixtures. Together they cover everything in this RFC that is observable from outside, except an orchestrator restart. G5 is tested by each runtime's own crash-and-replay suite.
+Shared fixtures that test Level 2 behaviour run against compositions without `durable: true` (for the fixture above, Example 1 with `durable` removed), so a single-process runtime can run all of them. Together they cover everything in this RFC that is observable from outside, except an orchestrator restart. G5 is tested by each runtime's own crash-and-replay suite. One further fixture checks the rejection: a runtime below Level 4 that is given a composition with `durable: true` fails at load, and runs no step.
 
 ### Compatibility Tests
 
 - Every existing composition fixture produces the same result.
 - A runtime that does not implement `timeout`, or cannot deliver events, rejects a composition that uses them, at load time.
+- A runtime below Level 4 rejects a composition with `durable: true` at load time, with or without any runtime-specific setting.
 
 ## Documentation Impact
 
@@ -785,7 +790,7 @@ A per-step limit on tokens, cost or steps. It stays reserved, per RFC 0010.
 
 ### Tools That Deduplicate
 
-See Unresolved Question 4.
+See Unresolved Question 3.
 
 ### Event Buffering
 
@@ -798,6 +803,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-11-29:** Initial draft.
 - **2026-11-30:** Identity, record-once outputs, idempotency keys and definition binding (G1 to G4) now apply to every composition, as part of Level 2. `durable: true` means restart survival (G5) only. Added alternatives for making every composition durable and for a durability enum. Restructured for readability: a summary table, diagrams for the pipeline, restarts, event delivery and timeouts, and identity defined before the guarantees that use it.
 - **2026-11-30:** Reconciled with host-imposed waits (tool calls held for approval or for a client). Added Waiting Steps: a waiting step is pending, not failed, and a runtime that cannot keep a run waiting refuses the hold. G3 is now "at most one live execution per identity": a re-dispatch attaches to the live execution. Separated orchestrator restart (G5, durable only) from executor loss (an interrupted attempt, which `retry` governs, for every composition). Event deliveries carry a delivery ID, so a retried accepted delivery is answered "accepted". `await_event` is allowed in any composition, with a validator warning when it is not durable.
+- **2026-11-30:** Resolved the former Unresolved Question 1: a runtime below Level 4 MUST reject `durable: true` at load time, with no opt-in. Added Alternative 10 (run non-durably under an opt-in), a drawback for test harnesses, and a rejection fixture. Renumbered the remaining unresolved questions.
 
 ## References
 
