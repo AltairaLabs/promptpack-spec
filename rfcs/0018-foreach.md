@@ -60,14 +60,14 @@ A `foreach` step has four parts:
 ```yaml
 - id: builds
   kind: foreach
-  items: ${input.services}
+  items: "${input.services}"
   as: service
-  key: ${service.name}
+  key: "${service.name}"
   max_items: 32
   step:
     kind: agent
     prompt_task: builder
-    input: ${service}
+    input: "${service}"
     output_schema: build_report
     termination: { tool_called: submit_build }
   reduce: { strategy: append, into: reports }
@@ -320,15 +320,15 @@ compositions:
     steps:
       - id: builds
         kind: foreach
-        items: ${input.services}
+        items: "${input.services}"
         as: service
-        key: ${service.name}
+        key: "${service.name}"
         max_items: 32
         step:
           kind: agent
           prompt_task: builder
-          input: ${service}
-          tools: [repo.checkout, build.run, submit_build]
+          input: "${service}"
+          tools: [repo_checkout, build_run, submit_build]
           output_schema: schemas/build-report.json
           termination: { tool_called: submit_build }
           modifiers:
@@ -338,7 +338,7 @@ compositions:
       - id: review
         kind: agent
         prompt_task: reviewer
-        input: ${builds.output.reports}
+        input: "${builds.output.reports}"
         termination: { max_steps: 20 }
 ```
 
@@ -351,13 +351,13 @@ Classify each document in a batch and return a map from document ID to label.
 ```yaml
 - id: classify_all
   kind: foreach
-  items: ${input.documents}
+  items: "${input.documents}"
   as: doc
-  key: ${doc.id}
+  key: "${doc.id}"
   step:
     kind: prompt
     prompt_task: doc_classifier
-    input: ${doc.text}
+    input: "${doc.text}"
     output_schema: schemas/label.json
   reduce: { strategy: barrier, into: labels }
 ```
@@ -371,20 +371,20 @@ Build and test each service. The inner step is a `parallel`, whose branches keep
 ```yaml
 - id: per_service
   kind: foreach
-  items: ${input.services}
+  items: "${input.services}"
   as: service
-  key: ${service.name}
+  key: "${service.name}"
   step:
     kind: parallel
     branches:
       - id: build
         kind: tool
-        tool: build.run
-        args: { repo: ${service.repo} }
+        tool: build_run
+        args: { repo: "${service.repo}" }
       - id: test
         kind: tool
-        tool: test.run
-        args: { repo: ${service.repo} }
+        tool: test_run
+        args: { repo: "${service.repo}" }
     reduce: { strategy: barrier, into: results }
   reduce: { strategy: append, into: services }
 ```
@@ -398,7 +398,7 @@ With `services: []`, Example 1's `builds` step runs no iterations and succeeds w
 ```yaml
 - id: require_services
   kind: branch
-  predicate: { path: ${input.services}, op: not_equals, value: [] }
+  predicate: { path: "${input.services}", op: not_equals, value: [] }
   then: builds
 ```
 
@@ -490,10 +490,10 @@ composition: build_release
 input:
   services: [{ name: api }, { name: web }, { name: db }]
 outputs:                            # scripted, keyed by step identity
-  builds[api]: { service: api, ok: true }
-  builds[web]: { service: web, ok: true }
-  builds[db]:  { service: db,  ok: false }
-completion_order: [builds[db], builds[api], builds[web]]
+  "builds[api]": { service: api, ok: true }
+  "builds[web]": { service: web, ok: true }
+  "builds[db]":  { service: db,  ok: false }
+completion_order: ["builds[db]", "builds[api]", "builds[web]"]
 expect:
   step_output:
     builds: { reports: [{ service: api, ok: true }, { service: web, ok: true }, { service: db, ok: false }] }
