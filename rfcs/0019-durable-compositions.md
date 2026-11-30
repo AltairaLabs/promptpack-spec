@@ -3,13 +3,15 @@
 - **Status:** Draft
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-11-29
+- **Updated:** 2026-11-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
 ## Summary
 
-Add `durable: true` to compositions ([RFC 0010](./0010-workflow-composition.md)). A durable composition is one whose run may outlive the process that started it: it keeps going across runtime restarts, never recomputes a step whose output it has recorded, and gives every step attempt an identity and an idempotency key that do not change across restarts. The spec states these as observable guarantees. How a runtime meets them (a journal, a database, a workflow engine, or one long-lived process) is its own business.
+Define what a composition run ([RFC 0010](./0010-workflow-composition.md)) guarantees about its steps, and add `durable: true` for runs that must outlive the process that started them.
+
+Every composition run gains four guarantees, all cheap to provide in a single process: every step attempt has a stable identity, a recorded step output is never recomputed, whatever executes a step receives an idempotency key, and a run stays on the definition it started with. `durable: true` adds one more: the run survives runtime restarts. The spec states these as observable guarantees. How a runtime meets them (a journal, a database, a workflow engine, or one long-lived process) is its own business.
 
 Two pieces of vocabulary come with it:
 
@@ -39,8 +41,8 @@ Runtimes can provide all of this today, but only by convention outside the pack.
 
 ### Goals
 
-- Let a composition declare that its run must survive runtime restarts.
-- State what durability guarantees in terms an author and a test can observe: stable identity, record-once outputs, idempotency keys, restart survival.
+- Give every composition run stable step identities, record-once outputs, idempotency keys and a fixed definition, so traces, tests and side-effecting tools can rely on them whichever runtime runs the pack.
+- Let a composition declare that its run must also survive runtime restarts, and make that the only thing the declaration means.
 - Leave the mechanism to the runtime, consistent with RFC 0010's non-goals.
 - Provide a typed wait for an external event, usable for human approval and for any other external signal.
 - Provide a per-step time limit that works in any composition, durable or not.
@@ -61,14 +63,17 @@ Runtimes can provide all of this today, but only by convention outside the pack.
 
 ### Core Concept
 
-A composition run is a sequence of **step executions**. Each one is a single attempt at a single step, or at a single iteration of a `foreach`. Durability is a set of promises about step executions:
+A composition run is a sequence of **step executions**. Each one is a single attempt at a single step, or at a single iteration of a `foreach`. This RFC makes five promises about step executions:
 
 - each has an identity that does not depend on when or where it ran;
 - once its output is recorded, it is never run again;
 - whatever executes it is handed a key that a side-effecting tool can use to deduplicate;
-- a restart of the runtime does not end the run or change its result.
+- the run never switches to a different composition definition partway through;
+- in a durable composition only, a restart of the runtime does not end the run or change its result.
 
-Nothing in a composition can make these promises hard to keep. A composition has no expression language, no clock, no random source and no imperative code (RFC 0010, Alternative 2). Its control flow is a function of its input and its step outputs. So once a runtime has recorded the step outputs, it can always rebuild where the run had got to. Durable execution engines usually require authors to write deterministic code. A composition has no code to write, so authors take on no such constraint.
+The first four hold for every composition. A runtime that keeps a run in one process gets them almost for free, and they are what make a run traceable and safe to retry. The fifth is the expensive one: it needs storage that outlives the process, and it keeps step outputs (model responses, tool results, possibly personal data) for as long as the run lasts. That is a cost a two-second classification in a request path should not pay, so a composition opts into it with `durable: true`.
+
+Nothing in a composition makes these promises hard to keep. A composition has no expression language, no clock, no random source and no imperative code (RFC 0010, Alternative 2). Its control flow is a function of its input and its step outputs. So once a runtime has recorded the step outputs, it can always rebuild where the run had got to. Durable execution engines usually require authors to write deterministic code. A composition has no code to write, so authors take on no such constraint.
 
 ### `durable` on a Composition
 
@@ -85,11 +90,11 @@ compositions:
         termination: { tool_called: submit_build }
 ```
 
-`durable` is a boolean that defaults to `false`. A non-durable composition behaves exactly as RFC 0010 defines. A durable composition adds the guarantees below, and allows `await_event` steps.
+`durable` is a boolean that defaults to `false`. It means exactly one thing: the run must survive runtime restarts (G5). Because waiting for an external event can take days, it is also what allows `await_event` steps.
 
 ### Guarantees
 
-These are normative for every runtime that executes a composition with `durable: true`.
+G1 to G4 are normative for every runtime that executes compositions, for every composition. G5 is normative for compositions with `durable: true`.
 
 #### G1. Position-stable identity
 
@@ -118,21 +123,21 @@ For every step execution, the runtime MUST derive an **idempotency key** that is
 
 The runtime MUST make the key available to whatever executes the step: a tool implementation, a sub-session, a remote agent. The key's format and how it is passed are runtime-defined.
 
-The key exists because G2 has a gap that no runtime can close by itself. If a runtime stops after dispatching a step but before recording its outcome, it cannot know whether the step ran. On restart it dispatches again. Dispatch is therefore at-least-once, and recording is exactly-once. A tool with external side effects uses the key to make the second dispatch a no-op. This is the same contract that payment and messaging APIs offer, and for the same reason.
+The key exists because G2 has a gap that no runtime can close by itself. If a durable runtime stops after dispatching a step but before recording its outcome, it cannot know whether the step ran. On restart it dispatches again. Dispatch is therefore at-least-once, and recording is exactly-once. A tool with external side effects uses the key to make the second dispatch a no-op. This is the same contract that payment and messaging APIs offer, and for the same reason.
 
-#### G4. Restart survival
+#### G4. A run is bound to its definition
+
+A run MUST continue under the composition definition it started with. For a run that lives in one process this only rules out reloading a pack into a run in flight. For a durable run, which can span a deploy, it is a real constraint. A runtime MUST NOT resume a run against a changed definition: step identities from one definition do not have to mean anything in another. Whether the runtime keeps the old pack version available for in-flight runs, or fails them with an explicit error when the pack changes, is runtime-defined. Silently resuming against the new definition is not allowed.
+
+#### G5. Restart survival
 
 A restart of the runtime, at any point in a run, MUST NOT by itself fail the run or change its result. After a restart, the run continues from its recorded state. Step executions with a recorded outcome are not repeated (G2). Step executions that were in flight are dispatched again with the same identity and key (G3). Waits and timers resume (see [`await_event`](#await_event-step-kind) and [`timeout`](#timeout-modifier)).
 
 "Restart" covers process crashes, redeploys, and the run moving between runtime replicas. It does not cover loss of the runtime's own storage, which is an operational failure outside the spec.
 
-#### G5. A run is bound to its definition
-
-A durable run MUST continue under the composition definition it started with. A runtime MUST NOT resume a run against a changed definition: step identities from one definition do not have to mean anything in another. Whether the runtime keeps the old pack version available for in-flight runs, or fails them with an explicit error when the pack changes, is runtime-defined. Silently resuming against the new definition is not allowed.
-
 ### Suspension and Ready Steps
 
-A durable run will often be waiting: for a long agent step, an event, or a timer. A runtime MAY suspend a run between step executions, releasing whatever process or request was carrying it, and resume it later. Suspension is not visible in the composition's result.
+A run, durable or not, will often be waiting: for a long agent step, an event, or a timer. A runtime MAY suspend a run between step executions, releasing whatever process or request was carrying it, and resume it later. Suspension is not visible in the composition's result.
 
 One rule constrains it. A step is **ready** when every step it depends on has a recorded outcome and it has not itself been dispatched. Before suspending a run, a runtime MUST have dispatched every ready step.
 
@@ -215,7 +220,7 @@ Semantics:
 2. **Expiry.** When the time is up and the step has no recorded outcome, the runtime records the step as timed out and abandons any attempt in flight. Whether the abandoned attempt is cancelled is best-effort and runtime-defined. If it completes later, its output is discarded; the timed-out outcome is already recorded (G2).
 3. **Without `on_timeout`.** A timed-out step has failed, with an error a runtime SHOULD distinguish from other failures. The usual failure propagation applies.
 4. **With `on_timeout`.** The named step is a **timeout handler**. It runs only if the timeout expires. Otherwise it is skipped, just like a `branch` target that was not taken. When the timeout expires, the timed-out step produces no output and the handler becomes ready; the expiry satisfies the handler's own dependency on the timed-out step, including the implicit sequential one when the handler directly follows it. Other steps that depend on the timed-out step treat it as skipped, under the same rule RFC 0010 runtimes apply after a `branch`. A join that should run after either path lists both in `depends_on`.
-5. **In durable compositions,** the clock survives restarts (G4). A restart does not reset it, and a timeout that expired while the runtime was down is applied when it comes back.
+5. **In durable compositions,** the clock survives restarts (G5). A restart does not reset it, and a timeout that expired while the runtime was down is applied when it comes back.
 6. **On a `foreach` step** (RFC 0018), `timeout` bounds the whole fan-out. On its inner step, it bounds each iteration.
 
 The shape is a small change from the draft that motivated this RFC, which wrote `on_timeout: fail | <step-id>`. The `fail` keyword is the default, so writing it restates the absent case. It would also collide with a step named `fail`. `on_timeout` therefore takes only a step ID, and its absence means fail.
@@ -229,7 +234,7 @@ The shape is a small change from the draft that motivated this RFC, which wrote 
   "durable": {
     "type": "boolean",
     "default": false,
-    "description": "When true, the run must survive runtime restarts, recorded step outputs are never recomputed, and every step attempt has a stable identity and idempotency key (RFC 0019). Required for compositions containing 'await_event' steps."
+    "description": "When true, the run must survive runtime restarts (RFC 0019). Step identity, record-once outputs and idempotency keys apply to every composition; this flag adds restart survival only. Required for compositions containing 'await_event' steps."
   }
 }
 ```
@@ -287,7 +292,7 @@ The `StepModifiers` description changes from "Semantics are runtime-defined" to 
 
 ### Specification Impact
 
-- `docs/spec/schema-guide.md`: a "Durable compositions" section (the guarantees, suspension, `await_event` delivery, `timeout`).
+- `docs/spec/schema-guide.md`: a "Run guarantees and durable compositions" section (G1 to G4 for every composition, G5 for durable ones, suspension, `await_event` delivery, `timeout`).
 - `docs/spec/structure.md`: `durable` on the composition table; `await_event` in the step tables; `timeout` in the modifier table.
 - `docs/spec/architecture-patterns.md`: the long-running pipeline in Example 1, and the escalation pattern in Example 2.
 - RFC 0010 gets a Revision History line noting that `pause`, `await_event`, `timeout` and "Durable Mode" have moved out of its Future Considerations, and that `compensate` and `budget` remain reserved there.
@@ -307,8 +312,9 @@ Rule 1 is not expressible in JSON Schema without duplicating the step tree. Vali
 
 RFC 0010 defines Levels 0 to 3 for compositions. This RFC places its pieces as follows.
 
+- **G1 to G4 and the suspension rule** join Level 2. Every runtime that executes compositions meets them, from the spec version that ships this RFC.
 - **`timeout`** joins the Level 2 vocabulary. A runtime that executes compositions but does not implement `timeout` MUST reject a composition that uses it at load time. An author who wrote a time limit has asked for one, and ignoring it is the kind of silent fallback the spec does not allow.
-- **Level 4 (durable).** The runtime executes compositions with `durable: true`, meeting G1 to G5 and the suspension rule, and executes `await_event` with the delivery semantics above.
+- **Level 4 (durable).** The runtime executes compositions with `durable: true`, meeting G5, and executes `await_event` with the delivery semantics above.
 
 Level 4 requires Level 2. It does not require Level 3: vendor extension kinds and durability are independent, and the numbering records the order they were defined, not a ladder.
 
@@ -316,7 +322,7 @@ A runtime below Level 4 that loads a composition with `durable: true` MUST NOT r
 
 #### Single-process runtimes
 
-A runtime that keeps a run in one process for its whole life can meet G1 to G3 and G5 directly, since nothing ever restarts. What it cannot offer is G4, which is the reason Unresolved Question 1 exists. A test harness that runs durable compositions in memory, with events supplied by a script, is the main case. It exercises every observable part of this RFC except a real restart.
+A runtime that keeps a run in one process for its whole life is at Level 2, so it already meets G1 to G4. The only thing it cannot offer a durable composition is G5, which is the reason Unresolved Question 1 exists. A test harness that runs durable compositions in memory, with events supplied by a script, is the main case. It exercises every observable part of this RFC except a real restart.
 
 ## Examples
 
@@ -468,9 +474,10 @@ Every delivery of `service_approved` must name its iteration, `approvals[api]` o
 
 ## Drawbacks
 
-- **Guarantees without mechanism are harder to check.** The spec says a restart must not change a result, but a fixture cannot cause a restart. Conformance to G4 is established by each runtime's own test suite, not by the spec's. That is honest, but it means "Level 4" is partly a claim.
+- **Guarantees without mechanism are harder to check.** The spec says a restart must not change a result, but a fixture cannot cause a restart. Conformance to G5 is established by each runtime's own test suite, not by the spec's. That is honest, but it means "Level 4" is partly a claim.
 - **Idempotency is only as good as the tools.** G3 hands a key to the tool. A tool that ignores it can still double-charge on a re-dispatch after a crash. The spec cannot reach into tool implementations, and a pack ships only tool definitions.
-- **Pinning runs to definitions has an operational cost.** G5 means a runtime either keeps old pack versions available until their runs drain, or fails in-flight runs on upgrade. Both are real costs for long-running runs.
+- **Pinning runs to definitions has an operational cost.** For durable runs, G4 means a runtime either keeps old pack versions available until their runs drain, or fails in-flight runs on upgrade. Both are real costs for long-running runs.
+- **New obligations for existing runtimes.** G1 to G4 apply to every composition, so a Level 2 runtime that does not yet pass an idempotency key to tools, or that reloads a pack into a run in flight, has work to do before it conforms to the spec version that ships this RFC. For a single-process runtime the work is small, but it is not zero.
 - **Rejecting early events pushes work to senders.** A sender that may race ahead of the graph has to retry until the step is waiting. That is easy for a script and an approval UI, and annoying for fire-and-forget integrations.
 - **`on_timeout` adds a second way to skip a step.** Its skip rule mirrors `branch`, but authors now have two constructs that make a step conditional.
 - **The level numbering is not a ladder.** Level 4 does not include Level 3. A reader who assumes otherwise will be misled, and the docs will have to say so.
@@ -505,6 +512,18 @@ Define `pause` for human input and `await_event` for system events, as RFC 0010'
 
 **Why not chosen:** A time limit on a slow tool call is just as useful in a two-second, non-durable composition. RFC 0010 reserved `timeout` as a general modifier, and nothing about it needs durability, except that its clock survives a restart when the run does.
 
+### Alternative 6: Make every composition durable
+
+Drop the flag. Every composition survives restarts.
+
+**Why not chosen:** Restart survival needs storage that outlives the process. Every runtime that executes compositions would need it, including one that only serves short request/response compositions, where a crash is handled by the caller retrying. It would also keep every step output, model responses and possibly personal data included, for the life of every run, which matters for packs that make governance declarations ([RFC 0013](./0013-governance-declarations.md), [RFC 0016](./0016-governance-and-policy-annotation.md)). What this RFC takes from the idea is that the cheap guarantees (G1 to G4) apply to every composition, and only the expensive one is opt-in.
+
+### Alternative 7: Durability levels as an enum
+
+Make `durable` a string enum with several levels instead of a boolean, for example `none`, `restart`, `replicated`.
+
+**Why not chosen:** Once G1 to G4 apply to every composition, an author can observe exactly one difference: whether the run survives a restart. Further levels (surviving a zone outage, replication, retention periods) are operational service levels. They belong in host configuration alongside the rest of the deployment, and putting them in the pack would tie a portable artifact to a hosting topology. If a second level that an author can observe ever appears, a later RFC can widen the field to accept a string alongside `true` and `false`, so a boolean now does not block that.
+
 ## Adoption Strategy
 
 ### Backward Compatibility
@@ -513,7 +532,7 @@ Define `pause` for human input and `await_event` for system events, as RFC 0010'
 - [ ] Requires migration
 - [ ] Breaking change
 
-`durable` defaults to `false`. `await_event` and `timeout` are new. No existing pack changes meaning.
+`durable` defaults to `false`. `await_event` and `timeout` are new. No existing pack changes meaning. G1 to G4 add obligations to Level 2 runtimes (see Drawbacks), but no result a pack could previously get becomes invalid.
 
 ### Migration Path
 
@@ -521,15 +540,15 @@ None for packs. Packs that implemented approvals by splitting a pipeline across 
 
 Runtimes:
 
-1. **To accept `timeout`**: implement it, or reject compositions that use it.
-2. **To reach Level 4**: meet G1 to G5, the suspension rule, and `await_event` delivery, and provide some way to deliver events.
+1. **To stay at Level 2**: meet G1 to G4 and the suspension rule, and implement `timeout` or reject compositions that use it.
+2. **To reach Level 4**: meet G5 and `await_event` delivery, and provide some way to deliver events.
 3. **Below Level 4**: handle `durable: true` according to the outcome of Unresolved Question 1.
 
 ## Unresolved Questions
 
 1. **What does a runtime below Level 4 do with `durable: true`?** This is the decision this RFC leaves open. There are two positions:
    - **Refuse, always.** The runtime rejects the composition at load time. The pack declared that it needs restart survival, and a runtime that cannot provide it says so. The cost: a single-process test harness cannot run the pack at all, so a durable pipeline cannot be tested locally end to end, which is much of the reason to put the whole pipeline in one pack.
-   - **Refuse by default, with an explicit opt-in.** The runtime rejects the composition unless its operator has explicitly asked for non-durable execution (a test-mode flag, for instance). Under the opt-in it meets G1 to G3 and G5 within one process, runs `await_event` with whatever event source it has, and reports that G4 is not provided. A local test run then works, and production never silently loses durability, because the opt-in is a deliberate act of the operator, not something the runtime falls back to.
+   - **Refuse by default, with an explicit opt-in.** The runtime rejects the composition unless its operator has explicitly asked for non-durable execution (a test-mode flag, for instance). Under the opt-in it runs the composition as it runs any other (G1 to G4 hold, since they hold for every composition), runs `await_event` with whatever event source it has, and reports that G5 is not provided. A local test run then works, and production never silently loses durability, because the opt-in is a deliberate act of the operator, not something the runtime falls back to.
 
    The requester recommends the second, on the grounds that capabilities must never silently degrade and the opt-in is not silent. The question for review is whether a spec-level opt-in invites production misuse that outweighs local testability, and if it is allowed, whether the spec should name it or leave its form to each runtime.
 2. **Should `seconds` have a maximum?** Week-long waits are plausible. Year-long ones are probably mistakes. No limit is proposed.
@@ -546,7 +565,7 @@ Runtimes:
 2. **Reference runtime (informational, outside this spec)**
    - [ ] An executor interface that lets a step report "not finished yet", and an engine that dispatches every ready step before suspending.
    - [ ] An in-memory executor with scripted events, for test harnesses.
-   - [ ] An executor conformance kit, including crash-and-replay cases, that any durable executor runs against itself. This, not the spec's fixtures, is where G4 is proved.
+   - [ ] An executor conformance kit, including crash-and-replay cases, that any durable executor runs against itself. This, not the spec's fixtures, is where G5 is proved.
 
 ## Testing Strategy
 
@@ -605,7 +624,7 @@ Cases:
 
 Timeout fixtures use a fake clock, which the fixture runner advances. How a runtime exposes one to a test is the runtime's choice.
 
-These fixtures can be run by a single-process runtime. They test everything in this RFC that is observable from outside, except restart survival. G4 is tested by each runtime's own crash-and-replay suite.
+These fixtures can be run by a single-process runtime. They test everything in this RFC that is observable from outside, except restart survival. G5 is tested by each runtime's own crash-and-replay suite.
 
 ### Compatibility Tests
 
@@ -639,6 +658,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 ## Revision History
 
 - **2026-11-29:** Initial draft.
+- **2026-11-30:** Identity, record-once outputs, idempotency keys and definition binding (G1 to G4) now apply to every composition, as part of Level 2. `durable: true` means restart survival (G5) only. Added alternatives for making every composition durable and for a durability enum.
 
 ## References
 
