@@ -77,7 +77,12 @@ compositions:
   release:
     version: 1
     durable: true
-    steps: [...]
+    steps:
+      - id: build
+        kind: agent
+        prompt_task: builder
+        input: "${input.service}"
+        termination: { tool_called: submit_build }
 ```
 
 `durable` is a boolean that defaults to `false`. A non-durable composition behaves exactly as RFC 0010 defines. A durable composition adds the guarantees below, and allows `await_event` steps.
@@ -181,10 +186,22 @@ RFC 0010 reserved a `pause` step with a `resume_schema` for human-in-the-loop su
 `timeout` bounds how long a step may take. It is valid on any step, in any composition, durable or not.
 
 ```yaml
-modifiers:
-  timeout: { seconds: 3600 }                       # fail the step
-modifiers:
-  timeout: { seconds: 86400, on_timeout: escalate } # route to another step
+- id: scan
+  kind: tool
+  tool: security_scan
+  modifiers:
+    timeout: { seconds: 3600 }                         # fails the step on expiry
+
+- id: approval
+  kind: await_event
+  event: release_approved
+  payload_schema: schemas/approval.json
+  modifiers:
+    timeout: { seconds: 86400, on_timeout: escalate }  # runs 'escalate' on expiry
+
+- id: escalate
+  kind: tool
+  tool: notify_escalation
 ```
 
 | Field | Required | Meaning |
@@ -339,14 +356,14 @@ compositions:
     steps:
       - id: builds
         kind: foreach
-        items: ${input.services}
+        items: "${input.services}"
         as: service
-        key: ${service.name}
+        key: "${service.name}"
         max_items: 32
         step:
           kind: agent
           prompt_task: builder
-          input: ${service}
+          input: "${service}"
           output_schema: schemas/build-report.json
           termination: { tool_called: submit_build }
           modifiers:
@@ -361,12 +378,12 @@ compositions:
           - id: critic
             kind: agent
             prompt_task: critic
-            input: ${builds.output.reports}
+            input: "${builds.output.reports}"
             termination: { max_steps: 40 }
           - id: challenger
             kind: agent
             prompt_task: challenger
-            input: ${builds.output.reports}
+            input: "${builds.output.reports}"
             termination: { max_steps: 40 }
         reduce: { strategy: barrier, into: verdicts }
 
@@ -383,8 +400,8 @@ compositions:
         prompt_task: merger
         depends_on: [approval]
         input:
-          verdicts: ${review.output.verdicts}
-          approver: ${approval.output.approver}
+          verdicts: "${review.output.verdicts}"
+          approver: "${approval.output.approver}"
         termination: { tool_called: open_pr }
 ```
 
@@ -409,8 +426,8 @@ Wait a day for an approval. If none comes, notify an escalation channel, then wa
 
 - id: escalate
   kind: tool
-  tool: notify.escalation
-  args: { release: ${input.release_id} }
+  tool: notify_escalation
+  args: { release: "${input.release_id}" }
 
 - id: escalated_approval
   kind: await_event
@@ -424,7 +441,7 @@ Wait a day for an approval. If none comes, notify an escalation channel, then wa
   kind: agent
   prompt_task: merger
   depends_on: [approval, escalated_approval]
-  input: ${review.output.verdicts}
+  input: "${review.output.verdicts}"
   termination: { tool_called: open_pr }
 ```
 
@@ -437,9 +454,9 @@ If `approval` is accepted, `escalate` and, by skip propagation, `escalated_appro
 ```yaml
 - id: approvals
   kind: foreach
-  items: ${input.services}
+  items: "${input.services}"
   as: service
-  key: ${service.name}
+  key: "${service.name}"
   step:
     kind: await_event
     event: service_approved
@@ -550,7 +567,7 @@ The RFC 0018 fixture format, plus a script of events. Each event names the step 
 composition: release
 input: { services: [{ name: api }] }
 outputs:
-  builds[api]: { service: api, ok: true }
+  "builds[api]": { service: api, ok: true }
   critic: { pass: true }
   challenger: { pass: true }
   merge: { pr: 123 }
