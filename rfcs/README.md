@@ -54,6 +54,7 @@ Each RFC has one of the following statuses:
 | Number | Title | Status | Author | Created |
 |--------|-------|--------|--------|---------|
 | 0018 | [`foreach` Composition Step](0018-foreach.md) | Draft | Charlie Holland | 2026-11-29 |
+| 0019 | [Durable Compositions](0019-durable-compositions.md) | Draft | Charlie Holland | 2026-11-29 |
 
 ## Process
 
