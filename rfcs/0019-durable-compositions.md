@@ -64,7 +64,7 @@ RFC 0010 reserved "Durable Mode" (position-stable step IDs, `await_event`, `comp
 - **Which calls a host holds.** Approval policy and client-executed tools are host configuration.
 - **Where a step runs.** Harness, image, sandbox and worker pool are host configuration.
 - **Persistence, scheduling, leases and journals.** These stay with the runtime, as in RFC 0010.
-- **Compensation and budgets.** `compensate` and `budget` stay reserved. A durable run resumes; it never rolls back.
+- **Compensation.** `compensate` stays reserved. A durable run resumes; it never rolls back. Budgets are runtime policy ([RFC 0020](./0020-runtime-resource-policy.md)), not a modifier.
 - **Run management.** Cancelling, listing and inspecting runs are runtime-defined.
 
 ## Detailed Design
@@ -72,7 +72,7 @@ RFC 0010 reserved "Durable Mode" (position-stable step IDs, `await_event`, `comp
 ### Terms
 
 - A **step execution** is one attempt at one step, or at one iteration of a `foreach`.
-- Its **identity** is its step path plus its attempt number. The step path is the step's `id`, extended inside a `foreach` by the [RFC 0018](./0018-foreach.md) iteration identity. Attempts start at 1, and each retry allowed by `retry` adds one.
+- Its **identity** is its step path plus its attempt number. The step path is the step's `id`, extended inside a `foreach` by the [RFC 0018](./0018-foreach.md) iteration identity. Attempts start at 1, and each further attempt the runtime makes under `retry` adds one.
 - The **orchestrator** holds the run's state and decides what runs next.
 - An **executor** carries out a step execution: an in-process call, a sub-session, a pool worker or a remote agent. In a single process the orchestrator and executors are one process. In a distributed runtime either can fail without the other.
 
@@ -110,7 +110,7 @@ None of this asks anything of the author. Durable execution engines usually requ
 
 An executor can be lost on its own, for example when a worker crashes mid-step. Then there is nothing to attach to, and nobody knows which of its side effects happened. This applies to every composition.
 
-A runtime that detects a lost execution MUST record the attempt as failed, with an error saying it was interrupted. It MUST NOT silently start the same attempt again. `retry` then decides, as for any failure: another attempt with a new key, or a failed step.
+A runtime that detects a lost execution MUST record the attempt as failed, with an error saying it was interrupted. It MUST NOT silently start the same attempt again. Then, as for any failure, `retry` decides: if the step declares it, the runtime may start another attempt with a new key (how many attempts it makes is runtime policy, per RFC 0020); otherwise the step fails.
 
 ```mermaid
 sequenceDiagram
@@ -337,7 +337,7 @@ The `StepModifiers` description changes from "Semantics are runtime-defined" to 
 - `docs/spec/schema-guide.md`: a section on run guarantees, lost executions, waiting, `durable`, suspension, `await_event` delivery and `timeout`.
 - `docs/spec/structure.md`: `durable`, `await_event` and `timeout` in their tables.
 - `docs/spec/architecture-patterns.md`: the release pipeline (Example 1), escalation (Example 2), and choosing between `await_event` and host approval.
-- RFC 0010: a Revision History line saying that `pause`, `await_event`, `timeout` and Durable Mode have left Future Considerations, while `compensate` and `budget` remain.
+- RFC 0010: a Revision History line saying that `pause`, `await_event`, `timeout` and Durable Mode have left Future Considerations, while `compensate` remains. (RFC 0020 withdraws `budget`.)
 - RFC 0013: `acts_with_approval` points to [Waiting Steps](#waiting-steps).
 
 ### Validation Rules
@@ -400,7 +400,7 @@ compositions:
           output_schema: schemas/build-report.json
           termination: { tool_called: submit_build }
           modifiers:
-            retry: { max_attempts: 2 }
+            retry: {}
             timeout: { seconds: 5400 }
         reduce: { strategy: append, into: reports }
 
@@ -664,7 +664,7 @@ expect:
 | Host hold longer than the step's `timeout` | Step times out |
 | Host hold the runtime cannot keep | Call refused; step does not fail as an ordinary error |
 | Executor lost, no `retry` | Attempt 1 interrupted; step fails |
-| Executor lost, `retry: { max_attempts: 2 }` | Attempt 1 interrupted; attempt 2 runs with a new key |
+| Executor lost, `retry: {}` | Attempt 1 interrupted; attempt 2 runs with a new key |
 | Re-dispatch of a live execution | Attaches; step runs once |
 | `timeout` expires, no `on_timeout` | Step fails with a timeout error |
 | `timeout` expires, with `on_timeout` | Handler runs; dependents of the timed-out step skipped; join runs |
@@ -696,10 +696,6 @@ Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes 
 
 Saga-style undo stays reserved. It needs the guarantees defined here, plus a definition of "a later step failed" across a fan-out.
 
-### `budget`
-
-A per-step limit on tokens, cost or steps stays reserved, per RFC 0010.
-
 ### Event buffering
 
 If senders that cannot retry turn out to be common, a later RFC could define an opt-in buffer with explicit rules for which early delivery wins.
@@ -711,6 +707,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-11-29:** Initial draft.
 - **2026-11-30:** G1 to G4 and waiting apply to every composition; `durable: true` means restart survival only. Host-imposed holds are waiting steps. G3 attaches re-dispatches to the live execution. A lost executor is an interrupted attempt governed by `retry`. Deliveries carry IDs. `await_event` is allowed without `durable`. Runtimes below Level 4 reject `durable: true`, with no opt-in.
 - **2026-12-01:** Rewritten for clarity and length. No change in substance.
+- **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 
 ## References
 

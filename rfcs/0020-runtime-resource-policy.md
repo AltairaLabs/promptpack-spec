@@ -165,7 +165,7 @@ A runtime MAY offer an operator setting that tells it to read these fields as hi
 - `docs/spec/schema-guide.md`: state R1 to R3 in the tool-policy, workflow and composition sections.
 - `docs/spec/versions.md`: add deprecation rows with the v2.0.0 removal target.
 - RFC 0009, RFC 0010 and RFC 0013: add Revision History lines pointing here. RFC 0013 lists `max_rounds` and `max_tool_calls_per_turn` as the pack's "autonomy budget". That sentence moves to runtime policy (see Drawbacks).
-- RFC 0019, still in Draft, has two dependencies: its example uses `retry: { max_attempts: 2 }`, and its Future Considerations keep `budget` reserved. Both are updated in that RFC's own PR.
+- RFC 0019, still in Draft, is updated in the same PR as this RFC. Its examples use `retry: {}`, the attempt count is runtime policy, and `budget` is no longer listed as reserved.
 
 ### Validation Rules
 
