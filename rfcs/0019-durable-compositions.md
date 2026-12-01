@@ -3,31 +3,30 @@
 - **Status:** Draft
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-11-30
+- **Updated:** 2026-12-01
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
 ## Summary
 
-[RFC 0010](./0010-workflow-composition.md) compositions run in a single invocation: input in, steps run, output out. That works for a two-second classification. It does not work for a pipeline that runs for a day, because the pipeline has to wait (for a person, for an approval the host requires, for another system), and a deploy or crash during the run must not lose it.
+An [RFC 0010](./0010-workflow-composition.md) composition runs start to finish in one invocation. That cannot express a pipeline that waits a day for an approval, and nothing says what happens to such a run when the runtime restarts.
 
 This RFC adds:
 
-| Addition | What it is | Where it applies |
+| Addition | What it does | Applies to |
 |---|---|---|
-| **Run guarantees** | Each step attempt has a stable identity. Its recorded output is never recomputed. It is never running twice at once. The run never switches definition partway through. | Every composition |
-| **Waiting** | A step may wait, either for an event the pack asked for or for a decision the host imposes. A waiting step is pending, not failed. | Every composition |
-| **`await_event`** step | Wait for a named external event and output its typed payload. | Every composition |
-| **`timeout`** modifier | Fail a step, or route to another step, when it takes too long. | Any step |
-| **`durable: true`** | The run survives runtime restarts. | Compositions that opt in |
+| Run guarantees G1 to G4 | Steps have stable identities, outputs are recorded once, a step never runs twice at once, and a run keeps the definition it started with. | Every composition |
+| Waiting steps | A step that is waiting is pending, not failed. | Every composition |
+| `await_event` step | Waits for a named external event and outputs its payload. | Every composition |
+| `timeout` modifier | Fails a step, or runs another step instead, when it takes too long. | Every step |
+| `durable: true` | The run survives runtime restarts (G5). | Compositions that set it |
+| Level 4 | Conformance level for runtimes that provide G5. | Runtimes |
 
-The spec states what a runtime guarantees, not how it achieves it. A journal, a database, a workflow engine and a single long-lived process are all valid implementations.
-
-This RFC also adds composition conformance Level 4 (durable).
+The spec states what a runtime guarantees, not how. A journal, a database, a workflow engine and a single long-lived process are all valid implementations.
 
 ## Motivation
 
-The motivating case is a multi-agent release pipeline:
+The motivating case is a release pipeline:
 
 ```mermaid
 flowchart LR
@@ -40,118 +39,78 @@ flowchart LR
   approval --> merge["merge<br/>open the PR"]
 ```
 
-Each build takes tens of minutes. The approval can take a day. Several things about this pipeline are outside what a composition can express or rely on today:
+Builds take tens of minutes, and the approval can take a day. Today a composition cannot:
 
-- **It waits for the outside world.** The approval is neither a model call nor a tool call. It is an event the composition waits for, carrying a typed payload that the next step reads.
-- **The host can make it wait too.** A host policy may require approval before `merge` opens a pull request, or before any tool with a given consequence runs. The pack does not see that policy, but the run still has to wait for the decision. Today a composition step that hits such a hold can only fail.
-- **Waits need limits.** An approval that never comes should fail the run, or route it somewhere else, rather than hold it open forever.
-- **It outlives the process.** A day-long run will see deploys, node drains and crashes. If a restart throws away twenty finished builds, or runs them again and pays for them twice, the composition is unusable.
+- **wait for an event**, such as a person's approval, and pass its payload to the next step;
+- **wait on a host hold**: if host policy holds `merge`'s pull request for approval, the step fails;
+- **limit a wait**, so that an approval that never comes fails the run or escalates;
+- **survive a restart**: a deploy during the day must not lose the run, or rebuild twenty finished services.
 
-Runtimes can provide all of this today, but only through conventions outside the pack. The pack then cannot say that it needs durability. A test harness cannot tell which step is a wait. And two runtimes can disagree about what a restart means for the result. With this RFC, one pack describes the whole pipeline, including its waits. A test harness runs it in memory with scripted events, a production runtime runs it across restarts, and both give the same answer.
+Runtimes can do all of this through conventions outside the pack. Then the pack cannot say it needs durability, a test harness cannot see where it waits, and two runtimes can disagree about what a restart does to the result.
 
-RFC 0010 anticipated this. Its Future Considerations reserve a "Durable Mode" (position-stable step IDs, `await_event`, `compensate`) "until a concrete use case emerges". This is that use case.
+RFC 0010 reserved "Durable Mode" (position-stable step IDs, `await_event`, `compensate`) until a concrete use case emerged. This is that use case.
 
 ### Goals
 
-- Give every composition run stable step identities, record-once outputs, at most one live execution per step attempt, and a fixed definition, so that traces, tests and hosts can rely on them whichever runtime runs the pack.
-- Let a step wait, for an event the pack declares or a decision the host imposes, without failing.
-- Let a composition declare that its run must also survive restarts, and make that the only thing the declaration means.
-- Leave the mechanism to the runtime, consistent with RFC 0010's non-goals.
-- Provide a per-step time limit for any composition.
-- Make sure a runtime that suspends a run does not serialise a fan-out.
-- Remain fully backward compatible for packs.
+- Guarantees about step identity and execution that hold on every runtime.
+- Steps that can wait, without failing, for an event the pack declares or a decision the host imposes.
+- A per-step time limit.
+- A pack-level declaration that a run must survive restarts, which runtimes that cannot honour it reject.
+- Full backward compatibility for packs.
 
 ### Non-Goals
 
-- **How events and decisions are delivered.** An HTTP API, a queue, a referral service, an operator console and a test script are all fine. The spec defines what a delivery does, not how it arrives.
-- **Which calls the host holds.** Approval policy, referral routing and client-executed tools are host configuration. The pack can say it expects human gates (`autonomy_level`, [RFC 0013](./0013-governance-declarations.md)); it never says which call is held.
-- **Persistence, storage, scheduling, leases, journals.** These are runtime concerns, as in RFC 0010.
-- **Compensation and sagas.** `compensate` stays reserved. Durability here is forward-only: a run resumes, it does not roll back.
-- **Budgets.** The `budget` modifier stays reserved.
+- **How events and decisions are delivered.** HTTP, a queue, a console and a test script are all fine.
+- **Which calls a host holds.** Approval policy and client-executed tools are host configuration.
+- **Where a step runs.** Harness, image, sandbox and worker pool are host configuration.
+- **Persistence, scheduling, leases and journals.** These stay with the runtime, as in RFC 0010.
+- **Compensation and budgets.** `compensate` and `budget` stay reserved. A durable run resumes; it never rolls back.
 - **Run management.** Cancelling, listing and inspecting runs are runtime-defined.
-- **Where a step runs.** Which harness, image, sandbox or worker pool executes a step is host configuration. It never appears in a pack.
-- **Proving restart behaviour with spec fixtures.** A fixture can state the expected result, but it cannot crash a runtime. See [Testing Strategy](#testing-strategy).
 
 ## Detailed Design
 
-### Step Executions and Their Identity
+### Terms
 
-A run is made of **step executions**. A step execution is one attempt at one step, or at one iteration of a `foreach`. Each has an identity made of two parts:
-
-- the **step path**: the step's `id`, extended by the [RFC 0018](./0018-foreach.md) iteration identity inside a `foreach`;
-- the **attempt number**: starting at 1, and increased by each retry the `retry` modifier allows.
+- A **step execution** is one attempt at one step, or at one iteration of a `foreach`.
+- Its **identity** is its step path plus its attempt number. The step path is the step's `id`, extended inside a `foreach` by the [RFC 0018](./0018-foreach.md) iteration identity. Attempts start at 1, and each retry allowed by `retry` adds one.
+- The **orchestrator** holds the run's state and decides what runs next.
+- An **executor** carries out a step execution: an in-process call, a sub-session, a pool worker or a remote agent. In a single process the orchestrator and executors are one process. In a distributed runtime either can fail without the other.
 
 | Step | Step path | First attempt | After one retry |
 |---|---|---|---|
 | Top-level step `review` | `review` | `review`, attempt 1 | `review`, attempt 2 |
-| `foreach` `builds`, element keyed `api` | `builds[api]` | `builds[api]`, attempt 1 | `builds[api]`, attempt 2 |
+| `foreach` `builds`, item keyed `api` | `builds[api]` | `builds[api]`, attempt 1 | `builds[api]`, attempt 2 |
 | Branch `test` of a `parallel` inside `foreach` `per_service` | `per_service[api].test` | attempt 1 | attempt 2 |
-
-Two parts of a runtime are involved in a run, and the guarantees below keep them apart:
-
-- the **orchestrator** is whatever holds the run's state and decides which step runs next;
-- an **executor** is whatever carries out one step execution: an in-process call, a sub-session, a worker in a pool, a remote agent.
-
-In a single-process runtime they are the same process. In a distributed runtime they are not, and either can fail without the other.
 
 ### Run Guarantees
 
-| | Guarantee | Applies to | Why an author cares |
-|---|---|---|---|
-| G1 | Identity is position-stable | Every composition | Traces, evals and events can name a step execution, and the name means the same thing on every runtime. |
-| G2 | Recorded outputs are final | Every composition | A model call is never paid for twice, and a decision once made stays made. |
-| G3 | At most one live execution per identity | Every composition | A step is never running twice at once, so its side effects happen once per attempt. |
-| G4 | A run keeps the definition it started with | Every composition | A deploy never changes a run's graph partway through. |
-| G5 | The run survives orchestrator restarts | `durable: true` only | Long runs are not lost to deploys and crashes. |
+| | Guarantee | Applies to |
+|---|---|---|
+| G1 | Identity is position-stable | Every composition |
+| G2 | Recorded outputs are final | Every composition |
+| G3 | At most one live execution per identity | Every composition |
+| G4 | A run keeps the definition it started with | Every composition |
+| G5 | The run survives orchestrator restarts | `durable: true` only |
 
-G1 to G4 are cheap: a runtime that keeps a run in one process gets them almost for free. G5 is the expensive one. It needs storage that outlives the process, and it keeps step outputs (model responses, tool results, possibly personal data) for as long as the run lasts. A short request/response composition should not pay that cost, so a composition opts in to G5 with `durable: true`.
+A runtime that keeps a run in one process gets G1 to G4 almost for free. G5 needs storage that outlives the process, and keeps step outputs (which may include personal data) for the life of the run, so a composition asks for it explicitly.
 
-None of these guarantees ask anything of the author. Durable execution engines usually require authors to write deterministic code. A composition contains no code: there is no expression language, no clock, no random source and no imperative logic (RFC 0010, Alternative 2). Its control flow depends only on its input and its step outputs. So once a runtime has recorded the outputs, it can always work out where the run had got to.
+None of this asks anything of the author. Durable execution engines usually require deterministic code, but a composition has no code: no expressions, clock or randomness (RFC 0010, Alternative 2). Its control flow depends only on its input and step outputs, so recorded outputs are always enough to work out where a run had got to.
 
-#### G1. Identity is position-stable
+**G1. Identity is position-stable.** A step execution's identity MUST be derived only from the composition definition and recorded values (such as the resolved `items` and keys). It MUST NOT depend on scheduling order, completion order, time, process identity or run-time counters.
 
-A step execution's identity MUST be derived only from the composition definition and from recorded values (the resolved `items` list and keys). It MUST NOT depend on scheduling order, completion order, wall-clock time, process identity, or any counter assigned during the run. Re-evaluating the same run, for example after a restart, yields the same identities.
+**G2. Recorded outputs are final.** When a step execution ends, the orchestrator records its outcome: an output or a failure. After that, the step execution MUST NOT run again in that run, and every read of its output MUST return the recorded value. Values derived from recorded outputs, such as a `foreach`'s list or a `branch`'s decision, are fixed too. A runtime MAY checkpoint inside a step (for example, between an agent's model calls), provided the recorded output is one the step could have produced without interruption.
 
-#### G2. Recorded outputs are final
+**G3. At most one live execution per identity.** A step execution is live from when it is dispatched to an executor until it ends. At most one execution of an identity MUST be live at a time. The runtime sends a **dispatch key**, derived from the run and the identity, with every dispatch, and sends the same key again whenever it re-dispatches that step execution. A dispatch whose key is already live MUST attach to the live execution rather than start a new one. A dispatch whose key has already ended MUST return the recorded outcome. Each attempt, and each run, has its own key. The runtime MUST make the key available to tool implementations the step calls. Key format and routing are runtime-defined.
 
-When a step execution completes, the orchestrator records its outcome, either an output or a failure. Once an outcome is recorded:
+**G4. A run keeps the definition it started with.** A run MUST NOT continue under a different composition definition from the one it started with. When a pack changes under an in-flight run, a runtime either keeps the old version for that run or fails the run with an explicit error. Which one is runtime-defined.
 
-- the step execution MUST NOT be executed again within the run;
-- every later read of the step's output within the run MUST return the recorded value.
+**G5. The run survives orchestrator restarts.** For a composition with `durable: true`, an orchestrator restart MUST NOT fail the run or change its result. After the restart, recorded steps are not repeated (G2), live steps are re-dispatched with the same key and so attach (G3), and waits and timeouts resume. A restart includes a crash, a redeploy or a move between replicas. It does not include loss of the runtime's own storage. Without `durable: true`, a restart may end the run.
 
-So a recorded model call is never made again, and a recorded tool call is never invoked again. Anything the run derives from recorded outputs is also fixed: a `foreach`'s resolved list and keys, and a `branch`'s decision.
+### Lost Executions
 
-G2 is stated at step granularity. An `agent` step makes several model and tool calls on the way to its output. A runtime MAY checkpoint inside a step and resume from that checkpoint, provided the step's recorded output is one the step could have produced without the interruption.
+An executor can be lost on its own, for example when a worker crashes mid-step. Then there is nothing to attach to, and nobody knows which of its side effects happened. This applies to every composition.
 
-#### G3. At most one live execution per identity
-
-At any moment, there MUST be at most one live execution of a given step execution. A live execution is one that has been dispatched to an executor and has not ended.
-
-The runtime derives a **dispatch key** from the run and the step execution's identity, and sends it with every dispatch. Each time it dispatches a step execution, including after a restart, it sends the same key. If a dispatch carries a key whose step execution is already live, it MUST attach to that live execution instead of starting another. If the key's step execution has already ended, the dispatch MUST return the recorded outcome. Each attempt has its own key, and so does the same step in another run. The key's format, and how dispatches are routed to the live execution, are runtime-defined.
-
-The runtime MUST also make the key available to whatever the step calls, such as a tool implementation. A tool that deduplicates on it gains extra protection; see [Lost executions](#lost-executions). The spec does not require tools to use it.
-
-#### G4. A run keeps the definition it started with
-
-A run MUST continue under the composition definition it started with, because step identities from one definition need not mean anything in another. For a run that lives in one process, this only rules out reloading a pack into a run that is in flight. For a durable run, which can span a deploy, it is a real constraint. A runtime may keep the old pack version available for in-flight runs, or it may fail them with an explicit error when the pack changes; that choice is runtime-defined. It MUST NOT silently resume a run against the new definition.
-
-#### G5. The run survives orchestrator restarts
-
-For a composition with `durable: true`, a restart of the orchestrator at any point in a run MUST NOT, by itself, fail the run or change its result. After a restart:
-
-- step executions with a recorded outcome are not repeated (G2);
-- step executions that were live are dispatched again with the same key, which attaches to them (G3);
-- waits and timers resume (see [Waiting Steps](#waiting-steps) and [`timeout`](#timeout-modifier)).
-
-"Restart" covers process crashes, redeploys, and a run moving between orchestrator replicas. It does not cover loss of the runtime's own storage, which is an operational failure outside the spec.
-
-For a composition without `durable: true`, an orchestrator restart may end the run. That is what non-durable means.
-
-#### Lost executions
-
-An executor can be lost on its own, for example when a worker crashes partway through a step. When an executor is lost, there is no live execution left to attach to, and nobody can know which of its side effects took place. This applies to every composition, durable or not.
-
-A runtime that detects a lost execution MUST record that attempt as failed, with an error that says it was interrupted. It MUST NOT silently start the same attempt again. The `retry` modifier then decides what happens, as it does for any other failure: another attempt, with a new identity and key, or no retry and a failed step. A step runs again after its executor is lost only if the author asked for retries.
+A runtime that detects a lost execution MUST record the attempt as failed, with an error saying it was interrupted. It MUST NOT silently start the same attempt again. `retry` then decides, as for any failure: another attempt with a new key, or a failed step.
 
 ```mermaid
 sequenceDiagram
@@ -160,18 +119,18 @@ sequenceDiagram
   O->>E: builds[web] attempt 1, key K2
   Note over O: orchestrator restarts (durable run)
   O->>E: builds[web] attempt 1, key K2 again
-  Note over E: K2 is live, so attach instead of starting again (G3)
+  Note over E: K2 is live: attach (G3)
   E-->>O: output (recorded)
   O->>E: builds[db] attempt 1, key K3
   Note over E: executor lost
   Note over O: attempt 1 recorded as failed (interrupted)
-  O->>E: builds[db] attempt 2, key K4 (only because retry allows it)
+  O->>E: builds[db] attempt 2, key K4, only because retry allows it
   E-->>O: output (recorded)
 ```
 
-What no runtime can rule out is a tool call cut off inside a lost attempt: the request went out, and the attempt ended before its result came back. That is the same risk any tool call carries today. A tool that deduplicates on the key closes it. The spec cannot require tools to, because a pack ships only tool definitions.
+A tool call that was in flight when its executor was lost may or may not have taken effect. A tool that deduplicates on the dispatch key avoids the double effect on retry. The spec cannot require that, because a pack ships tool definitions, not implementations.
 
-### `durable` on a Composition
+### `durable`
 
 ```yaml
 compositions:
@@ -186,40 +145,36 @@ compositions:
         termination: { tool_called: submit_build }
 ```
 
-`durable` is a boolean, and it defaults to `false`. It means exactly one thing: the run must survive orchestrator restarts (G5). Everything else in this RFC, waiting included, applies to every composition.
+`durable` is a boolean that defaults to `false`. It means one thing: the run must survive orchestrator restarts (G5).
 
-`durable: true` is a requirement, not a hint. A runtime that cannot provide G5 MUST reject the composition at load time, with an error that names the composition and says durability is unsupported. It MUST NOT run the composition non-durably, whether by default, as a fallback, or under an operator setting. See [Runtime Support Levels](#runtime-support-levels).
+It is a requirement, not a hint. A runtime that cannot provide G5 MUST reject the composition at load time, with an error that names the composition. It MUST NOT run it non-durably, by default, as a fallback, or under any flag or operator setting.
 
-### Suspension and Ready Steps
+### Suspension
 
-A run often has nothing to do but wait: for a long agent step, for an event, or for a decision. A runtime MAY suspend a run between step executions, releasing whatever process or request was carrying it, and resume it later. Suspension never shows in the composition's result.
+A runtime MAY suspend a run between step executions, freeing whatever process was carrying it, and resume it later. Suspension never shows in the result.
 
-One rule constrains it. A step is **ready** when every step it depends on has a recorded outcome and the step itself has not been dispatched. **Before suspending a run, a runtime MUST have dispatched every ready step.**
-
-"Dispatched" means handed to an executor. That can be a queue subject to the host's capacity limits, so the rule does not require every ready step to be running. What it rules out is a runtime that advances a fan-out one step per wake, which would turn a thirty-way `foreach` into thirty sequential suspensions. Such a runtime would produce correct results, but it would be unusably slow, and its traces would differ from a single-process runtime's for no reason found in the pack.
+A step is **ready** when every step it depends on has a recorded outcome and it has not been dispatched. **Before suspending a run, a runtime MUST dispatch every ready step.** Dispatched steps can still queue behind host capacity limits. The rule stops a runtime from advancing a thirty-way `foreach` one step per wake-up.
 
 ### Waiting Steps
 
-A step execution may have to wait for something outside the run. There are two cases, and the spec treats them the same way:
+A step execution can wait for something outside the run in two ways:
 
-- **A wait the pack declares.** An [`await_event`](#await_event-step-kind) step waits for a named event.
-- **A wait the host imposes.** While a step runs, the host may hold one of its calls: a tool call referred for approval by host policy, or a tool the host routes to a client to execute. The pack cannot see these holds, and does not declare them.
+- **Declared by the pack:** an [`await_event`](#await_event-step) step.
+- **Imposed by the host:** while the step runs, the host holds one of its calls, such as a tool call referred for approval or a tool executed by a client. The pack does not declare these and cannot see them.
 
-The rules:
+Both follow the same rules:
 
-1. **Waiting is not failing.** A waiting step execution is live and pending. It MUST NOT be recorded as failed because it is waiting. The run may suspend while it waits, under the suspension rule above.
-2. **Waits are bounded only by `timeout`.** A `timeout` on the step covers the time spent waiting. Without one, the spec sets no limit, although a host may apply its own expiry to the waits it imposes. When that expiry passes, the step continues as the host's mechanism defines, for example with the held call denied.
-3. **A wait lasts only as long as the run.** In a non-durable composition, an orchestrator restart may end the run, and so its waits. In a durable composition, waits survive restarts (G5).
-4. **A runtime that cannot keep a run waiting MUST NOT start the wait.** If the host would hold a call but the runtime has no way to keep the run until the decision arrives, it MUST refuse the held call (for example, by answering it as denied), rather than run it without the decision or fail the step in a way that looks like an ordinary error. For an `await_event` step, a runtime that has no way to deliver events MUST reject the composition at load time.
-5. **Resumption is invisible in the result.** When the wait ends, the step execution continues. Its recorded output is one it could have produced had the answer arrived at once.
+1. **A waiting step is pending, not failed.** It is live, and the run may suspend while it waits.
+2. **Only `timeout` limits a wait.** The step's `timeout` includes waiting time. A host may also expire the holds it imposes, with whatever outcome its mechanism defines, such as denying the call.
+3. **A wait lasts as long as the run.** It survives restarts only in a durable composition.
+4. **A runtime that cannot keep a run waiting must say no.** If it cannot keep a held call pending, it MUST refuse the call (for example, answer it as denied). It MUST NOT run the call without a decision, and MUST NOT fail the step as an ordinary error. A runtime that cannot deliver events MUST reject compositions that contain `await_event`, at load time.
+5. **Resuming does not change the result.** The step's output is one it could have produced had the answer arrived at once.
 
-The pack can declare that it expects host-imposed gates through RFC 0013's `autonomy_level: acts_with_approval`. Which calls the host holds, who decides them and how long they may wait all stay host configuration.
+**Which to use.** Use `await_event` when the approval is part of the pipeline and later steps read its payload, such as who approved. That also lets a test harness script it. Use host policy for a rule about a kind of action, such as "every pull request needs sign-off". A pack can say it expects host gates with RFC 0013's `autonomy_level: acts_with_approval`.
 
-**Choosing between the two.** If the approval is part of what the composition does, and its payload (who approved, what they said) feeds later steps, the pack declares it with `await_event`, and a test harness can exercise it with scripted events. If the approval is a host rule about a kind of action, such as "any pull request needs sign-off", it belongs in host policy, which applies to every pack the host runs. The two can apply to the same run.
+### `await_event` Step
 
-### `await_event` Step Kind
-
-An `await_event` step waits until an event with a given name is delivered to the run. Its output is the event's payload.
+Waits until a named event is delivered to the run. The step's output is the event's payload.
 
 ```yaml
 - id: approval
@@ -233,67 +188,57 @@ An `await_event` step waits until an event with a given name is delivered to the
 
 | Field | Required | Meaning |
 |---|---|---|
-| `event` | Yes | The name of the event the step waits for. |
-| `payload_schema` | Yes | A reference to a JSON Schema that the payload must conform to. |
+| `event` | Yes | Name of the event to wait for. |
+| `payload_schema` | Yes | JSON Schema the payload must conform to, so later reads such as `${approval.output.approver}` can be checked. |
 
-It also takes the common step fields. A later step reads the payload as `${approval.output}` or `${approval.output.field}`.
+It also takes the common step fields. `await_event` is valid in any composition. Validators SHOULD warn when a composition without `durable: true` contains one, because a wait for a person usually outlasts a deploy.
 
-`payload_schema` is required because the step exists to bring an outside value into the composition, where later steps read its fields. Without a schema, none of those reads could be checked.
-
-`await_event` is valid in any composition. In a non-durable one, the wait lasts only as long as the orchestrator does (rule 3). Validators SHOULD warn when a non-durable composition contains an `await_event`, since a wait long enough to need a person is usually long enough to see a deploy.
+`await_event` replaces the `pause` step that RFC 0010 reserved. A person's approval is an event like any other, so `pause` is removed from the reserved list.
 
 #### Delivering an event
 
-How an event reaches a run is runtime-defined. Whatever the mechanism, a delivery names a run and an event, carries a **delivery ID** chosen by the sender and a payload, and gets an answer back: accepted or rejected.
+The delivery mechanism is runtime-defined. A delivery names a run and an event, and carries a payload and a **delivery ID** chosen by the sender. The runtime answers accepted or rejected.
 
 ```mermaid
 sequenceDiagram
   participant S as Sender
   participant R as Run
   S->>R: release_approved, d1 (reviewers still running)
-  R-->>S: rejected, nothing is waiting yet
+  R-->>S: rejected: nothing is waiting
   Note over R: approval step starts waiting
   S->>R: release_approved, d2, payload fails the schema
-  R-->>S: rejected, step keeps waiting
+  R-->>S: rejected: step keeps waiting
   S->>R: release_approved, d3, valid payload
-  R-->>S: accepted, payload is the step output
+  R-->>S: accepted: payload is the step's output
   S->>R: release_approved, d3 again (answer was lost)
-  R-->>S: accepted, no further effect
+  R-->>S: accepted: no further effect
   S->>R: release_approved, d4
-  R-->>S: rejected, step already completed
+  R-->>S: rejected: step already completed
 ```
 
-The rules:
+1. **Matching.** A delivery matches a waiting `await_event` step execution in the run whose `event` equals the delivery's event name. If several `foreach` iterations wait on the same name, the delivery MUST name the iteration (such as `approvals[api]`); one that does not matches nothing.
+2. **Validation.** A payload that fails `payload_schema` is rejected, and the step keeps waiting.
+3. **Acceptance.** An accepted payload is recorded as the step's output (G2), and the step completes.
+4. **Repeats.** A delivery with the ID of one already accepted for that step execution is answered "accepted" and does nothing else, so senders can retry safely.
+5. **No match.** Any other delivery that matches no waiting step is rejected: too early, too late, or for a step that does not exist. Nothing is buffered or silently dropped.
 
-1. **Matching.** A delivery matches an `await_event` step execution that is currently waiting in that run and whose `event` equals the delivery's event name. Inside a `foreach`, several iterations may wait on the same name. In that case the delivery MUST also name the iteration (`approvals[api]`), and a delivery that names no iteration matches nothing.
-2. **Validation.** A payload that does not conform to `payload_schema` is rejected, and the step keeps waiting. A bad payload is the sender's error, not the run's.
-3. **Acceptance.** An accepted payload becomes the step's recorded output (G2), and the step completes.
-4. **Repeats.** A delivery with the same delivery ID as one already accepted for that step execution is answered "accepted" and has no further effect. A sender that lost the answer can therefore retry safely.
-5. **No match.** Any other delivery that matches no waiting step is rejected, whether the step has not started yet, has already completed, or does not exist. It is neither buffered nor silently dropped, so the sender always learns whether it was consumed.
-
-Rule 5 favours determinism over convenience. If early events were buffered, a run's result would depend on whether a sender raced ahead of the graph and on how long the runtime kept its buffer. See [Alternative 3](#alternative-3-buffer-events-that-arrive-early).
-
-#### Relationship to `pause`
-
-RFC 0010 reserved a `pause` step with a `resume_schema` for human-in-the-loop suspension. An `await_event` whose event comes from a person's action is that step. Human approval is an event like any other, and the composition does not need to know who sent it. This RFC therefore does not define `pause`, and removes it from the reserved list.
+Rejecting early deliveries keeps results independent of timing. See [Alternative 3](#alternative-3-buffer-early-events).
 
 ### `timeout` Modifier
 
-`timeout` limits how long a step may take, including any time it spends waiting. It is valid on any step, in any composition, durable or not.
+Limits how long a step may take, including waiting. Valid on any step in any composition.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `seconds` | Yes | A positive integer, measured from when the step's first attempt is dispatched. |
-| `on_timeout` | No | The ID of a step to run instead. When absent, the step fails. |
-
-Two uses:
+| `seconds` | Yes | Positive integer, counted from dispatch of the step's first attempt. |
+| `on_timeout` | No | ID of a step to run instead. If absent, the step fails. |
 
 ```yaml
 - id: scan
   kind: tool
   tool: security_scan
   modifiers:
-    timeout: { seconds: 3600 }                         # fail the step on expiry
+    timeout: { seconds: 3600 }                         # fail on expiry
 
 - id: approval
   kind: await_event
@@ -307,8 +252,6 @@ Two uses:
   tool: notify_escalation
 ```
 
-With `on_timeout`, the run takes one of two paths:
-
 ```mermaid
 flowchart LR
   approval -->|accepted| merge
@@ -317,35 +260,28 @@ flowchart LR
   escalated --> merge
 ```
 
-The rules:
-
-1. **One clock per step.** The timeout covers every attempt that `retry` allows. A retry does not reset it.
-2. **Expiry.** When the time is up and the step has no recorded outcome, the orchestrator records the step as timed out and abandons any live execution. Cancelling the abandoned execution is best-effort and runtime-defined. If it completes later, its output is discarded, because the timed-out outcome is already recorded (G2).
-3. **Without `on_timeout`.** A timed-out step has failed. A runtime SHOULD report it with an error distinct from other failures. Failure then propagates as usual.
-4. **With `on_timeout`.** The named step is a **timeout handler**:
-   - it runs only if the timeout expires; otherwise it is skipped, just like a `branch` target that was not taken;
-   - when the timeout expires, the timed-out step produces no output and the handler becomes ready. The expiry satisfies the handler's own dependency on the timed-out step, including the implicit sequential one when the handler directly follows it;
-   - other steps that depend on the timed-out step treat it as skipped, by the same rule RFC 0010 runtimes apply after a `branch`. A step that should run after either path lists both in `depends_on`.
-5. **Across restarts.** In a durable composition the clock survives restarts (G5). A restart does not reset it, and a timeout that expired while the orchestrator was down is applied when it comes back.
-6. **On a `foreach`** (RFC 0018), a `timeout` on the `foreach` step limits the whole fan-out. A `timeout` on its inner step limits each iteration.
-
-The draft that motivated this RFC wrote `on_timeout: fail | <step-id>`. This RFC drops the `fail` keyword: failing is already what happens when `on_timeout` is absent, and the keyword would clash with a step whose ID is `fail`.
+1. **One clock per step.** It covers every `retry` attempt; a retry does not reset it.
+2. **Expiry.** If the step has no recorded outcome when time runs out, it is recorded as timed out and any live execution is abandoned. Cancelling that execution is best-effort. If it finishes later, its output is discarded (G2).
+3. **Without `on_timeout`,** the step fails. A runtime SHOULD report a timeout distinctly from other errors.
+4. **With `on_timeout`,** the named step is a **timeout handler**. It runs only when the timeout expires and is otherwise skipped, like a `branch` target not taken. On expiry the timed-out step has no output, and the handler is ready; the expiry satisfies the handler's dependency on the timed-out step. Other dependents of the timed-out step treat it as skipped. A step that runs after either path lists both in `depends_on`.
+5. **Restarts.** In a durable composition the clock keeps running across restarts. A timeout that expired while the orchestrator was down applies when it returns.
+6. **`foreach`.** A `timeout` on the `foreach` step limits the whole fan-out. A `timeout` on its inner step limits each iteration.
 
 ### Schema Changes
 
-#### Amendment to `Composition`
+#### `Composition`: new property
 
 ```json
 {
   "durable": {
     "type": "boolean",
     "default": false,
-    "description": "When true, the run must survive orchestrator restarts (RFC 0019). Step identity, record-once outputs, single live execution and waiting apply to every composition; this flag adds restart survival only."
+    "description": "When true, the run must survive orchestrator restarts, and a runtime that cannot guarantee that rejects the composition (RFC 0019)."
   }
 }
 ```
 
-#### New Definition: `AwaitEventStep`
+#### New definition: `AwaitEventStep`
 
 ```json
 {
@@ -368,9 +304,9 @@ The draft that motivated this RFC wrote `on_timeout: fail | <step-id>`. This RFC
 }
 ```
 
-`Step.oneOf` and RFC 0018's `ForeachInnerStep.oneOf` both gain `{ "$ref": "#/$defs/AwaitEventStep" }`. The description of `Step.kind` adds `'await_event'`.
+`Step.oneOf` and RFC 0018's `ForeachInnerStep.oneOf` gain `{ "$ref": "#/$defs/AwaitEventStep" }`, and the description of `Step.kind` adds `'await_event'`.
 
-#### Amendment to `StepModifiers`
+#### `StepModifiers`: new property
 
 ```json
 {
@@ -398,35 +334,33 @@ The `StepModifiers` description changes from "Semantics are runtime-defined" to 
 
 ### Specification Impact
 
-- `docs/spec/schema-guide.md`: a "Run guarantees, waiting and durable compositions" section covering G1 to G4 and lost executions for every composition, waiting steps, G5 for durable ones, suspension, `await_event` delivery, and `timeout`.
-- `docs/spec/structure.md`: `durable` in the composition table, `await_event` in the step tables, `timeout` in the modifier table.
-- `docs/spec/architecture-patterns.md`: the release pipeline from Example 1, the escalation pattern from Example 2, and choosing between `await_event` and a host-imposed approval.
-- RFC 0010 gets a Revision History line noting that `pause`, `await_event`, `timeout` and "Durable Mode" have moved out of its Future Considerations, while `compensate` and `budget` remain reserved there.
-- RFC 0013's description of `acts_with_approval` gains a pointer to [Waiting Steps](#waiting-steps), which says what a host-imposed gate does to a composition.
+- `docs/spec/schema-guide.md`: a section on run guarantees, lost executions, waiting, `durable`, suspension, `await_event` delivery and `timeout`.
+- `docs/spec/structure.md`: `durable`, `await_event` and `timeout` in their tables.
+- `docs/spec/architecture-patterns.md`: the release pipeline (Example 1), escalation (Example 2), and choosing between `await_event` and host approval.
+- RFC 0010: a Revision History line saying that `pause`, `await_event`, `timeout` and Durable Mode have left Future Considerations, while `compensate` and `budget` remain.
+- RFC 0013: `acts_with_approval` points to [Waiting Steps](#waiting-steps).
 
 ### Validation Rules
 
-1. `on_timeout` MUST name a step in the same composition that appears later in `steps[]` than the step whose timeout names it, so the graph stays acyclic.
-2. `on_timeout` is allowed only on top-level steps. Inside a `parallel` branch or a `foreach` inner step there is no sibling to route to, so the only possible outcome is failure.
-3. A step named by `on_timeout` MUST NOT also be the `then` or `else` target of a `branch`, or the `on_timeout` target of another step. Each step has at most one reason to be skipped.
-4. A step named by `on_timeout` MUST NOT reference the output of the step that timed out.
-5. `payload_schema` MUST resolve, like any other schema reference.
-6. Validators SHOULD warn when a composition without `durable: true` contains an `await_event` step, anywhere in it.
+1. `on_timeout` MUST name a step that appears later in the same composition's `steps[]`.
+2. `on_timeout` is allowed only on top-level steps. Inside a `parallel` branch or `foreach` there is nothing to route to.
+3. A step named by `on_timeout` MUST NOT also be a `branch` target, or the `on_timeout` of another step.
+4. A step named by `on_timeout` MUST NOT reference the timed-out step's output.
+5. `payload_schema` MUST resolve, like any schema reference.
+6. Validators SHOULD warn when a composition without `durable: true` contains an `await_event` step.
 
 ### Runtime Support Levels
 
-RFC 0010 defines Levels 0 to 3 for compositions. This RFC adds to them as follows.
+RFC 0010 defines Levels 0 to 3. This RFC changes them as follows.
 
-| Level | What this RFC adds |
+| Level | Change |
 |---|---|
-| Level 2 (execute) | G1 to G4, lost executions, waiting steps, the suspension rule, `timeout`, and `await_event` with the delivery rules above. A runtime that executes compositions but does not implement `timeout`, or has no way to deliver events, MUST reject a composition that uses `timeout` or `await_event` at load time. Silently ignoring either is not allowed. |
-| **Level 4 (durable)**, new | G5 for compositions with `durable: true`. |
+| Level 2 (execute) | Adds G1 to G4, lost executions, waiting steps, suspension, `timeout` and `await_event`. A runtime that does not implement `timeout`, or cannot deliver events, MUST reject compositions that use them at load time. |
+| **Level 4 (durable)**, new | Adds G5. Requires Level 2, not Level 3: the numbers are not a ladder. |
 
-Level 4 requires Level 2 but not Level 3. Vendor extension kinds (Level 3) and durability are independent. The numbers record the order in which the levels were defined; they are not a ladder.
+**A runtime below Level 4 MUST reject any composition with `durable: true` at load time.** No flag, test mode or operator setting changes this.
 
-A runtime below Level 4 MUST reject, at load time, any composition with `durable: true`. There is no opt-in: no flag, test mode or operator setting lets a runtime below Level 4 run such a composition. A pack that declares it needs restart survival either gets it or does not run.
-
-**Single-process runtimes.** A runtime that keeps each run in one process for its whole life can be at Level 2. It meets G1 to G4, can wait in process, and can take events from a script. The only guarantee it cannot give is G5, so it rejects `durable: true` compositions like any other runtime below Level 4. The main case is a test harness. It exercises everything in this RFC except an actual restart, using compositions that do not set `durable`.
+A single-process runtime, such as a test harness, can be at Level 2. It meets G1 to G4, waits in process, takes events from a script, and rejects `durable: true`.
 
 ## Examples
 
@@ -434,7 +368,7 @@ A runtime below Level 4 MUST reject, at load time, any composition with `durable
 
 ### Example 1: Build, Review, Approve, Merge
 
-The pipeline from the Motivation, written as one composition in one pack.
+The pipeline from the Motivation, as one composition.
 
 ```yaml
 workflow:
@@ -506,18 +440,16 @@ compositions:
           timeout: { seconds: 172800 }
 ```
 
-What the guarantees mean for this run:
-
-- **Fan-out.** When `builds` starts, every `builds[api]`, `builds[web]`, and so on is dispatched before the run suspends. They may still queue behind the host's capacity.
-- **Orchestrator restart mid-build.** If the orchestrator restarts after eighteen of twenty builds have recorded outputs, those eighteen are not rebuilt. The two that were live are dispatched again with the same keys and attach to the builds already running.
-- **A lost builder.** If the worker running `builds[db]` crashes, attempt 1 is recorded as interrupted. Because the inner step has `retry: { max_attempts: 2 }`, attempt 2 starts with a new key. Without `retry`, `builds` would fail.
-- **The declared wait.** `approval` waits up to a week, across any number of restarts. A `release_approved` delivery whose payload fails `schemas/approval.json` is rejected, and the step keeps waiting. A delivery that arrives while the reviewers are still running is rejected, because nothing is waiting yet.
-- **A host-imposed wait.** If host policy refers `open_pr` for approval, `merge` waits, pending, for the decision. Its `timeout` of two days covers that wait. The pack does not mention the policy.
-- **Placement.** Nothing in the pack says which harness, machine or pool runs `builder` or `critic`. That is host configuration.
+- **Fan-out.** Every `builds[...]` is dispatched before the run suspends.
+- **Orchestrator restart.** If eighteen of twenty builds are recorded, they are not rebuilt. The two live builds are re-dispatched with the same keys and attach.
+- **Lost builder.** If the worker running `builds[db]` dies, attempt 1 fails as interrupted and `retry` starts attempt 2. Without `retry`, `builds` fails.
+- **Declared wait.** `approval` waits up to a week, across restarts. Early or invalid deliveries are rejected.
+- **Host wait.** If host policy holds `open_pr` for approval, `merge` waits, bounded by its two-day `timeout`.
+- **A runtime below Level 4** rejects this pack at load time because of `durable: true`.
 
 ### Example 2: Escalate Instead of Failing
 
-Wait a day for an approval. If none arrives, notify an escalation channel, then wait two more days for the escalated approval. This is the path shown in the [`timeout` diagram](#timeout-modifier).
+Wait a day for approval. If none comes, notify an escalation channel and wait two more days.
 
 ```yaml
 - id: approval
@@ -548,14 +480,12 @@ Wait a day for an approval. If none arrives, notify an escalation channel, then 
   termination: { tool_called: open_pr }
 ```
 
-- **Approved in time:** `escalate` is skipped, `escalated_approval` is skipped because its only dependency was skipped, and `merge` runs.
-- **Timed out:** `escalate` runs, then `escalated_approval` waits, then `merge` runs.
+- **Approved in time:** `escalate` and `escalated_approval` are skipped, then `merge` runs.
+- **Timed out:** `escalate` runs, `escalated_approval` waits, then `merge` runs.
 
-`merge` lists both waits in `depends_on` so that it runs after whichever path was taken. It does not read either payload, because only one of them will exist. A pack that needs the approver from either path would add a `branch` on which one completed.
+`merge` depends on both waits so it runs after either path. It reads neither payload, because only one will exist.
 
 ### Example 3: One Approval per Service
-
-An `await_event` as a `foreach` inner step, so that each service owner approves their own service.
 
 ```yaml
 - id: approvals
@@ -570,82 +500,72 @@ An `await_event` as a `foreach` inner step, so that each service owner approves 
   reduce: { strategy: barrier, into: by_service }
 ```
 
-Each delivery of `service_approved` must name its iteration, for example `approvals[api]` or `approvals[web]`. `${approvals.output.by_service}` is a map from service name to that service's approval.
+Each `service_approved` delivery names its iteration, such as `approvals[api]`. `${approvals.output.by_service}` maps each service name to its approval.
 
 ## Drawbacks
 
-- **Guarantees without a mechanism are harder to check.** The spec says a restart must not change a result, but a fixture cannot cause a restart. Conformance to G5 is established by each runtime's own test suite, not the spec's, so "Level 4" is partly a claim.
-- **Lost executions fail unless the author asked for retries.** An author who wants a crashed builder to start again has to say so with `retry`. That is deliberate (nobody knows which of a lost attempt's side effects took place), but it means a step without `retry` fails on infrastructure loss that a more trusting design would have papered over.
-- **A cut-off tool call remains a risk.** G3 prevents a step from running twice at once. It cannot tell whether a tool call that was cut off when its executor was lost took effect. Only a tool that deduplicates on the key closes that, and the spec cannot require it.
-- **Host-imposed waits are invisible to the pack.** A composition can wait on a hold its author never sees. `timeout` bounds it, and RFC 0013's `autonomy_level` lets the author say gates are expected, but reading the pack alone does not tell you where a run may wait.
-- **Pinning runs to definitions has an operational cost.** For durable runs, G4 means a runtime either keeps old pack versions available until their runs drain, or fails in-flight runs on upgrade. Both cost something for long runs.
-- **Existing runtimes take on new obligations.** G1 to G4, lost executions, waiting and `await_event` join Level 2. A Level 2 runtime that cannot attach a re-dispatch to a live execution, cannot wait, or reloads a pack into a run in flight has work to do before it conforms to the spec version that ships this RFC. For a single-process runtime the work is small, but not zero.
-- **Rejecting early events pushes work onto senders.** A sender that can race ahead of the graph has to retry until the step is waiting. That is easy for a script or an approval UI, and awkward for fire-and-forget integrations.
-- **`on_timeout` is a second way to skip a step.** Its skip rule mirrors `branch`, but authors now have two constructs that make a step conditional.
-- **A test harness cannot run a durable pack as written.** A runtime below Level 4 rejects `durable: true`, so a single-process harness tests a durable composition through a copy with `durable` removed, or the runtime under test has to reach Level 4. That is the price of never running a durability requirement without durability.
-- **The level numbers are not a ladder.** Level 4 does not include Level 3. Readers who assume it does will be misled, so the docs have to say so.
+- **G5 cannot be tested by spec fixtures.** A fixture cannot crash a runtime, so Level 4 conformance rests on each runtime's own crash tests.
+- **A lost executor fails the step unless the author set `retry`.** That is deliberate, because a lost attempt's side effects are unknown.
+- **An in-flight tool call can still take effect twice** if its executor is lost and the step retries, unless the tool deduplicates on the dispatch key.
+- **Host waits are invisible in the pack.** `timeout` bounds them, but reading the pack does not show where a run may wait.
+- **G4 costs something for long runs.** A runtime keeps old pack versions until their runs finish, or fails those runs on upgrade.
+- **Level 2 runtimes gain obligations.** They must attach re-dispatches, let steps wait, and not reload packs into running runs.
+- **Senders must retry early events.** Easy for a UI or script; awkward for fire-and-forget integrations.
+- **Test harnesses cannot run a durable pack as written.** They test a copy without `durable`, or the runtime reaches Level 4.
+- **`on_timeout` is a second way to skip a step**, alongside `branch`.
+- **Level 4 does not include Level 3**, which readers may not expect.
 
 ## Alternatives
 
 ### Alternative 1: Specify a journal
 
-Define the state a durable runtime keeps (per-step records, their fields, and the replay algorithm), and make durability conformance a matter of implementing it.
+Define the stored records and replay algorithm, and make conformance mean implementing them.
 
-**Why not chosen:** RFC 0010 assigns persistence and scheduling to the runtime, and runtimes meet the guarantees in very different ways: a single process that never restarts, a database journal with replay, or an external workflow engine. Specifying the journal would make two of those non-conformant without changing anything an author or a test can observe. What the pack depends on is the guarantees, and a journal is only one way to provide them.
+**Rejected:** a single process, a database journal and an external workflow engine all meet the guarantees in different ways. Specifying one would rule out the others without changing anything an author or test can observe.
 
-### Alternative 2: Durability as a runtime setting, not a pack field
+### Alternative 2: Durability as a runtime setting
 
-Leave `durable` out of the pack, and let the host decide per deployment whether a composition runs durably.
+Leave `durable` out of the pack and let each deployment decide.
 
-**Why not chosen:** Whether a composition must survive a restart depends on what it does. A day-long approval wait must, and a two-second classification need not. If the pack cannot say so, a runtime cannot refuse a pack that needs durability, and a test harness cannot tell a pack that needs it from one that does not. The host still chooses *how* to be durable; the pack says *that* it must be.
+**Rejected:** whether a run must survive restarts depends on what the composition does. If the pack cannot say so, a runtime cannot reject a pack that needs durability.
 
-### Alternative 3: Buffer events that arrive early
+### Alternative 3: Buffer early events
 
-Accept a delivery before its step is waiting, and hand it to the step when the step starts.
+Hold deliveries that arrive before their step waits, and hand them over when it starts.
 
-**Why not chosen:** The run's result would then depend on timing outside the graph: whether a sender raced ahead, how long the runtime kept its buffer, and which of two early deliveries it kept. Two conformant runtimes would disagree, and a scripted test would not reproduce production. Rejecting gives the sender a definite answer it can retry on. A runtime that wants buffering can offer it in front of the spec's delivery, for example as a client library that retries until the delivery is accepted.
+**Rejected:** results would depend on timing and on how long the runtime keeps its buffer, so runtimes would disagree and tests would not match production. A client library can retry until the delivery is accepted.
 
 ### Alternative 4: Keep `pause` separate from `await_event`
 
-Define `pause` for human input and `await_event` for system events, as RFC 0010's reserved list implied.
-
-**Why not chosen:** To the composition they are the same thing: wait for a typed value from outside, with an optional time limit. Whether a person or a system produced the value is a fact about the sender. Two step kinds would need two identical sets of delivery rules.
+**Rejected:** both wait for a typed value from outside. Who sends it is not the composition's concern, and two kinds would need identical delivery rules.
 
 ### Alternative 5: `timeout` only in durable compositions
 
-Allow `timeout` only where `durable: true` is set.
-
-**Why not chosen:** A time limit on a slow tool call is just as useful in a two-second, non-durable composition. RFC 0010 reserved `timeout` as a general modifier. The only thing about it that involves durability is that its clock survives a restart when the run does.
+**Rejected:** a time limit on a slow tool call is just as useful in a short composition.
 
 ### Alternative 6: Make every composition durable
 
-Drop the flag, so that every composition survives restarts.
+**Rejected:** every runtime would need persistent storage, even for two-second compositions, and every step output, including personal data, would be kept for the life of every run. The cheap guarantees (G1 to G4) and waiting apply everywhere instead; only restart survival is opt-in.
 
-**Why not chosen:** Restart survival needs storage that outlives the process. Every runtime that executes compositions would need that storage, even one that only serves short request/response compositions, where the caller handles a crash by retrying. It would also keep every step output, including model responses and possibly personal data, for the life of every run, which matters for packs that make governance declarations ([RFC 0013](./0013-governance-declarations.md), [RFC 0016](./0016-governance-and-policy-annotation.md)). This RFC keeps the useful half of the idea: the cheap guarantees (G1 to G4) and waiting apply to every composition, and only the expensive guarantee is opt-in.
+### Alternative 7: Durability as an enum
 
-### Alternative 7: Durability levels as an enum
+Values such as `none`, `restart` and `replicated`.
 
-Make durability a string enum with several levels, such as `none`, `restart` and `replicated`, instead of a boolean.
+**Rejected:** restart survival is the only difference an author can observe. Zone failover and replication are hosting service levels and belong in host configuration. If a second observable level appears, a later RFC can widen the field to accept a string.
 
-**Why not chosen:** Once G1 to G4 apply to every composition, there is exactly one difference an author can observe: whether the run survives a restart. Further levels (surviving a zone outage, replication, retention periods) are operational service levels. They belong in host configuration with the rest of the deployment, and putting them in the pack would tie a portable artifact to a hosting topology. If a second level that authors can observe ever appears, a later RFC can widen the field to accept a string as well as `true` and `false`. A boolean now does not prevent that. The strongest case for an enum is that it avoids that later widening, and leaves room for a level such as "survives a graceful drain but not a crash", if that distinction turns out to matter.
+### Alternative 8: Re-run lost executions and rely on tools to deduplicate
 
-### Alternative 8: Re-run a lost execution and rely on tools to deduplicate
+**Rejected:** the pack cannot make a tool honour the key, so a tool that ignores it would double its side effects silently. Recording the attempt as interrupted leaves the choice to the author, through `retry`.
 
-When an executor is lost, dispatch the same attempt again with the same key, and require side-effecting tools to deduplicate on it.
+### Alternative 9: `await_event` only in durable compositions
 
-**Why not chosen:** It puts the guarantee in the one place the spec cannot reach. A pack ships tool definitions, not implementations, so nothing in the pack can make a tool honour the key, and a tool that ignores it would double its side effects silently. Recording the attempt as interrupted and letting `retry` decide keeps the choice with the author, who can see the tools the step calls. It also matches how hosts already treat a worker that dies mid-invocation.
+**Rejected:** hosts impose waits on non-durable compositions anyway, and the spec has to define those. It would also leave test harnesses, which cannot be durable, unable to run any declared wait. A validator warning is enough.
 
-### Alternative 9: Allow `await_event` only in durable compositions
+### Alternative 10: Allow non-durable execution of `durable: true` under an opt-in
 
-Make `await_event` invalid unless `durable: true` is set, on the grounds that waits are long.
+Reject `durable: true` by default, but let an operator enable non-durable execution, for example for tests.
 
-**Why not chosen:** Hosts already impose waits on compositions the author marked non-durable, and the spec has to define those anyway. Treating a declared wait more strictly than an imposed one would be inconsistent, and, because a runtime below Level 4 rejects `durable: true`, it would stop a single-process test harness from running any declared wait at all. A validator warning keeps the useful part of the rule.
-
-### Alternative 10: Let a runtime below Level 4 run `durable: true` under an explicit opt-in
-
-Reject `durable: true` by default, but let an operator ask for non-durable execution, for example with a test-mode flag, so that a single-process harness can run the production pack as written.
-
-**Why not chosen:** An opt-in that exists for testing also exists in production, and the pack cannot tell which environment it is in. The failure it permits is the worst kind for this feature: a run that waits for a day, loses its state on a restart, and reports nothing until someone notices it never finished. `durable: true` is only worth declaring if every runtime that accepts the pack honours it. A harness pays a small, visible cost instead: it tests a copy without `durable`, or the runtime reaches Level 4.
+**Rejected:** an opt-in available for tests is also available in production, and the pack cannot tell the difference. The failure it allows is a day-long run that silently vanishes on a restart. `durable: true` only means something if every runtime that accepts the pack honours it.
 
 ## Adoption Strategy
 
@@ -655,51 +575,48 @@ Reject `durable: true` by default, but let an operator ask for non-durable execu
 - [ ] Requires migration
 - [ ] Breaking change
 
-`durable` defaults to `false`, and `await_event` and `timeout` are new, so no existing pack changes meaning. A step that hits a host-imposed hold now waits instead of failing, which is a change in behaviour, but one in which every result the step can produce was already a result it could produce when the hold was decided at once. G1 to G4, lost executions and waiting add obligations to Level 2 runtimes (see Drawbacks).
+`durable` defaults to `false`, and `await_event` and `timeout` are new, so no existing pack changes meaning. A step that hits a host hold now waits instead of failing. That is a change in behaviour, but every result it can produce was already possible if the hold had been decided at once.
 
 ### Migration Path
 
-None for packs. A pack that implemented approvals by splitting a pipeline across workflow states with `orchestration: external` may fold the pipeline into one composition.
+Packs: none. A pack that split a pipeline across workflow states to wait for approval may fold it into one composition.
 
 Runtimes:
 
-1. **To stay at Level 2:** meet G1 to G4, record lost executions as interrupted, let steps wait (or refuse holds they cannot keep), meet the suspension rule, and either implement `timeout` and `await_event` or reject compositions that use them.
-2. **To reach Level 4:** meet G5.
-3. **Below Level 4:** reject any composition with `durable: true` at load time.
+1. **Level 2:** meet G1 to G4, record lost executions as interrupted, let steps wait (or refuse holds they cannot keep), follow the suspension rule, and implement or reject `timeout` and `await_event`.
+2. **Level 4:** also meet G5.
+3. **Below Level 4:** reject `durable: true` at load time.
 
 ## Unresolved Questions
 
-1. **Should `seconds` have a maximum?** Week-long waits are plausible, and year-long ones are probably mistakes. No limit is proposed.
-2. **Event names inside `foreach`.** Today the delivery names the iteration. Should `await_event` instead allow a keyed event name, such as `event: "${service.name}.approved"`? That would put a reference in a field that is currently a literal.
-3. **Should a tool be able to declare that it deduplicates on the key?** If it could, a runtime could safely re-run a lost attempt that only called such tools, without spending one of the author's retries. That would be a tool-level field, perhaps alongside RFC 0013's `action_scope`, and belongs in its own RFC if there is demand.
+1. **Should `seconds` have a maximum?** No limit is proposed.
+2. **Keyed event names in `foreach`.** Should `event` accept a reference, such as `"${service.name}.approved"`, instead of deliveries naming the iteration?
+3. **Tools that declare deduplication.** If a tool could declare that it deduplicates on the dispatch key, a runtime could re-run a lost attempt that only called such tools without spending a retry. That would be a tool-level field for a separate RFC.
 
 ## Implementation Plan
 
-1. **Spec (the implementation PR for this RFC, after RFC 0018's)**
-   - [ ] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in `schema/promptpack.schema.json`, with a minor version bump.
+1. **Spec (the implementation PR, after RFC 0018's)**
+   - [ ] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in the schema, with a minor version bump.
    - [ ] Cross-language fixtures for the new shapes.
-   - [ ] Behavioural conformance fixtures (below), in the format RFC 0018 proposes, extended with scripted events, scripted holds and scripted executor loss.
-   - [ ] Spec docs, the RFC 0010 Revision History line, and the RFC 0013 pointer.
-2. **Reference runtime (informational, outside this spec)**
-   - [ ] An executor interface that lets a step report "not finished yet", and an engine that dispatches every ready step before suspending.
-   - [ ] Composition steps that wait on a held tool call instead of failing.
-   - [ ] An in-memory executor with scripted events and holds, for test harnesses.
-   - [ ] An executor conformance kit, including orchestrator crash-and-replay and executor-loss cases, that any durable executor runs against itself. This kit, not the spec's fixtures, is where G5 is proved.
+   - [ ] Behavioural fixtures (below).
+   - [ ] Spec docs, and the RFC 0010 and RFC 0013 updates.
+2. **Reference runtime (informational)**
+   - [ ] Executors can report "not finished yet", and the engine dispatches every ready step before suspending.
+   - [ ] Composition steps wait on held tool calls instead of failing.
+   - [ ] An in-memory executor with scripted events and holds.
+   - [ ] A conformance kit with orchestrator-crash and executor-loss cases for durable executors. This is where G5 is tested.
 
 ## Testing Strategy
 
 ### Validation Tests
 
-Cross-language schema fixtures:
-
-- **Valid:** Examples 1 to 3; `timeout` on a `prompt` step in a non-durable composition; `await_event` in a non-durable composition.
+- **Valid:** Examples 1 to 3; `timeout` in a non-durable composition; `await_event` in a non-durable composition.
 - **Invalid:** `await_event` without `payload_schema`; `timeout` without `seconds`; `seconds: 0`; `timeout` with an unknown field; `durable: "yes"`.
-
-Validator fixtures: `on_timeout` naming an earlier step; `on_timeout` inside a `parallel` branch; a step that is both an `on_timeout` target and a `branch` target; a timeout handler that references the timed-out step's output; a warning (not an error) for `await_event` in a non-durable composition.
+- **Validator:** `on_timeout` naming an earlier step; `on_timeout` in a `parallel` branch; a step that is both an `on_timeout` and a `branch` target; a handler reading the timed-out step's output; a warning for `await_event` without `durable`.
 
 ### Behavioural Conformance Fixtures
 
-These use the RFC 0018 fixture format plus scripts of events, holds and executor loss. Each scripted item names the step it applies to, so the fixture does not depend on timing:
+These use the RFC 0018 fixture format, plus scripted events, holds and executor loss. Each scripted item names the step it applies to, so fixtures do not depend on timing. Shared fixtures use compositions without `durable: true` (here, Example 1 with `durable` removed), so any Level 2 runtime can run them.
 
 ```yaml
 composition: release
@@ -726,7 +643,7 @@ events:
     payload: { approver: "sam" }
     expect: accepted
 holds:
-  - step: merge                          # a host-imposed hold on a call merge makes
+  - step: merge                          # the host holds a call that merge makes
     decide_after_seconds: 3600
     decision: approved
 expect:
@@ -734,76 +651,66 @@ expect:
     approval: { approver: "sam" }
 ```
 
-Cases:
-
 | Fixture | Expectation |
 |---|---|
-| Valid payload | Accepted, and becomes the step's output |
-| Invalid payload, then a valid one | First rejected while the step keeps waiting; second accepted |
-| Same delivery ID repeated after acceptance | Accepted again, with no further effect |
+| Valid payload | Accepted; becomes the step's output |
+| Invalid payload, then valid | First rejected, step keeps waiting; second accepted |
+| Same delivery ID after acceptance | Accepted, no further effect |
 | Different delivery after acceptance | Rejected |
-| Delivery before the step is waiting | Rejected |
+| Delivery before the step waits | Rejected |
 | `foreach` of `await_event`, delivery naming no iteration | Rejected |
-| `foreach` of `await_event`, deliveries in reverse item order | All accepted; `barrier` output keyed correctly |
-| Host hold on a step's call, decided approved | Step waits, pending, then completes; not recorded as failed |
-| Host hold that outlasts the step's `timeout` | Step times out |
-| Host hold the runtime cannot keep | The held call is refused; the step does not fail as an ordinary error |
-| Executor lost, no `retry` | Attempt 1 recorded as interrupted; step fails |
+| `foreach` of `await_event`, deliveries in reverse order | All accepted; `barrier` output keyed correctly |
+| Host hold, approved | Step waits, then completes; not recorded as failed |
+| Host hold longer than the step's `timeout` | Step times out |
+| Host hold the runtime cannot keep | Call refused; step does not fail as an ordinary error |
+| Executor lost, no `retry` | Attempt 1 interrupted; step fails |
 | Executor lost, `retry: { max_attempts: 2 }` | Attempt 1 interrupted; attempt 2 runs with a new key |
-| Re-dispatch of a live execution | Attaches; the step runs once |
+| Re-dispatch of a live execution | Attaches; step runs once |
 | `timeout` expires, no `on_timeout` | Step fails with a timeout error |
-| `timeout` expires, with `on_timeout` | Handler runs; dependents of the timed-out step are skipped; the join runs |
-| `timeout` does not expire, with `on_timeout` | Handler is skipped |
-| `timeout` with `retry`, every attempt slow | One expiry for the step, not one per attempt |
-| Ready steps at suspension | Trace shows every `builds[*]` dispatched before the run reports waiting |
+| `timeout` expires, with `on_timeout` | Handler runs; dependents of the timed-out step skipped; join runs |
+| `timeout` does not expire, with `on_timeout` | Handler skipped |
+| `timeout` with `retry`, every attempt slow | One expiry for the step |
+| Ready steps at suspension | Every `builds[*]` dispatched before the run reports waiting |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
-| Dispatch key | Distinct per attempt, identical across re-dispatches of one attempt, and passed to the scripted tool |
+| Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
+| `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |
 
-Timeout fixtures use a fake clock, which the fixture runner advances. How a runtime exposes a fake clock to a test is up to the runtime.
-
-Shared fixtures that test Level 2 behaviour run against compositions without `durable: true` (for the fixture above, Example 1 with `durable` removed), so a single-process runtime can run all of them. Together they cover everything in this RFC that is observable from outside, except an orchestrator restart. G5 is tested by each runtime's own crash-and-replay suite. One further fixture checks the rejection: a runtime below Level 4 that is given a composition with `durable: true` fails at load, and runs no step.
+Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes one is runtime-defined.
 
 ### Compatibility Tests
 
 - Every existing composition fixture produces the same result.
-- A runtime that does not implement `timeout`, or cannot deliver events, rejects a composition that uses them, at load time.
-- A runtime below Level 4 rejects a composition with `durable: true` at load time, with or without any runtime-specific setting.
+- A runtime that lacks `timeout` or event delivery rejects compositions that use them, at load time.
+- A runtime below Level 4 rejects `durable: true` at load time, whatever its settings.
 
 ## Documentation Impact
 
-- [ ] "Run guarantees, waiting and durable compositions" in the schema guide: what each guarantee means for an author, what lost executions do, and what the spec does not promise (a cut-off tool call inside a lost attempt)
-- [ ] Waiting steps, and choosing between `await_event` and a host-imposed approval
-- [ ] `await_event` delivery rules, from the sender's side, including delivery IDs
-- [ ] `timeout`, and the escalation pattern
-- [ ] Level 4, with a note that the levels are not cumulative
+- [ ] Schema guide section as listed under [Specification Impact](#specification-impact), including what the spec does not promise (a tool call cut off in a lost attempt)
+- [ ] `await_event` delivery rules from the sender's side
+- [ ] Level 4, noting that levels are not cumulative
 - [ ] Schema reference regenerated
 
 ## Future Considerations
 
 ### `compensate`
 
-Saga-style undo for steps whose effects should be reversed when a later step fails. It stays reserved. It needs the identity and record-once guarantees defined here, plus a definition of what "a later step fails" means across a fan-out.
+Saga-style undo stays reserved. It needs the guarantees defined here, plus a definition of "a later step failed" across a fan-out.
 
 ### `budget`
 
-A per-step limit on tokens, cost or steps. It stays reserved, per RFC 0010.
+A per-step limit on tokens, cost or steps stays reserved, per RFC 0010.
 
-### Tools That Deduplicate
+### Event buffering
 
-See Unresolved Question 3.
-
-### Event Buffering
-
-If senders that cannot retry turn out to be common, a later RFC could define an opt-in buffer, with explicit rules for which early delivery wins.
+If senders that cannot retry turn out to be common, a later RFC could define an opt-in buffer with explicit rules for which early delivery wins.
 
 ---
 
 ## Revision History
 
 - **2026-11-29:** Initial draft.
-- **2026-11-30:** Identity, record-once outputs, idempotency keys and definition binding (G1 to G4) now apply to every composition, as part of Level 2. `durable: true` means restart survival (G5) only. Added alternatives for making every composition durable and for a durability enum. Restructured for readability: a summary table, diagrams for the pipeline, restarts, event delivery and timeouts, and identity defined before the guarantees that use it.
-- **2026-11-30:** Reconciled with host-imposed waits (tool calls held for approval or for a client). Added Waiting Steps: a waiting step is pending, not failed, and a runtime that cannot keep a run waiting refuses the hold. G3 is now "at most one live execution per identity": a re-dispatch attaches to the live execution. Separated orchestrator restart (G5, durable only) from executor loss (an interrupted attempt, which `retry` governs, for every composition). Event deliveries carry a delivery ID, so a retried accepted delivery is answered "accepted". `await_event` is allowed in any composition, with a validator warning when it is not durable.
-- **2026-11-30:** Resolved the former Unresolved Question 1: a runtime below Level 4 MUST reject `durable: true` at load time, with no opt-in. Added Alternative 10 (run non-durably under an opt-in), a drawback for test harnesses, and a rejection fixture. Renumbered the remaining unresolved questions.
+- **2026-11-30:** G1 to G4 and waiting apply to every composition; `durable: true` means restart survival only. Host-imposed holds are waiting steps. G3 attaches re-dispatches to the live execution. A lost executor is an interrupted attempt governed by `retry`. Deliveries carry IDs. `await_event` is allowed without `durable`. Runtimes below Level 4 reject `durable: true`, with no opt-in.
+- **2026-12-01:** Rewritten for clarity and length. No change in substance.
 
 ## References
 
