@@ -4,13 +4,13 @@ sidebar:
   order: 2
 ---
 
-<span className="ppVersionBadge ppVersionBadge--current">v1.9.0 · current</span>
+<span className="ppVersionBadge ppVersionBadge--current">v1.10.0 · current</span>
 
 PromptPack is a portable specification for packaging AI agent behavior into reusable, testable bundles. Think of it as a "container format" for AI applications—similar to how Docker containers package software, PromptPacks package everything an agent needs to run: prompts, tools, workflows, guardrails, and evals.
 
 :::note[Version Information]
-This documentation covers **v1.9.0** of the PromptPack specification. **v1.9.0** adds **provider references** (RFC 0017): a prompt, or a composition `prompt` or `agent` step, may name the provider requirement that runs it with `provider`. One pack can send classification to a fast typed classifier, templated replies to a cheap model, and keep the primary model for open-ended work — while the host still decides which concrete provider stands behind each key. **v1.8.0** extended governance (RFC 0016) with obligations, recurring reviews and independence requirements; **v1.8.1** made its `reviews[].cadence` pattern loadable by Go's regex engine.
-Looking for previous versions? [View v1.8.1 docs →](./v1.8.1/overview) | [Version History →](./versions)
+This documentation covers **v1.10.0** of the PromptPack specification. **v1.10.0** makes **resource limits runtime policy** (RFC 0020): the pack fields that cap spend — `engine.budget`, `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `termination.max_steps` and `retry.max_attempts` — are deprecated, and runtimes must bound every loop and report a stop at a limit as `budget_exhausted`. `termination` is now optional on `agent` steps. **v1.9.0** added **provider references** (RFC 0017): a prompt, or a composition `prompt` or `agent` step, may name the provider requirement that runs it with `provider`. One pack can send classification to a fast typed classifier, templated replies to a cheap model, and keep the primary model for open-ended work — while the host still decides which concrete provider stands behind each key. **v1.8.0** extended governance (RFC 0016) with obligations, recurring reviews and independence requirements; **v1.8.1** made its `reviews[].cadence` pattern loadable by Go's regex engine.
+Looking for previous versions? [View v1.9.0 docs →](./v1.9.0/overview) | [Version History →](./versions)
 :::
 
 ## Why PromptPacks?
@@ -31,7 +31,7 @@ Without a standard format, AI applications fragment, become hard to maintain, an
 
 ### The Solution
 
-A PromptPack is a **single JSON file** that contains everything needed to run an AI agent. Here's an autonomous coding agent expressed as a pack — a `plan → implement → test → review` loop with bounded retries and a hard execution budget:
+A PromptPack is a **single JSON file** that contains everything needed to run an AI agent. Here's an autonomous coding agent expressed as a pack — a `plan → implement → test → review` loop with bounded retries:
 
 ```json
 {
@@ -57,8 +57,7 @@ A PromptPack is a **single JSON file** that contains everything needed to run an
  "test": { "prompt_task": "test", "on_event": { "TestsFailed": "implement", "TestsPassed": "done" } },
  "done": { "prompt_task": "review", "terminal": true },
  "review": { "prompt_task": "review", "terminal": true }
- },
- "engine": { "budget": { "max_total_visits": 50, "max_tool_calls": 200, "max_wall_time_sec": 600 } }
+ }
  },
  "tools": { /* shared external functions */ },
  "fragments": { /* reusable text components */ },
@@ -84,7 +83,7 @@ Express **procedural** flows declaratively. A workflow state can set `orchestrat
 
 ### Agent Loops *(v1.4+)*
 
-Build iterative, self-correcting agents on top of the workflow state machine. Terminal states (`terminal: true`) mark exit points explicitly. Per-state visit limits (`max_visits` plus optional `on_max_visits` redirect) cap individual loops without killing the whole workflow. Named artifact slots flow structured metadata across visits, and a global execution budget (`engine.budget`) provides a safety net for total visits, tool calls, and wall time. Artifacts captured at every transition give you a complete, replayable execution trace — time-travel debugging for free.
+Build iterative, self-correcting agents on top of the workflow state machine. Terminal states (`terminal: true`) mark exit points explicitly. Per-state visit limits (`max_visits` plus optional `on_max_visits` redirect) cap individual loops without killing the whole workflow. Named artifact slots flow structured metadata across visits. The runtime bounds every loop and reports a stop at its limit as `budget_exhausted`; the numbers are runtime policy, not pack fields (v1.10.0). Artifacts captured at every transition give you a complete, replayable execution trace — time-travel debugging for free.
 
 ### Workflows & Multi-Agent Orchestration *(v1.3+)*
 

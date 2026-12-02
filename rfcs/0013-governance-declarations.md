@@ -622,6 +622,7 @@ AI bill-of-materials tooling is beginning to track prompts alongside models and 
 
 - **2026-08-28:** Initial draft
 - **2026-08-31:** Implemented in schema v1.6.0. `Governance` and `ActionScope`
+- **2026-12-02:** Spec v1.10.0 deprecates `tool_policy.max_rounds` and `max_tool_calls_per_turn` (RFC 0020). The autonomy budget is reviewed in deployment configuration, not the pack.
   are hoisted to `$defs` and referenced, rather than inlined — see Schema
   changes.
 

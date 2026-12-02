@@ -25,7 +25,7 @@ A PromptPack is organized in layers. Lower layers are simpler and more universal
 Higher layers sit on top of lower ones — the table reads top-down from the most
 recent and most specialised to the foundation.
 
-**Prompts** define what the LLM does. **Tools & Fragments** provide shared resources that prompts reference. **Validators** add inline guardrails that block bad output. **Evals** add async quality measurement that scores and reports. **Workflow** orchestrates transitions between prompts via a state machine. **Agents** expose prompts as discoverable services via the A2A protocol. **Skills** provide progressive-disclosure knowledge that agents load on demand. **Agent Loops** layer terminal states, visit guards, artifact slots, and execution budgets onto the workflow so iterative, self-correcting patterns stay production-safe. **Composition** lets a workflow state run a declarative step graph (prompt / agent / tool / branch / parallel) instead of a single prompt, bringing procedural flows into the spec without leaving the workflow model.
+**Prompts** define what the LLM does. **Tools & Fragments** provide shared resources that prompts reference. **Validators** add inline guardrails that block bad output. **Evals** add async quality measurement that scores and reports. **Workflow** orchestrates transitions between prompts via a state machine. **Agents** expose prompts as discoverable services via the A2A protocol. **Skills** provide progressive-disclosure knowledge that agents load on demand. **Agent Loops** layer terminal states, visit guards, and artifact slots onto the workflow so iterative, self-correcting patterns stay production-safe. **Composition** lets a workflow state run a declarative step graph (prompt / agent / tool / branch / parallel) instead of a single prompt, bringing procedural flows into the spec without leaving the workflow model.
 
 Each layer is optional — a valid PromptPack only requires `id`, `name`, `version`, `template_engine`, and at least one prompt. You adopt higher layers only when you need them.
 
@@ -155,7 +155,7 @@ flowchart LR
     implement -- on_max_visits --> review([review])
 ```
 
-**When to use**: Self-correcting agents — codegen with test feedback, research crews that refine via critic feedback, drafting workflows where a reviewer sends edits back. Use `max_visits` + `on_max_visits` to bound each loop, declare `artifacts` to flow structured state across visits, and set `engine.budget` as a global runaway-loop safety net.
+**When to use**: Self-correcting agents — codegen with test feedback, research crews that refine via critic feedback, drafting workflows where a reviewer sends edits back. Use `max_visits` + `on_max_visits` to bound each loop, declare `artifacts` to flow structured state across visits, and rely on the runtime's loop limits as the global runaway-loop safety net.
 
 ## Multimodal Integration
 
@@ -211,18 +211,17 @@ Agent loops are not a new top-level section — they are four small fields layer
 | **Termination** | Terminal = empty `on_event: {}` (implicit) | `terminal: true` (explicit) |
 | **Loop bounds** | None — relies on event design to converge | Per-state `max_visits` + optional `on_max_visits` redirect |
 | **Cross-visit state** | Conversation context only (persistent/transient) | Named `artifacts` slots (`replace`/`append`) — pointers, summaries, structured results |
-| **Global safety net** | None | `engine.budget`: `max_total_visits`, `max_tool_calls`, `max_wall_time_sec` |
+| **Global safety net** | None | Runtime-enforced loop limits, reported as `budget_exhausted` (runtime policy since v1.10.0; `engine.budget` deprecated) |
 | **Debugging** | Replay conversation log | Replay artifact transitions (time-travel debugging) |
 
 ### When to Reach for Agent Loop Fields
 
-| Scenario | Use `terminal` | Use `max_visits` | Use `artifacts` | Use `engine.budget` |
-|----------|:---:|:---:|:---:|:---:|
-| Linear pipeline (intake → analyze → close) | Yes (mark exit states) | — | — | — |
-| Code generation that loops with test feedback | Yes | Yes | Yes (commit_sha, test_report) | Yes |
-| Research-and-critique cycle | Yes | Yes | Yes (draft, critique log) | Yes |
-| Long-running batch jobs that must hard-stop after N minutes | — | — | — | Yes |
-| Anything where a model could loop forever in production | Strongly recommend | Strongly recommend | Optional | Strongly recommend |
+| Scenario | Use `terminal` | Use `max_visits` | Use `artifacts` |
+|----------|:---:|:---:|:---:|
+| Linear pipeline (intake → analyze → close) | Yes (mark exit states) | — | — |
+| Code generation that loops with test feedback | Yes | Yes | Yes (commit_sha, test_report) |
+| Research-and-critique cycle | Yes | Yes | Yes (draft, critique log) |
+| Anything where a model could loop forever in production | Strongly recommend | Strongly recommend | Optional |
 
 :::note[Backwards compatibility]
 v1.3 packs are valid v1.4 packs unchanged. The new fields are opt-in. A state without `terminal`/`max_visits` behaves exactly as it did in v1.3.
@@ -288,7 +287,7 @@ v1.4 packs are valid v1.5 packs unchanged. Composition is opt-in: a state only b
 | Workflow | v1.3 | Prompts (via `prompt_task`), Agents, Skills (state scoping), Agent Loops |
 | Agents | v1.3 | Prompts (via `members`), Workflow |
 | Skills | v1.3.1 | Workflow (state-scoped filtering), Agents |
-| Agent Loops (`terminal`, `max_visits`, `artifacts`, `engine.budget`) | v1.4 | Workflow (extends `WorkflowState` and `WorkflowConfig.engine`) |
+| Agent Loops (`terminal`, `max_visits`, `artifacts`) | v1.4 | Workflow (extends `WorkflowState` and `WorkflowConfig.engine`) |
 | Composition (`compositions`, `orchestration: composition`, `WorkflowState.composition`) | v1.5 | Workflow (a state delegates to a step graph), Prompts/Tools/Evals (step references) |
 | Provider Requirements (`requires.providers`) | v1.5.1 | Tested Models (contract vs provenance) |
 | Governance (`metadata.governance`, `Tool.action_scope`) | v1.6 | Agents (`AgentDef.governance` overrides per field), Tools |

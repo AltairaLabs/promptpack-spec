@@ -91,9 +91,9 @@ A composition is a directed acyclic graph of typed steps. v1 defines five kinds.
 }
 ```
 
-### `agent` — bounded LLM-tool loop
+### `agent` — LLM-tool loop
 
-An agent step runs an LLM with a scoped tool registry until its **required** `termination` predicate is met (`max_steps` and/or `tool_called`). Without `termination` the step is invalid.
+An agent step runs an LLM with a scoped tool registry. It ends when the model calls the `termination.tool_called` tool or, with no `termination`, when the model responds without tool calls. The runtime bounds the loop and reports a stop at its limit as `budget_exhausted` ([RFC-0020](/docs/rfcs/runtime-resource-policy)).
 
 ```json
 {
@@ -102,7 +102,6 @@ An agent step runs an LLM with a scoped tool registry until its **required** `te
   "prompt_task": "doc_analyzer",
   "input": "${extract_metadata.output.metadata}",
   "tools": ["doc.section_lookup", "ref.search"],
-  "termination": { "max_steps": 10 },
   "output_schema": "schemas/analysis.json"
 }
 ```
@@ -205,15 +204,14 @@ Any step can carry `modifiers`:
   "id": "synthesize",
   "kind": "agent",
   "prompt_task": "doc_analyzer",
-  "termination": { "max_steps": 10 },
   "modifiers": {
-    "retry": { "max_attempts": 2 },
+    "retry": {},
     "eval": ["analysis_quality"]
   }
 }
 ```
 
-- **`retry`** — `{ "max_attempts": N }` retry budget for the step.
+- **`retry`** — declares the step retryable. The number of attempts is runtime policy; `max_attempts` is deprecated since v1.10.0.
 - **`eval`** — references to keys in the pack's `evals` object (RFC 0006); runtimes may run them inline or post-Send.
 
 ## Function-Mode: the One-State Wrapper Idiom
@@ -296,7 +294,7 @@ A document analyzer that classifies and routes to a type-specific extractor:
 - [ ] Each `Step.id` is unique within the composition (including nested `parallel.branches`) and matches `^[a-zA-Z_][a-zA-Z0-9_]*$`
 - [ ] Every `prompt_task`, `tool`, `eval`, and `then`/`else`/`depends_on` reference resolves
 - [ ] Every `${...}` path resolves to `input` or a prior step's `output`
-- [ ] Each `agent` step has a `termination` predicate
+- [ ] No deprecated limits: `termination.max_steps`, `retry.max_attempts` *(v1.10+)*
 - [ ] Each `parallel` step has ≥2 branches and a `reduce`
 - [ ] Each `branch` predicate uses the constrained shape (no free-form expressions)
 - [ ] Any `kind` outside the v1 five is vendor-namespaced (`omnia.judge`, not `judge`) and supported by every runtime you deploy to *(v1.8+)*
@@ -304,7 +302,7 @@ A document analyzer that classifies and routes to a type-specific extractor:
 - [ ] Pack validates against the v1.5 JSON schema
 
 :::caution[Common Mistakes]
-- **Missing `termination` on an agent step**: agent steps require it — without it the loop is unbounded and the pack fails validation.
+- **Spend caps in the pack**: `termination.max_steps` and `retry.max_attempts` are deprecated since v1.10.0. Set limits in runtime configuration.
 - **Single-branch `parallel`**: a `parallel` needs at least two branches and a `reduce`.
 - **Expression in a predicate**: `${a < 0.8 || b > 7}` is not valid. Use a compare/combinator predicate, or lift the logic into a `prompt` step that emits a boolean.
 - **Cyclic graph**: if you need a loop, encode it at the workflow state-machine layer (`on_event` + `max_visits`), not inside a composition.

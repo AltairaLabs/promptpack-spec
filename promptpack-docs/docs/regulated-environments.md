@@ -112,12 +112,19 @@ behind.
 
 **Bounded authority.** Agents that act need limits on how far they may go:
 
-- `tool_policy` (per prompt) — `tool_choice`, `max_rounds`,
-  `max_tool_calls_per_turn`, and a `blocklist` of forbidden tools.
-- `workflow.engine.budget` — `max_total_visits`, `max_tool_calls`, and
-  `max_wall_time_sec` across an entire workflow run.
+- `tool_policy` (per prompt) — `tool_choice` and a `blocklist` of
+  forbidden tools.
+- Per-state `max_visits` with `on_max_visits`, so a loop has a declared
+  way out.
 - Terminal states in the [agent loop](./guides/add-workflow.md), so an
   autonomous loop has a declared stopping condition rather than an implicit one.
+
+Numeric spend limits — rounds, tool calls, wall time — are not in the pack.
+They depend on the model and the deployment, so they are runtime policy,
+reviewed in deployment configuration
+([RFC-0020](/docs/rfcs/runtime-resource-policy)). The pack guarantees that
+every loop is bounded and that a stop at a limit is reported as
+`budget_exhausted`.
 
 These are declarations. A runtime must honour them for them to bind — but
 because they are declared, a reviewer can read the intended limits without

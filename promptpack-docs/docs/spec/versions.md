@@ -6,13 +6,24 @@ sidebar:
 
 The PromptPack specification evolves over time. This page helps you find the right version of the spec for your needs.
 
-## Current Version: v1.9.0
+## Current Version: v1.10.0
 
 **Status:** current
-**Released:** October 2026
-**Schema:** `https://promptpack.org/schema/v1.9.0/promptpack.schema.json`
+**Released:** December 2026
+**Schema:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
 
-### What's New in v1.9.0
+### What's New in v1.10.0
+
+- **Resource Limits Are Runtime Policy** ([RFC-0020](/docs/rfcs/runtime-resource-policy)) — the pack fields that cap spend are deprecated: `WorkflowBudget` (`engine.budget`), `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `TerminationPredicate.max_steps` and `retry.max_attempts`. The right number depends on the model, the deployment and the workload, which the operator knows and the pack author does not
+- **Runtime rules** — a runtime MUST bound every loop it executes (tool loops, `agent` steps, workflow cycles, step retries), MUST report a stop at a limit as error kind `budget_exhausted`, MUST NOT overrun a limit by more than one model round-trip or tool call, MUST NOT use a deprecated field as a limit unless an operator setting says to, and MUST NOT retry an attempt that failed as `budget_exhausted`
+- **`termination` is optional on `agent` steps** — without it, or with `termination: {}`, the step ends when the model responds without tool calls. `tool_called` is unchanged
+- **`retry: {}` is valid** — `retry` declares that a step may be retried; the number of attempts is runtime policy
+- **Defaults removed** — `max_rounds` no longer defaults to 5, nor `max_tool_calls_per_turn` to 10
+- **`budget` withdrawn** from RFC 0010's reserved step modifiers
+
+Nothing breaks: every v1.9.x pack is a valid v1.10.0 pack. Limits that carry authored behavior — `max_visits` with `on_max_visits`, `max_tokens`, media limits — are unchanged.
+
+### Also in v1.9 (v1.9.0)
 
 - **Provider References** ([RFC-0017](/docs/rfcs/provider-references)) — an optional `provider` on a prompt, and on composition `prompt` and `agent` steps, naming the `requires.providers` key that runs that call. Absent means `default`, which is what every call used before
 - **Inheritance, not new state properties** — workflow states, in-process agent members and states exposed as agents use the `provider` of the prompt they run; a composition step may override its prompt's provider for that step only
@@ -56,6 +67,11 @@ All additions are optional. Packs written against v1.6.x remain valid, including
 | Property | Deprecated | Removed | Replacement |
 |---|---|---|---|
 | `Validator.fail_on_violation` | v1.7.0 | v2.0.0 (no earlier than 2027-08-31) | `enabled: false` to disable; `evals` for observation |
+| `WorkflowBudget` (`workflow.engine.budget`) | v1.10.0 | v2.0.0 (no earlier than 2027-12-01) | Runtime configuration |
+| `ToolPolicy.max_rounds` | v1.10.0 | v2.0.0 (no earlier than 2027-12-01) | Runtime configuration |
+| `ToolPolicy.max_tool_calls_per_turn` | v1.10.0 | v2.0.0 (no earlier than 2027-12-01) | Runtime configuration |
+| `TerminationPredicate.max_steps` | v1.10.0 | v2.0.0 (no earlier than 2027-12-01) | Runtime configuration; omit `termination` if it held only `max_steps` |
+| `StepModifiers.retry.max_attempts` | v1.10.0 | v2.0.0 (no earlier than 2027-12-01) | Runtime configuration; `retry: {}` |
 
 ### Also in v1.6 (v1.6.0)
 
@@ -86,11 +102,21 @@ All fields are optional and additive. Packs written against v1.5.x remain valid 
 - **`prompt_task` is now optional** — required for non-composition states, omitted in `composition` mode
 - Fully backward compatible — packs that don't use `compositions` are unaffected
 
-[View v1.9.0 Spec →](./overview)
+[View v1.10.0 Spec →](./overview)
 
 ---
 
 ## Previous Versions
+
+### v1.9.0
+
+**Status:** stable
+**Released:** October 2026
+**Schema:** `https://promptpack.org/schema/v1.9.0/promptpack.schema.json`
+
+- Provider references: `provider` on prompts and composition `prompt`/`agent` steps
+
+[View v1.9.0 Spec →](./v1.9.0/overview)
 
 ### v1.8.1
 
@@ -258,7 +284,8 @@ The foundational release of PromptPack.
 
 | Version | Status | Support Level | End of Life |
 |---------|--------|---------------|-------------|
-| v1.9.0 | current | Full support | - |
+| v1.10.0 | current | Full support | - |
+| v1.9.0 | stable | Security fixes only | TBD |
 | v1.8.1 | stable | Security fixes only | TBD |
 | v1.8.0 | superseded | Upgrade to v1.8.1 | - |
 | v1.7.0 | stable | Security fixes only | TBD |
@@ -278,6 +305,19 @@ The foundational release of PromptPack.
 - **End of Life**: No further updates
 
 ---
+
+## Migration from v1.9.0 to v1.10.0
+
+**No migration required.** The deprecated fields stay valid through v1.x, and a v1.9.x pack is a valid v1.10.0 pack. Tooling may warn on them. On a runtime that implements RFC 0020, a pack runs to the runtime's limit rather than its own `max_rounds`, which may be higher.
+
+To clear the warnings:
+
+1. Delete `engine.budget`, `tool_policy.max_rounds` and `tool_policy.max_tool_calls_per_turn`.
+2. Where `termination` held only `max_steps`, delete `termination`. Otherwise delete `max_steps`.
+3. Where `retry` held only `max_attempts`, use `retry: {}`.
+4. Move the numbers to runtime configuration. Test tools such as PromptArena keep theirs in scenario configuration.
+
+See [Resource limits are runtime policy](./schema-guide#resource-limits-are-runtime-policy-v1100) and [RFC-0020](/docs/rfcs/runtime-resource-policy).
 
 ## Migration from v1.8.1 to v1.9.0
 
@@ -757,15 +797,16 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 
 ## Choosing a Version
 
-### Use v1.9.0 if:
+### Use v1.10.0 if:
 - Building new PromptPacks
+- Want spend limits set by the operator in runtime configuration, with a portable `budget_exhausted` report when a loop hits one
 - Want different prompts or composition steps to run on different providers — a classifier, a cheap model, the primary model — without naming a vendor in the pack
 - Want to declare the model providers a pack needs to run (`requires.providers`) for coverage checks, auto-binding, and test/deploy parity
 - Need procedural, Function-style flows expressed as declarative step graphs (composition)
 - Want classify → branch → extract or parallel fan-out → synthesize pipelines in the spec
 - Want to expose a stateful/looping behavior as an A2A agent (back an agent with a workflow state)
 - Building autonomous agents with iterative loops (plan/implement/test patterns)
-- Need terminal states, visit guards, artifacts, or engine budgets
+- Need terminal states, visit guards, or artifacts
 - Need progressive-disclosure knowledge loading (skills)
 - Need workflow orchestration between prompts
 - Want A2A protocol interoperability for multi-agent systems
@@ -784,6 +825,7 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
+| v1.10.0 | Dec 2026 | Resource limits are runtime policy: spend-cap fields deprecated, `budget_exhausted` runtime rules, optional `agent` `termination` |
 | v1.9.0 | Oct 2026 | Provider references: `provider` on prompts and composition `prompt`/`agent` steps |
 | v1.8.1 | Oct 2026 | `reviews[].cadence` pattern made RE2-compatible (Go validators can load the schema) |
 | v1.8.0 | Oct 2026 | Governance `obligations`, `reviews` and `independent_of`; policy-annotation `extensions`; vendor step kinds |

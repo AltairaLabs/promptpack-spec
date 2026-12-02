@@ -41,6 +41,10 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 | [RFC-0015](/docs/rfcs/deprecate-fail-on-violation) | Deprecate `fail_on_violation` | Implemented | v1.7.0 | 2026-08-31 | 2026-08-31 |
 | [RFC-0016](/docs/rfcs/governance-and-policy-annotation) | Governance Obligations, Vocabulary and Policy Annotation | Implemented | v1.8.0 | 2026-08-31 | 2026-10-07 |
 | [RFC-0017](/docs/rfcs/provider-references) | Provider References | Implemented | v1.9.0 | 2026-10-07 | 2026-10-08 |
+| [RFC-0018](/docs/rfcs/foreach) | `foreach` Composition Step | Draft | — | 2026-11-29 | 2026-11-29 |
+| [RFC-0019](/docs/rfcs/durable-compositions) | Durable Compositions | Draft | — | 2026-11-29 | 2026-12-01 |
+| [RFC-0020](/docs/rfcs/runtime-resource-policy) | Resource Limits Are Runtime Policy | Implemented | v1.10.0 | 2026-12-01 | 2026-12-02 |
+| [RFC-0021](/docs/rfcs/agent-exit-gates) | Agent Step Exit Gates | Draft | — | 2026-12-01 | 2026-12-01 |
 <!-- RFC_TABLE_END -->
 
 ## At a Glance
@@ -48,9 +52,9 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 <!-- RFC_COUNTS_START -->
 | | Count |
 |---|---|
-| Total RFCs | 17 |
-| Implemented | 17 |
-| Draft | 0 |
+| Total RFCs | 21 |
+| Implemented | 18 |
+| Draft | 3 |
 | In Review | 0 |
 | Rejected | 0 |
 <!-- RFC_COUNTS_END -->

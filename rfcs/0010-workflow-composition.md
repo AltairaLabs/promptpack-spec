@@ -861,6 +861,7 @@ A future RFC may permit a composition step to invoke an agent declared via RFC 0
 - **2026-04-28:** Initial draft.
 - **2026-06-15:** Clarified reducer `into` reference form. Implemented in spec v1.5.0 — `compositions` top-level field, the `composition` orchestration mode + `WorkflowState.composition` field, and the full step-graph definitions (`Composition`, `Step`, the five step kinds, `Predicate` family, `Reducer`, `StepModifiers`, `TerminationPredicate`, `StepInput`) added to `schema/promptpack.schema.json`. Status → Implemented.
 - **2026-10-07:** Spec v1.8.0 makes the schema accept vendor-namespaced step kinds, written `vendor.kind`, through an `ExtensionStep` branch of `Step.oneOf`. The prose had always promised them and the schema had always rejected them ([#91](https://github.com/AltairaLabs/promptpack-spec/issues/91)). Resolves unresolved question 3.
+- **2026-12-02:** Spec v1.10.0 (RFC 0020): `TerminationPredicate.max_steps` and `retry.max_attempts` are deprecated; `termination` is optional on `agent` steps and `retry: {}` is valid. `budget` is withdrawn from the reserved modifiers.
 
 ## References
 
