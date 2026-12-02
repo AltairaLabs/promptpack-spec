@@ -360,7 +360,7 @@ RFC 0010 defines Levels 0 to 3. This RFC changes them as follows.
 
 **A runtime below Level 4 MUST reject any composition with `durable: true` at load time.** No flag, test mode or operator setting changes this.
 
-A single-process runtime, such as a test harness, can be at Level 2. It meets G1 to G4, waits in process, takes events from a script, and rejects `durable: true`.
+A single-process runtime, such as a test harness, can be at Level 2. It meets G1 to G4, waits in process, takes events from a script, and rejects `durable: true`. To test a durable pack as written, a harness reaches Level 4, for example by running a durable executor and injecting restarts. That harness is also where G5 crash tests run.
 
 ## Examples
 
@@ -511,7 +511,7 @@ Each `service_approved` delivery names its iteration, such as `approvals[api]`. 
 - **G4 costs something for long runs.** A runtime keeps old pack versions until their runs finish, or fails those runs on upgrade.
 - **Level 2 runtimes gain obligations.** They must attach re-dispatches, let steps wait, and not reload packs into running runs.
 - **Senders must retry early events.** Easy for a UI or script; awkward for fire-and-forget integrations.
-- **Test harnesses cannot run a durable pack as written.** They test a copy without `durable`, or the runtime reaches Level 4.
+- **Testing a durable pack needs a Level 4 harness.** A copy without `durable` is a different pack, so it does not count as testing the one that ships.
 - **`on_timeout` is a second way to skip a step**, alongside `branch`.
 - **Level 4 does not include Level 3**, which readers may not expect.
 
@@ -559,7 +559,7 @@ Values such as `none`, `restart` and `replicated`.
 
 ### Alternative 9: `await_event` only in durable compositions
 
-**Rejected:** hosts impose waits on non-durable compositions anyway, and the spec has to define those. It would also leave test harnesses, which cannot be durable, unable to run any declared wait. A validator warning is enough.
+**Rejected:** hosts impose waits on non-durable compositions anyway, and the spec has to define those. It would also leave test harnesses below Level 4 unable to run any declared wait. A validator warning is enough.
 
 ### Alternative 10: Allow non-durable execution of `durable: true` under an opt-in
 
@@ -708,6 +708,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-11-30:** G1 to G4 and waiting apply to every composition; `durable: true` means restart survival only. Host-imposed holds are waiting steps. G3 attaches re-dispatches to the live execution. A lost executor is an interrupted attempt governed by `retry`. Deliveries carry IDs. `await_event` is allowed without `durable`. Runtimes below Level 4 reject `durable: true`, with no opt-in.
 - **2026-12-01:** Rewritten for clarity and length. No change in substance.
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
+- **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
 
 ## References
 
