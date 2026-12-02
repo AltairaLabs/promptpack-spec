@@ -39,17 +39,15 @@ The current numbers are not portable either. The schema defaults `max_rounds` to
 
 ### Runtime rules
 
-1. A runtime MUST bound every loop it executes: tool loops, `agent` steps, workflow cycles and step retries. The pack does not set the limits.
-2. A stop at a limit MUST be reported as `budget_exhausted`:
-   - A workflow ends with RFC 0009's budget-exhausted status.
-   - A composition step is recorded as failed (RFC 0019 G2) with error kind `budget_exhausted`.
-   - A turn ends with error kind `budget_exhausted`.
+1. A runtime MUST bound every loop it executes: tool loops, `agent` steps, workflow cycles and step retries. The pack does not set the limits. The bound applies even where the pack sets `max_visits`, which limits only its own state.
+2. When a loop ends because a runtime limit on what it consumes was reached (iterations, calls, attempts, tokens, cost or elapsed time), the runtime MUST report error kind `budget_exhausted`. This applies to a turn, a composition step (recorded as failed, RFC 0019 G2) and a workflow (RFC 0009's budget-exhausted status). The string is normative; how it is exposed is runtime-defined. Other stops are not `budget_exhausted`: authored limits (`timeout`, `max_visits`), cancellation, idle timeouts and stall detection. A limit that refuses a call but lets the loop continue is not a stop.
 3. A loop MUST NOT overrun a limit by more than one model round-trip or tool call.
 4. A runtime MUST NOT use a deprecated field as a limit, unless an operator setting tells it to.
+5. A runtime MUST NOT retry an attempt that failed as `budget_exhausted`.
 
 ### `agent` termination
 
-`termination` becomes optional. Without it, the step ends when the model returns a response with no tool calls. `tool_called` is unchanged.
+`termination` becomes optional. `termination: {}` is the same as no `termination`. Without it, the step ends when the model returns a response with no tool calls. `tool_called` is unchanged.
 
 ### `retry`
 
@@ -110,7 +108,7 @@ Other schema changes:
 
 - **Level 0 (Ignore):** Discard the deprecated fields.
 - **Level 1 (Validate):** Also warn on the deprecated fields, and accept `agent` steps without `termination`.
-- **Level 2 (Execute):** Also apply runtime rules 1 to 3.
+- **Level 2 (Execute):** Also apply runtime rules 1 to 3 and 5.
 
 ## Examples
 
@@ -186,9 +184,8 @@ The only changes are new annotations, two removed defaults and one relaxed `requ
 
 ## Unresolved Questions
 
-1. Should a runtime avoid retrying a `budget_exhausted` attempt, or leave that to runtime policy?
-2. Should a pack be able to declare a minimum ("needs at least N tool calls"), so operators can spot limits that will always cut it off?
-3. Does any pack use a cap as behavior (for example, `max_rounds: 1` meaning "one tool round, then answer")? None is known.
+1. Should a pack be able to declare a minimum ("needs at least N tool calls"), so operators can spot limits that will always cut it off?
+2. Does any pack use a cap as behavior (for example, `max_rounds: 1` meaning "one tool round, then answer")? None is known.
 
 ## Future Considerations
 
@@ -201,6 +198,7 @@ A tool or eval that runs when the model tries to finish, and that sends its fail
 ## Revision History
 
 - **2026-12-01:** Initial draft.
+- **2026-12-02:** Clarified from PromptKit implementation: scope of `budget_exhausted` (rule 2), runtime bound alongside `max_visits` (rule 1), no retry of `budget_exhausted` (rule 5, resolving the former Unresolved Question 1), `termination: {}`.
 
 ## References
 
