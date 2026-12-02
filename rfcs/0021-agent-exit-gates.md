@@ -52,6 +52,7 @@ A gate is a deterministic check outside the model on when the step may finish, w
 3. **Fail.** On a fail, the step does not end. The runtime gives the gate's output to the model, and the loop continues. How the output is presented to the model is runtime-defined.
 4. **Error.** If the gate tool errors, the step fails. `retry` applies as for any failure. A broken test runner is not feedback for the model.
 5. **Limits.** Gate calls count against the step's runtime limits. A step stopped by a limit fails as `budget_exhausted`. A runtime SHOULD include the last gate output in that failure.
+6. **Visibility.** The runtime MUST NOT offer the gate tool to the model unless it is in the step's `tools`. A runtime SHOULD record gate calls separately from the model's tool calls.
 
 The gate tool may also be one of the agent's `tools`. A model that runs the tests itself before finishing is fine. The gate does not rely on it having done so.
 
@@ -92,7 +93,7 @@ The gate tool may also be one of the agent's `tools`. A model that runs the test
 
 - **Level 0 (Ignore):** Reject a pack whose `agent` step has a `gate`. A gate that is ignored would silently accept unchecked output.
 - **Level 1 (Validate):** Apply the validation rules.
-- **Level 2 (Execute):** Apply rules 1 to 5.
+- **Level 2 (Execute):** Apply rules 1 to 6.
 
 ## Examples
 
@@ -173,6 +174,7 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 ## Revision History
 
 - **2026-12-01:** Initial draft.
+- **2026-12-02:** Added rule 6: the gate tool is hidden from the model unless listed in `tools`.
 
 ## References
 

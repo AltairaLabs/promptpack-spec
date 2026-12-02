@@ -457,7 +457,7 @@ Runtimes check two things: that `append` produces one element per output and `re
 
 1. **Nested `foreach`.** Identity composes naturally (`outer[a].inner[b]`, with the inner `foreach` as a `parallel` branch), and the inner list could reference the outer binding. What stops it here is bounds: `max_items` multiplies, and a runtime sizing capacity from static bounds would need the product. Allow it in a follow-up once a use case needs it?
 2. **Serial iteration.** Should a pack be able to require one-at-a-time execution for correctness, as distinct from a capacity hint? So far every such case has turned out to be a dependency between iterations, which is out of scope.
-3. **Location of conformance fixtures.** This RFC proposes a fixture format (see Testing Strategy). The spec repository has no behavioural conformance suite yet, only the cross-language schema gate. Is `conformance/` at the repository root the right home?
+3. **Location of conformance fixtures.** Resolved: fixtures live in `conformance/` at the repository root. The spec ships the format, not a runner. Any runner that can script outputs per step identity and force a completion order can execute them.
 
 ## Implementation Plan
 
@@ -548,6 +548,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 ## Revision History
 
 - **2026-11-29:** Initial draft.
+- **2026-12-02:** Resolved Unresolved Question 3: fixtures live in `conformance/`; the spec ships the format, not a runner.
 
 ## References
 
