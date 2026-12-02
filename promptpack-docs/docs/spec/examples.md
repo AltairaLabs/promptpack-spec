@@ -1246,11 +1246,11 @@ Support agents need deep domain knowledge — billing policies, troubleshooting 
 
 ## Code-Generation Loop with Test Feedback *(v1.4+)*
 
-This pack demonstrates an iterative agent loop: the implementer state writes code, transitions to a test runner, and either declares success or loops back for another attempt. Per-state visit caps, named artifacts, and an engine budget keep the loop bounded and observable.
+This pack demonstrates an iterative agent loop: the implementer state writes code, transitions to a test runner, and either declares success or loops back for another attempt. Per-state visit caps and named artifacts keep the loop bounded and observable; the runtime's own limits are the backstop.
 
 ### The Iteration Challenge
 
-Code-generation agents need feedback: write code, run tests, fix failures, repeat. Without bounded loops they happily run forever; without artifacts the only inter-iteration channel is the conversation transcript, which is bulky and lossy. Agent loops solve both — `max_visits` caps the implementer at five attempts, `artifacts` flow the latest commit SHA and the structured test report into the next visit, and `engine.budget` is a global runaway-loop backstop.
+Code-generation agents need feedback: write code, run tests, fix failures, repeat. Without bounded loops they happily run forever; without artifacts the only inter-iteration channel is the conversation transcript, which is bulky and lossy. Agent loops solve both — `max_visits` caps the implementer at five attempts, `artifacts` flow the latest commit SHA and the structured test report into the next visit, and the runtime bounds the whole run.
 
 ```json
 {
@@ -1358,13 +1358,6 @@ Code-generation agents need feedback: write code, run tests, fix failures, repea
       },
       "review": { "prompt_task": "review",    "terminal": true },
       "done":   { "prompt_task": "summarize", "terminal": true }
-    },
-    "engine": {
-      "budget": {
-        "max_total_visits":  50,
-        "max_tool_calls":   200,
-        "max_wall_time_sec": 600
-      }
     }
   }
 }
@@ -1380,7 +1373,7 @@ Code-generation agents need feedback: write code, run tests, fix failures, repea
 
 **Templates See Artifacts**: Prompts pull artifact values via `{{artifacts.commit_sha}}` etc., so each iteration gets the fresh state without re-deriving it from the conversation.
 
-**Global Safety Net**: `engine.budget` caps the entire workflow at 50 total visits, 200 tool calls, and 600 seconds. Even if state-level caps are misconfigured, the budget prevents runaway costs.
+**Global Safety Net**: The runtime bounds every loop and reports a stop at its limit as `budget_exhausted`. The operator sets those limits in runtime configuration, so the pack carries no spend numbers (RFC 0020).
 
 **Time-Travel Debugging**: A runtime that persists artifact values at every transition produces a structured, replayable trace — every commit, every test report, every log line — without any extra plumbing.
 
@@ -1501,7 +1494,7 @@ Document-analysis flows are a fixed sequence of deterministic steps — classify
 
 ### Going Deeper: Parallel + Agent
 
-For richer analysis, a composition can fan out with a `parallel` step and then synthesize with a bounded `agent` step. The parallel block runs ≥2 branches concurrently (a mix of small `prompt` steps and deterministic `tool` steps) and merges them with a reducer; the agent step is a bounded LLM-tool loop that **requires** a `termination` predicate:
+For richer analysis, a composition can fan out with a `parallel` step and then synthesize with a bounded `agent` step. The parallel block runs ≥2 branches concurrently (a mix of small `prompt` steps and deterministic `tool` steps) and merges them with a reducer; the agent step is an LLM-tool loop that ends when the model responds without tool calls, bounded by the runtime:
 
 ```yaml
 compositions:
@@ -1537,14 +1530,12 @@ compositions:
         prompt_task: "doc_analyzer"
         input: "${extract_metadata.output.metadata}"
         tools: ["doc.section_lookup", "ref.search", "kb.lookup"]
-        termination:
-          max_steps: 10
         output_schema: "schemas/analysis.json"
         modifiers:
           eval: ["analysis_quality"]
 ```
 
-The `barrier` reducer collects every branch output into a map under `into: metadata`, read downstream as `${extract_metadata.output.metadata}`. The `agent` step scopes a per-step tool registry and exits when `termination` is met. The optional `eval` modifier attaches a pack-level eval (RFC 0006) for observability. See [How to Add a Composition](/docs/guides/add-composition) and the [Compositions schema reference](./schema-guide#compositions-v15) for the full vocabulary.
+The `barrier` reducer collects every branch output into a map under `into: metadata`, read downstream as `${extract_metadata.output.metadata}`. The `agent` step scopes a per-step tool registry and exits when the model stops calling tools. The optional `eval` modifier attaches a pack-level eval (RFC 0006) for observability. See [How to Add a Composition](/docs/guides/add-composition) and the [Compositions schema reference](./schema-guide#compositions-v15) for the full vocabulary.
 
 ## Declaring Provider Requirements *(v1.5.1+)*
 
@@ -1754,7 +1745,6 @@ compositions:
         prompt_task: support_agent
         input: "${input.message}"
         tools: [crm_lookup]
-        termination: { max_steps: 6 }
 
 workflow:
   version: 1
@@ -1801,7 +1791,7 @@ Each example shows how PromptPacks solve real business problems:
 5. **Business Alignment**: Each prompt can optimize for its specific business outcomes
 6. **Flexible Architecture**: Choose the right orchestration pattern — workflow for rigid sequences, agents for dynamic collaboration, or both together
 7. **Progressive Knowledge**: Skills keep templates lean while giving agents access to deep domain expertise on demand
-8. **Bounded Iteration**: Agent loops let workflows revisit a state under explicit caps (`max_visits`, `engine.budget`) and flow structured state across visits via artifacts — turning "model that loops" into "production-safe self-correcting agent"
+8. **Bounded Iteration**: Agent loops let workflows revisit a state under explicit caps (`max_visits`, plus the runtime's loop limits) and flow structured state across visits via artifacts — turning "model that loops" into "production-safe self-correcting agent"
 9. **Procedural Composition**: Compositions express fixed step graphs (classify → branch → extract, or parallel fan-out → synthesize) declaratively — procedural flows become inspectable and portable instead of hidden inside a mega-prompt or abused event transitions
 10. **Portable Requirements**: `requires.providers` declares a pack's model-provider needs once, runtime-agnostically — so deployers get coverage checks, auto-binding, and test/deploy parity instead of rediscovering needs by hand and failing late
 11. **Right Model per Call**: provider references let each prompt or composition step name the requirement that runs it, so classification, templated replies and open-ended reasoning each run on a model suited to them

@@ -4,7 +4,7 @@ sidebar:
   order: 2
 ---
 
-PromptPack expresses a wide range of agent shapes — from single-prompt assistants to multi-state autonomous loops. This tutorial walks you through every section of the spec by building one concrete example: a customer feedback system that collects feedback, analyzes sentiment, drafts responses, and monitors quality. It's a multi-prompt routing pack — pedagogically the easiest shape to learn — but every feature you'll touch (prompts, tools, fragments, validators, evals, workflows, agents, skills) is the same machinery you'd use to build an autonomous agent. Once you're comfortable, see [Agent Loops](/docs/spec/structure#agent-loops-v14) for the v1.4 fields (`terminal`, `max_visits`, `artifacts`, `engine.budget`) that turn an unbounded workflow into a production-safe iterative agent.
+PromptPack expresses a wide range of agent shapes — from single-prompt assistants to multi-state autonomous loops. This tutorial walks you through every section of the spec by building one concrete example: a customer feedback system that collects feedback, analyzes sentiment, drafts responses, and monitors quality. It's a multi-prompt routing pack — pedagogically the easiest shape to learn — but every feature you'll touch (prompts, tools, fragments, validators, evals, workflows, agents, skills) is the same machinery you'd use to build an autonomous agent. Once you're comfortable, see [Agent Loops](/docs/spec/structure#agent-loops-v14) for the v1.4 fields (`terminal`, `max_visits`, `artifacts`) that turn an unbounded workflow into a production-safe iterative agent.
 
 **Time investment**: ~45 minutes
 
@@ -514,7 +514,7 @@ Here's the full `feedback-system.promptpack.json` combining everything from the 
 You've built a PromptPack that uses every major feature. Here's where to go from here:
 
 - **Understand the architecture**: [Architecture Patterns](/docs/spec/architecture-patterns) — how workflows, agents, validators, evals, and agent loops fit together
-- **Build an agent loop *(v1.4+)***: declare `terminal: true` on exit states, bound re-enterable states with `max_visits` + `on_max_visits`, flow structured state across visits via `artifacts`, and add an `engine.budget` as a global safety net. See the [code-generation loop example](/docs/spec/examples#code-generation-loop-with-test-feedback-v14)
+- **Build an agent loop *(v1.4+)***: declare `terminal: true` on exit states, bound re-enterable states with `max_visits` + `on_max_visits`, and flow structured state across visits via `artifacts`; the runtime bounds the whole run. See the [code-generation loop example](/docs/spec/examples#code-generation-loop-with-test-feedback-v14)
 - **Dive deeper into features**: [How to Add a Workflow](/docs/guides/add-workflow) (covers agent-loop fields) · [How to Set Up Agents](/docs/guides/setup-agents) · [How to Add Skills](/docs/guides/add-skills) · [How to Add Evals](/docs/guides/add-evals)
 - **See more examples**: [Real-World Examples](/docs/spec/examples)
 - **Explore the full schema**: [Schema Reference](/docs/spec/schema-reference) · [Schema Guide](/docs/spec/schema-guide)

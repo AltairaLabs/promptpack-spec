@@ -161,26 +161,7 @@ For lightweight, structured state that needs to flow across visits (commit SHAs,
 
 Templates read artifact values as `{{artifacts.commit_sha}}` etc. `mode: "append"` accumulates across visits; the default `"replace"` overwrites.
 
-Add a workflow-level budget as a global runaway-loop safety net:
-
-```json
-{
-  "workflow": {
-    "version": 1,
-    "entry":   "plan",
-    "states":  { /* … */ },
-    "engine": {
-      "budget": {
-        "max_total_visits":  50,
-        "max_tool_calls":   200,
-        "max_wall_time_sec": 600
-      }
-    }
-  }
-}
-```
-
-`engine.budget` is a backstop — set it on any pack that contains a loop, even if every state has its own `max_visits`. See [Agent Loops](/docs/spec/structure#agent-loops-v14) and [RFC-0009](/docs/rfcs/agent-loops) for the full design.
+The global runaway-loop safety net belongs to the runtime, not the pack. A runtime bounds every loop and reports a stop at its limit as `budget_exhausted`; the operator sets the numbers in runtime configuration. `engine.budget` is deprecated since v1.10.0 ([RFC-0020](/docs/rfcs/runtime-resource-policy)). See [Agent Loops](/docs/spec/structure#agent-loops-v14) and [RFC-0009](/docs/rfcs/agent-loops) for the full design.
 
 ## Complete Example
 
@@ -313,7 +294,7 @@ And **after** adding workflow orchestration:
 - [ ] Every `on_event` value references a valid state key
 - [ ] At least one state is terminal — either `terminal: true` (v1.4+) or empty `on_event: {}`
 - [ ] All states are reachable from the entry state
-- [ ] On v1.4: any re-enterable state declares `max_visits`, and the workflow has an `engine.budget`
+- [ ] On v1.4+: any re-enterable state declares `max_visits`; no `engine.budget` (deprecated in v1.10.0)
 - [ ] On v1.4: `on_max_visits` (if set) references a valid state key
 - [ ] On v1.4: every key in an `artifacts` map declares a `type` (MIME type)
 - [ ] Pack validates against the v1.4 JSON schema (or v1.3 if you're not using agent-loop fields)

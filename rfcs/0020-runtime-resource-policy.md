@@ -1,9 +1,9 @@
 # RFC 0020: Resource Limits Are Runtime Policy
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-01
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-02
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** —
 
@@ -199,6 +199,7 @@ A tool or eval that runs when the model tries to finish, and that sends its fail
 
 - **2026-12-01:** Initial draft.
 - **2026-12-02:** Clarified from PromptKit implementation: scope of `budget_exhausted` (rule 2), runtime bound alongside `max_visits` (rule 1), no retry of `budget_exhausted` (rule 5, resolving the former Unresolved Question 1), `termination: {}`.
+- **2026-12-02:** Implemented in spec v1.10.0. Status → Implemented.
 
 ## References
 

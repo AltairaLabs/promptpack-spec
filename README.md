@@ -1,6 +1,6 @@
 # PromptPack Specification
 
-[![Spec Version](https://img.shields.io/badge/Spec-v1.9.0-blue)](https://promptpack.org/docs/spec/overview)
+[![Spec Version](https://img.shields.io/badge/Spec-v1.10.0-blue)](https://promptpack.org/docs/spec/overview)
 [![Documentation](https://img.shields.io/badge/Documentation-promptpack.org-green)](https://promptpack.org)
 [![GitHub Pages](https://github.com/altairalabs/promptpack-spec/actions/workflows/deploy.yml/badge.svg)](https://github.com/altairalabs/promptpack-spec/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -110,7 +110,7 @@ PromptKit is the reference toolkit — multi-provider testing, red-team scenario
 - **Complete Packaging** — Prompts, tools, fragments, evals, and config in a single JSON file
 - **Evals & Metrics** — Declare automated quality checks (deterministic or LLM judge) with Prometheus metric export
 - **Workflows** — State-machine orchestration with event-driven transitions between prompts, and per-state turn control (`control`) for transient routing and processing states
-- **Agent Loops** — Iterative, self-correcting execution with terminal states, per-state visit guards, artifact trails, and engine budgets
+- **Agent Loops** — Iterative, self-correcting execution with terminal states, per-state visit guards, and artifact trails; the runtime bounds every loop
 - **Agents** — A2A-compatible agent definitions for multi-agent discovery and orchestration
 - **Skills** — Progressive-disclosure knowledge loading with workflow state scoping
 - **Provider Requirements** — Declare the model providers a pack needs to run (`requires.providers`) for coverage checks, auto-binding, and test/deploy parity
@@ -223,7 +223,7 @@ See [RFC-0008: Skills Extension](https://promptpack.org/docs/rfcs/skills-extensi
 
 ## Agent Loops *(v1.4)*
 
-PromptPack v1.4 extends the workflow state machine with the guardrails needed for safe, productive agent loops: terminal states, per-state visit limits, lightweight artifact slots that flow across visits, and engine-level execution budgets.
+PromptPack v1.4 extends the workflow state machine with the guardrails needed for safe, productive agent loops: terminal states, per-state visit limits, and lightweight artifact slots that flow across visits.
 
 ```json
 "workflow": {
@@ -247,9 +247,6 @@ PromptPack v1.4 extends the workflow state machine with the guardrails needed fo
     },
     "review":    { "prompt_task": "review", "terminal": true },
     "done":      { "prompt_task": "summarize", "terminal": true }
-  },
-  "engine": {
-    "budget": { "max_total_visits": 50, "max_tool_calls": 200, "max_wall_time_sec": 600 }
   }
 }
 ```
@@ -261,7 +258,7 @@ PromptPack v1.4 extends the workflow state machine with the guardrails needed fo
 | **Terminal states** | `terminal: true` marks workflow exit points explicitly |
 | **Loop guards** | Per-state `max_visits` + optional `on_max_visits` redirect — bounds individual loops without killing the whole workflow |
 | **Artifacts** | Named slots (`replace`/`append`) carry pointers, summaries, and structured results across visits; available to prompts as `{{artifacts.<name>}}` |
-| **Budgets** | `engine.budget` provides a global safety net (total visits, tool calls, wall time) independent of per-state limits |
+| **Runtime bounds** | The runtime bounds every loop and reports a stop at a limit as `budget_exhausted`. The numbers are runtime policy; `engine.budget` is deprecated since v1.10.0 (RFC 0020) |
 | **Time-travel debugging** | Artifacts are captured at every transition — runtimes get a complete, replayable execution trace for free |
 
 See [RFC-0009: Agent Loop Extension](https://promptpack.org/docs/rfcs/agent-loops) for the full design.
@@ -418,6 +415,25 @@ The pack names keys; the host still binds each one to a concrete provider. Workf
 
 See [RFC-0017: Provider References](https://promptpack.org/docs/rfcs/provider-references).
 
+## Resource Limits Are Runtime Policy *(v1.10.0)*
+
+A cap like `max_rounds: 5` says how much one deployment will spend, not how the agent behaves, and the pack author can't know the right number. v1.10.0 deprecates the pack fields that cap spend: `engine.budget` (`WorkflowBudget`), `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `termination.max_steps` and `retry.max_attempts`. They stay valid through v1.x and are removed in v2.0.0.
+
+In their place, runtimes MUST bound every loop and report a stop at a limit as `budget_exhausted`. The operator sets the numbers in runtime configuration.
+
+```yaml
+- id: build
+  kind: agent
+  prompt_task: coder          # tools: write_file, run_tests, submit
+  termination: { tool_called: submit }
+  modifiers:
+    retry: {}                 # retryable; attempt count is runtime policy
+```
+
+`termination` is now optional on `agent` steps: without it, the step ends when the model answers with no tool calls. Limits that carry authored behavior — `max_visits` with `on_max_visits`, `max_tokens`, media limits — are unchanged.
+
+See [RFC-0020: Resource Limits Are Runtime Policy](https://promptpack.org/docs/rfcs/runtime-resource-policy).
+
 ## Documentation
 
 - [Specification](https://promptpack.org/docs/spec/overview) — Complete PromptPack spec
@@ -428,13 +444,13 @@ See [RFC-0017: Provider References](https://promptpack.org/docs/rfcs/provider-re
 ### JSON Schema
 
 - **Latest:** [`https://promptpack.org/schema/latest/promptpack.schema.json`](https://promptpack.org/schema/latest/promptpack.schema.json)
-- **Versioned:** `https://promptpack.org/schema/v1.9.0/promptpack.schema.json`
+- **Versioned:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
 
 ## Ecosystem
 
 | Component | Status | Links |
 |-----------|--------|-------|
-| **Core Specification** | v1.5.0 Stable | [Spec](https://promptpack.org/docs/spec/overview) |
+| **Core Specification** | v1.10.0 Stable | [Spec](https://promptpack.org/docs/spec/overview) |
 | **PromptKit** | Stable | [CLI, validation, SDK](https://promptpack.org/docs/ecosystem/promptkit-runtime) |
 | **PromptArena** | Stable | [Multi-provider testing, CI/CD](https://promptpack.org/docs/ecosystem/arena-testing) |
 | **LangChain.js** | Available | [`@promptpack/langchain`](https://github.com/AltairaLabs/promptpack-langchainjs) |

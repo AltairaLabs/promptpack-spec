@@ -1201,6 +1201,7 @@ When a workflow reaches a terminal state, should the prompt still execute (produ
 
 - **2026-03-26:** Initial draft
 - **2026-03-26:** Expanded use cases; added Design Notes (runtime memory relationship, nested loops via agent composition, HITL patterns); added ops remediation example; resolved artifact sharing as workflow-scoped namespace; reframed artifacts as transition-scoped observable data enabling time-travel debugging, distinct from point-in-time runtime memory
+- **2026-12-02:** Spec v1.10.0 deprecates `WorkflowBudget` and `engine.budget` (RFC 0020). The guarantee that loops end and the budget-exhausted status remain; the numbers are runtime policy.
 
 ## References
 

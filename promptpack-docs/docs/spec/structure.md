@@ -319,7 +319,7 @@ When combined with workflows, each state can declare a `skills` field to scope w
 
 ## Agent Loops *(v1.4+)*
 
-PromptPack v1.4 extends `WorkflowState` with the fields needed to express iterative, self-correcting execution patterns over the existing state machine — without leaving the spec. The same `workflow` block now supports terminal states, bounded loops, structured artifacts that flow across visits, and an engine-level execution budget.
+PromptPack v1.4 extends `WorkflowState` with the fields needed to express iterative, self-correcting execution patterns over the existing state machine — without leaving the spec. The same `workflow` block now supports terminal states, bounded loops, and structured artifacts that flow across visits.
 
 ```json
 {
@@ -348,24 +348,43 @@ PromptPack v1.4 extends `WorkflowState` with the fields needed to express iterat
       },
       "review": { "prompt_task": "review",   "terminal": true },
       "done":   { "prompt_task": "summarize", "terminal": true }
-    },
-    "engine": {
-      "budget": { "max_total_visits": 50, "max_tool_calls": 200, "max_wall_time_sec": 600 }
     }
   }
 }
 ```
 
-Four building blocks turn an unbounded workflow into a production-safe agent loop:
+Three building blocks turn an unbounded workflow into a production-safe agent loop:
 
 - **`terminal: true`** — marks states that exit the workflow explicitly. A terminal state should not declare `on_event` transitions.
 - **`max_visits` (per state)** — caps how many times a single state can be entered during one execution. When the limit is hit, the workflow transitions to `on_max_visits` if set, or terminates with a budget-exhausted status.
 - **`artifacts`** — named slots for lightweight, structured metadata (commit SHAs, file paths, JSON summaries, diffs). Each entry declares a MIME `type`, an optional `description`, and an optional `mode`: `"replace"` (default — overwrite on each visit) or `"append"` (accumulate across visits, e.g. a log). Values are accessible to prompts as `{{artifacts.<name>}}`.
-- **`engine.budget`** — a global safety net independent of per-state caps. Supports `max_total_visits`, `max_tool_calls`, and `max_wall_time_sec`. Reaching any limit terminates the workflow with a budget-exhausted status.
+
+The runtime supplies the global safety net: it bounds every loop and reports a stop at its limit as `budget_exhausted` (see [Resource limits are runtime policy](#resource-limits-are-runtime-policy-v1100)). `engine.budget` is deprecated since v1.10.0.
 
 :::note[Time-travel debugging for free]
 Because artifacts are captured at every state transition, runtimes that persist them produce a structured, replayable execution trace. You get audit, replay, and step-back debugging without writing any extra orchestration code.
 :::
+
+### Resource limits are runtime policy *(v1.10.0+)*
+
+A cap like `max_rounds: 5` says how much one deployment will spend, not how the agent behaves. The right number depends on the model, the deployment and the workload — the operator knows all three, the pack author none. From v1.10.0 the pack fields that cap spend are deprecated (RFC 0020); they stay valid through v1.x and are removed in v2.0.0:
+
+| Deprecated field | Migration |
+|---|---|
+| `workflow.engine.budget` ([WorkflowBudget](./schema-guide#workflowbudget-v14)) | Delete; set the limits in runtime configuration. |
+| `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn` | Delete; set the limits in runtime configuration. |
+| `termination.max_steps` | Delete. Where `termination` held only `max_steps`, delete `termination`. |
+| `retry.max_attempts` | Delete. Where `retry` held only `max_attempts`, use `retry: {}`. |
+
+The guarantee that loops end stays in the spec. Runtimes follow five rules:
+
+1. A runtime MUST bound every loop it executes: tool loops, `agent` steps, workflow cycles and step retries. The pack does not set the limits. The bound applies even where a state sets `max_visits`, which limits only that state.
+2. When a loop stops because a runtime limit on what it consumes was reached (iterations, calls, attempts, tokens, cost or elapsed time), the runtime MUST report error kind `budget_exhausted` — for a turn, a composition step, or a workflow. The string is normative; how it is exposed is runtime-defined. Authored limits (`timeout`, `max_visits`), cancellation, idle timeouts and stall detection are not `budget_exhausted`.
+3. A loop MUST NOT overrun a limit by more than one model round-trip or tool call.
+4. A runtime MUST NOT use a deprecated field as a limit, unless an operator setting tells it to.
+5. A runtime MUST NOT retry an attempt that failed as `budget_exhausted`.
+
+Limits that carry authored behavior are unchanged: `max_visits` with `on_max_visits`, `max_tokens`, and media limits.
 
 ## Turn Control *(v1.7+)*
 
@@ -413,7 +432,7 @@ A caller who says "I need my balance, my ID is ACC-12345" is verified, routed th
 
 `control` is consulted only on an agent-initiated transition, so it is inert on a state reached through `external` orchestration — there is no turn in hand to give back.
 
-Loops of `control: agent` states need no new safety net: they terminate on reaching a `control: "user"` state or a terminal one, and are bounded by the same `max_visits` and `engine.budget` limits described above. A runtime that doesn't implement `control` yields as it always did, so packs using it stay portable — they just take more user turns.
+Loops of `control: agent` states need no new safety net: they terminate on reaching a `control: "user"` state or a terminal one, and are bounded by `max_visits` and by the runtime's own loop limits. A runtime that doesn't implement `control` yields as it always did, so packs using it stay portable — they just take more user turns.
 
 ## Workflow Composition *(v1.5+)*
 
@@ -461,7 +480,7 @@ Two amendments make this work, both fully backward compatible:
 A composition is a directed **acyclic** graph of typed steps. v1 defines five step kinds:
 
 - **`prompt`** — a one-shot model call against a `prompt_task`, with an optional `output_schema`. No tool calls.
-- **`agent`** — a *bounded LLM-tool loop* over a scoped `tools` list. **Requires** a `termination` predicate (`max_steps` and/or `tool_called`).
+- **`agent`** — a *bounded LLM-tool loop* over a scoped `tools` list. Ends when the model calls the `termination.tool_called` tool, or, with no `termination`, when it responds without tool calls. The runtime bounds the loop.
 - **`tool`** — a deterministic tool invocation called directly by the runtime (not via an LLM tool-call decision).
 - **`branch`** — picks `then`/`else` based on a constrained `predicate` (no expression language).
 - **`parallel`** — a static fan-out of **≥2 branches** merged by a declared `reduce` strategy (`append` / `replace` / `barrier`).

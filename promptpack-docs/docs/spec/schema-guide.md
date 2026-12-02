@@ -239,9 +239,11 @@ Governance policy for tool usage. Controls when and how tools can be called by t
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `tool_choice` | string | No | `"auto"` (LLM decides), `"required"` (must use tools), or `"none"` (tools disabled). Default: `"auto"`. |
-| `max_rounds` | integer | No | Maximum number of LLM-tool-LLM cycles per turn. Minimum: 1. Default: 5. |
-| `max_tool_calls_per_turn` | integer | No | Maximum tool calls allowed in a single turn. Minimum: 1. Default: 10. |
+| `max_rounds` | integer | No | **Deprecated in v1.10.0, removed in v2.0.0** (RFC 0020). Formerly the maximum LLM-tool-LLM cycles per turn. No default; runtimes do not use it as a limit. |
+| `max_tool_calls_per_turn` | integer | No | **Deprecated in v1.10.0, removed in v2.0.0** (RFC 0020). Formerly the maximum tool calls in a single turn. No default; runtimes do not use it as a limit. |
 | `blocklist` | string[] | No | Tool names that are not allowed for this prompt (overrides the `tools` list). |
+
+See [Resource limits are runtime policy](#resource-limits-are-runtime-policy-v1100).
 
 ---
 
@@ -630,7 +632,7 @@ PromptPack v1.3 adds a state-machine workflow over the pack's prompts. Each stat
 | `version` | integer | **Yes** | Workflow schema version. Use `1` for the current stable format. |
 | `entry` | string | **Yes** | Name of the initial state. Must match a key in the `states` object. |
 | `states` | object&lt;string, [WorkflowState](#workflowstate)&gt; | **Yes** | Map of state name to state definition. Must contain at least one entry. |
-| `engine` | object | No | Optional runtime engine configuration. Hosts the standardized [`budget`](#workflowbudget) field *(v1.4+)* alongside runtime-specific hints (timeout, concurrency, etc.). |
+| `engine` | object | No | Optional runtime engine configuration. Runtime-specific hints (timeout, concurrency, etc.). Its `budget` field ([WorkflowBudget](#workflowbudget-v14)) is deprecated since v1.10.0. |
 
 ### WorkflowState
 
@@ -711,47 +713,34 @@ Declares one named slot in a state's `artifacts` map. Artifacts carry lightweigh
 
 ### WorkflowBudget *(v1.4+)*
 
-Resource budget for an entire workflow execution. Provides a global safety net independent of per-state `max_visits` — when any limit is reached the workflow terminates with a budget-exhausted status. All fields are optional; omitting a field means no limit for that resource. The budget lives at `workflow.engine.budget`.
+**Deprecated in v1.10.0, removed in v2.0.0** (RFC 0020). Formerly a resource budget for an entire workflow execution, at `workflow.engine.budget`. It stays schema-valid through v1.x, but a runtime MUST NOT use it as a limit unless an operator setting tells it to. Delete it and set the limits in runtime configuration; see [Resource limits are runtime policy](#resource-limits-are-runtime-policy-v1100).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `max_total_visits` | integer | No | Maximum total state visits across all states in the workflow. Minimum: 1. |
-| `max_tool_calls` | integer | No | Maximum total tool calls across all states. Minimum: 1. |
-| `max_wall_time_sec` | integer | No | Maximum wall-clock time in seconds for the entire workflow execution. Minimum: 1. |
+| `max_total_visits` | integer | No | Deprecated. Formerly the maximum total state visits. Minimum: 1. |
+| `max_tool_calls` | integer | No | Deprecated. Formerly the maximum total tool calls. Minimum: 1. |
+| `max_wall_time_sec` | integer | No | Deprecated. Formerly the maximum wall-clock seconds. Minimum: 1. |
 
-```json
-"workflow": {
-  "version": 1,
-  "entry": "plan",
-  "states": {
-    "plan":      { "prompt_task": "plan",      "on_event": { "PlanReady": "implement" } },
-    "implement": {
-      "prompt_task":   "implement",
-      "max_visits":    5,
-      "on_max_visits": "review",
-      "artifacts": {
-        "commit_sha":  { "type": "text/plain",       "description": "Latest commit" },
-        "test_report": { "type": "application/json", "description": "Test runner output" }
-      },
-      "on_event": { "CodeReady": "test" }
-    },
-    "test":   { "prompt_task": "run_tests", "on_event": { "TestsFailed": "implement", "TestsPassed": "done" } },
-    "review": { "prompt_task": "review",    "terminal": true },
-    "done":   { "prompt_task": "summarize", "terminal": true }
-  },
-  "engine": {
-    "budget": {
-      "max_total_visits":  50,
-      "max_tool_calls":   200,
-      "max_wall_time_sec": 600
-    }
-  }
-}
-```
+### Resource limits are runtime policy *(v1.10.0+)*
 
-:::note[Loop guards vs. budgets]
-`max_visits` bounds a single state — useful for "give the implementer up to 5 attempts before forcing review". `engine.budget` bounds the entire workflow — the runaway-loop safety net that catches cycles `max_visits` couldn't predict. Use both together: per-state caps for normal flow control, the budget as a backstop.
-:::
+A pack does not set spend limits; the operator does, in runtime configuration (RFC 0020). The deprecated fields stay valid through v1.x and tooling SHOULD warn when one is present.
+
+| Deprecated field | Migration |
+|---|---|
+| `workflow.engine.budget` ([WorkflowBudget](#workflowbudget-v14)) | Delete; set the limits in runtime configuration. |
+| `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn` | Delete; set the limits in runtime configuration. |
+| `termination.max_steps` | Delete. Where `termination` held only `max_steps`, delete `termination`. |
+| `retry.max_attempts` | Delete. Where `retry` held only `max_attempts`, use `retry: {}`. |
+
+Runtime rules:
+
+1. A runtime MUST bound every loop it executes: tool loops, `agent` steps, workflow cycles and step retries. The pack does not set the limits. The bound applies even where a state sets `max_visits`, which limits only that state.
+2. When a loop stops because a runtime limit on what it consumes was reached (iterations, calls, attempts, tokens, cost or elapsed time), the runtime MUST report error kind `budget_exhausted` — for a turn, a composition step, or a workflow. The string is normative; how it is exposed is runtime-defined. Authored limits (`timeout`, `max_visits`), cancellation, idle timeouts and stall detection are not `budget_exhausted`.
+3. A loop MUST NOT overrun a limit by more than one model round-trip or tool call.
+4. A runtime MUST NOT use a deprecated field as a limit, unless an operator setting tells it to.
+5. A runtime MUST NOT retry an attempt that failed as `budget_exhausted`.
+
+Limits that carry authored behavior are unchanged: `max_visits` with `on_max_visits`, `max_tokens`, and media limits.
 
 ---
 
@@ -880,7 +869,7 @@ A named step graph over the pack's prompts, tools, and evals.
 | `input_schema` | string | No | Reference to a JSON Schema declaring the structured input shape. |
 | `output_schema` | string | No | Reference to a JSON Schema declaring the structured output shape. |
 | `output` | string | No | Step ID whose output is the composition's output. Defaults to the last step's output. |
-| `engine` | object | No | Opaque runtime-specific configuration (budgets, telemetry, scheduling hints). No schema enforcement. |
+| `engine` | object | No | Opaque runtime-specific configuration (telemetry, scheduling hints). No schema enforcement. |
 | `extensions` | object | No | Opaque policy annotations about this object. Never interpreted by this specification, and never passed to a scorer, guardrail or model as configuration. Keys SHOULD be namespaced. See [Policy annotation](#policy-annotation-v180). *(v1.8+)* |
 
 ### Step
@@ -917,7 +906,7 @@ A **bounded LLM-tool loop** (distinct in name only from RFC 0007 `agents`).
 |-------|------|----------|-------------|
 | `kind` | string | **Yes** | Constant `"agent"`. |
 | `prompt_task` | string | **Yes** | Reference to a key in the pack's `prompts` object. |
-| `termination` | [TerminationPredicate](#terminationpredicate) | **Yes** | The condition under which the bounded loop exits. Without it, the agent step is invalid. |
+| `termination` | [TerminationPredicate](#terminationpredicate) | No | The condition under which the loop exits. Absent, or `{}`, the step ends when the model responds without tool calls. Optional since v1.10.0; the runtime bounds the loop. |
 | `input` | [StepInput](#stepinput) | No | Input binding. |
 | `provider` | string | No | Key of the [provider requirement](#provider-references-v190) that runs this step, overriding the `prompt_task`'s `provider`. *(v1.9.0+)* |
 | `tools` | string[] | No | Subset of the pack's tools available to this step — a per-step scoped tool registry. Each must resolve to a key in `tools`. |
@@ -994,17 +983,17 @@ Declarative annotations on a step. Semantics are runtime-defined.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `retry` | object | No | `{ "max_attempts": <integer ≥ 1> }` — retry budget for the step. |
+| `retry` | object | No | Declares that the step may be retried; `retry: {}` is valid. The number of attempts is runtime policy. `max_attempts` is deprecated since v1.10.0 (RFC 0020). |
 | `eval` | string[] | No | References to keys in the pack's `evals` object (RFC 0006). Runtimes may execute these inline or post-Send. |
 
 ### TerminationPredicate
 
-The required exit condition for an `agent` step. At least one field must be set.
+The optional exit condition for an `agent` step. `{}` is the same as no `termination`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `max_steps` | integer | Conditional | Maximum loop iterations (≥ 1). Either this or `tool_called` (or both) must be present. |
-| `tool_called` | string | Conditional | Tool name; the agent terminates when the LLM successfully invokes this tool. |
+| `max_steps` | integer | No | **Deprecated in v1.10.0, removed in v2.0.0** (RFC 0020). Formerly the maximum loop iterations. |
+| `tool_called` | string | No | Tool name; the agent terminates when the LLM successfully invokes this tool. |
 
 ### StepInput
 
@@ -1023,7 +1012,7 @@ References resolve against:
 This is a strict subset of the RFC 0003 template-variable system — no expressions, arithmetic, or function calls.
 
 :::note[Composition validation rules]
-A `composition`-mode state must set `composition` and may omit `prompt_task`; every other state must set `prompt_task` and must not set `composition`. Step IDs must be unique within the composition; every `prompt_task`, `tool`, `eval`, `then`/`else`/`depends_on`, and `${...}` reference must resolve. `agent` steps require `termination`; `parallel` steps require ≥2 branches and a `reduce`; the graph must be acyclic.
+A `composition`-mode state must set `composition` and may omit `prompt_task`; every other state must set `prompt_task` and must not set `composition`. Step IDs must be unique within the composition; every `prompt_task`, `tool`, `eval`, `then`/`else`/`depends_on`, and `${...}` reference must resolve. `parallel` steps require ≥2 branches and a `reduce`; the graph must be acyclic.
 :::
 
 ---
