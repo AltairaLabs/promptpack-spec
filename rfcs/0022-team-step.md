@@ -370,7 +370,7 @@ None.
 
 ## Unresolved Questions
 
-1. **Should `gate` be required?** This draft warns. Requiring it would rule out goals with no deterministic check, such as open-ended research.
+1. **Should `gate` be required?** Resolved: no. Validators warn when it is missing. Requiring it would rule out goals with no deterministic check, such as open-ended research.
 2. **Should a pack be able to give a role fewer tools in a team than its prompt has?** An `agent` step can do this with `tools`. This draft leaves it out: an author can declare a second prompt.
 3. **Can a member correct another's post?** This draft says no; it posts a `finding` that disagrees and cites it.
 4. **Should the argument schemas of the team tools be normative too?** It would make scripted fixtures portable between runtimes, at the cost of fixing them before anyone has used them.
