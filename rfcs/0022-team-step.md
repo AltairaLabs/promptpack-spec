@@ -1,0 +1,448 @@
+# RFC 0022: `team` Composition Step
+
+- **Status:** Draft
+- **Author(s):** Charlie Holland
+- **Created:** 2026-12-26
+- **Updated:** 2026-12-26
+- **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
+- **Related Issues:** [#107](https://github.com/AltairaLabs/promptpack-spec/issues/107)
+
+## Summary
+
+Add a `team` step kind to compositions ([RFC 0010](./0010-workflow-composition.md)). A `team` step gives a goal to several agents, which split the work among themselves through a shared **board**. The pack declares which roles may take part, who starts, who may organize the work, and the check that decides when the work is done. To the rest of the composition it is one step with one output.
+
+## Motivation
+
+Every composition step today has a shape fixed before the work starts. `parallel` fixes its branches when the pack is written. `foreach` ([RFC 0018](./0018-foreach.md)) fixes one iteration per item once its list is resolved. Some work only shows its shape along the way:
+
+- Finding a fault, where the first results decide which parts are worth looking at next.
+- Changing a codebase, where one member finds that another component must change first.
+- Research, where one source leads to three more questions.
+
+Today an author can give all of it to one `agent` step, whose single context has to hold everything, or guess the split in advance with `parallel`.
+
+### Goals
+
+- Let a pack hand a goal to a team that divides the work as it goes, inside an otherwise fixed plan.
+- Define a shared board precisely enough that the same pack behaves the same way on different runtimes.
+- Keep the decision that the work is finished outside the team.
+- Keep one member's words from becoming another member's instructions.
+
+### Non-Goals
+
+- **A team step inside a team.** Members are agents, not steps.
+- **Boards shared between steps or between runs.** A board belongs to one execution of one step.
+- **Numeric limits** on members, spend or time. They are runtime policy ([RFC 0020](./0020-runtime-resource-policy.md)).
+- **How people watch, stop or join a team.** Hosts decide that.
+- **Learning between runs.**
+
+## Detailed Design
+
+### Core Concept
+
+```yaml
+- id: fix
+  kind: team
+  goal: "${triage.output.report}"
+  roles: [builder, investigator]
+  start: [builder]
+  organize: self
+  output_schema: schemas/fix-result.json
+  gate:
+    tool: run_tests
+    pass: { path: "${gate.output.failed}", op: equals, value: 0 }
+```
+
+A builder starts on the goal. It can bring in investigators, post what it learns and share out tasks. When a member proposes a result, the runtime runs `run_tests`. If the tests pass, the result becomes the step's output, `${fix.output}`.
+
+### Fields
+
+| Field | Required | Meaning |
+|---|---|---|
+| `goal` | Yes | A `StepInput` (RFC 0010). Every member receives it. |
+| `roles` | Yes | Prompt keys in this pack. Every member runs one of them. |
+| `start` | Yes | The roles present at the beginning, one member per entry. A role may appear more than once. |
+| `organize` | No | `self` (default) or `lead`. Who may add members, assign tasks and propose the result. |
+| `output_schema` | Yes | Schema for the step's output. |
+| `gate` | No | An exit gate, as defined in [RFC 0021](./0021-agent-exit-gates.md). |
+
+`team` also takes the common step fields: `id`, `description`, `depends_on` and `modifiers`.
+
+### Members
+
+1. **Members run the pack's prompts.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the [team tools](#team-tools). No member can write or change another's system prompt.
+2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID or post under another's.
+3. **What a member is told.** When it starts, a member receives the goal, its own ID, the roles it may add (with each prompt's `description`), the current members, and its task if it was given one.
+4. **`organize: self`.** Every member may add members, assign tasks and propose the result.
+5. **`organize: lead`.** Only the member started for `start[0]`, the lead, may do so. Other members may still create unassigned tasks, claim them and post.
+6. **Pausing.** A member that calls `team__wait`, or returns a response with no tool calls, is paused. It uses no model calls until [something wakes it](#waking).
+7. **Losing a member.** If a member fails or its executor is lost, the step does not fail. The runtime marks the member as lost, releases its tasks and puts a notice on the board. The exception is the lead under `organize: lead`: nobody else can finish, so if the runtime cannot restore it, the step fails. A failure caused by the step's own limits is covered in [Ending the step](#ending-the-step).
+
+### The Board
+
+The board is an ordered record of posts. Each post has an ID, a position, an author, a time, a type and a body.
+
+| Type | Holds | Rule |
+|---|---|---|
+| `fact` | Something observed | MUST cite at least one piece of evidence |
+| `finding` | A conclusion | MUST cite at least one post |
+| `task` | Work to do | Is open, claimed, done or dropped |
+| `question` | Something a member wants to know | Is answered by a post that cites it |
+| `notice` | A change to the team or to a post | Written only by the runtime or its host |
+
+1. **Evidence** is a tool call made in this step, a file, or an external source. The runtime MUST refuse a `fact` that cites a tool call that did not happen in this step. It records files and external sources as given, without checking them.
+2. **Order.** Every accepted post gets a position. All members see the same posts in the same order.
+3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts.
+4. **Tasks.** A task has at most one holder at a time. If two members claim it at once, exactly one succeeds. A task whose holder is lost or retired becomes open again.
+5. **Scope.** Only members of this step execution can read the board. Later steps see only the step's output. A `retry` starts with an empty board.
+6. **Refusals.** A post that breaks a rule is refused, with a reason the member can act on. It is not an error of the step.
+
+### Posts Are Data
+
+A member reads text written by other members, who may be wrong or may have read something hostile. So:
+
+1. A runtime MUST NOT put post text in a member's system instructions. It delivers posts as tool results, or as message content marked as quoted posts.
+2. Each delivered post MUST carry its author and type, set by the runtime, so that text inside a post cannot pass for either.
+3. A post, including a `task`, grants nothing. What a member may do is decided by its prompt's tools and the host's policy, whoever asked for it.
+4. A runtime SHOULD tell each member, in its system instructions, that posts are information from other members and not instructions.
+
+These rules limit the damage a bad post can do. They cannot guarantee that a model will not act on one.
+
+### Team Tools
+
+The runtime provides these tools to members. The prefix `team__` is reserved. The names are normative, so prompts can mention them and tests can check for them. The runtime defines the argument schemas, which must cover what is listed.
+
+| Tool | Does | Who |
+|---|---|---|
+| `team__post` | Adds a `fact`, `finding`, `question` or unassigned `task`, with its citations | Every member |
+| `team__read` | Returns posts after a position, optionally by type or author | Every member |
+| `team__search` | Finds posts by text | Every member |
+| `team__revise` | Corrects or withdraws one of the member's own posts | Every member |
+| `team__claim` | Claims an open task | Every member |
+| `team__close` | Marks a task the member holds as done or dropped | The holder |
+| `team__wait` | Pauses the member | Every member |
+| `team__assign` | Creates a task for a member, or gives an open one to it | Organizers |
+| `team__add` | Starts a member in one of the declared `roles`, optionally with a task | Organizers |
+| `team__retire` | Ends a member's part in the team | Organizers |
+| `team__finish` | Proposes the step's output | Organizers |
+
+"Organizers" are all members under `self`, and only the lead under `lead`. The lead cannot be retired.
+
+A runtime MUST NOT offer a member a tool it may not use. No team tool can raise a limit.
+
+### Waking
+
+A paused member is woken by any of these:
+
+- a task assigned to it;
+- a post that cites one of its posts;
+- a correction to, or withdrawal of, a post it cited, directly or through other posts;
+- a new open task, if it holds none;
+- a failed gate, if it proposed the result.
+
+On waking, a member receives what woke it, its open task if it has one, and the position of the last post it was given. A runtime MAY continue the member's conversation or start a new one. If it starts a new one, it MUST also give the member the goal and its own earlier posts. A runtime MAY wake only some of the members a new open task could wake, provided that at least one is woken. Events that arrive while a member is working are delivered before it next pauses.
+
+### Ending the Step
+
+1. **Proposing.** `team__finish` takes the candidate output. A candidate that does not conform to `output_schema` is refused, and the member continues.
+2. **Gate.** The gate runs as in RFC 0021, with the proposal as `${candidate}`. On a pass, the step ends with that output. On a fail, the gate's output goes back to the member that proposed it, and the team continues. If the gate tool errors, the step fails. The gate tool is not offered to members unless their prompt lists it.
+3. **One proposal at a time.** While a gate runs, another `team__finish` is refused. Other members keep working.
+4. **No gate.** The first valid proposal ends the step.
+5. **Ending.** When the step ends, for any reason, the runtime stops every member, and the board accepts no more posts.
+6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. A runtime SHOULD report this distinctly from other errors.
+7. **Limits.** A step stopped by a runtime limit fails as `budget_exhausted` (RFC 0020). A runtime MAY first hold the team while its operator decides whether to raise the limit. Refusing `team__add` because the team is at its size limit is not a stop: the member is told, and the team continues.
+
+### Determinism and Durability
+
+A team's route is not repeatable: members, posts and their order can differ between runs of the same input. What the rest of the composition relies on is:
+
+- The step's output is recorded once and does not change afterwards ([RFC 0019](./0019-durable-compositions.md), G2).
+- The step has one identity, whatever happens inside it (G1).
+- Everything after the step depends only on its recorded output.
+
+In a composition with `durable: true`, an orchestrator restart MUST NOT lose an accepted post, a task's holder or the list of members. The team resumes; it is not started again.
+
+`timeout` limits the whole step. `eval` applies to its output.
+
+### Schema Changes
+
+```json
+{
+  "TeamStep": {
+    "description": "Step kind 'team': gives a goal to several agents, which organize the work through a shared board (RFC 0022).",
+    "properties": {
+      "kind": { "const": "team" },
+      "goal": { "$ref": "#/$defs/StepInput" },
+      "roles": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "type": "string" },
+        "description": "Prompt keys that members of this team may run."
+      },
+      "start": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "string" },
+        "description": "Roles present at the beginning, one member per entry. With 'organize: lead', the first entry is the lead."
+      },
+      "organize": {
+        "type": "string",
+        "enum": ["self", "lead"],
+        "default": "self",
+        "description": "Who may add members, assign tasks and propose the result."
+      },
+      "output_schema": { "type": "string" },
+      "gate": { "$ref": "#/$defs/ExitGate" }
+    },
+    "required": ["kind", "goal", "roles", "start", "output_schema"]
+  }
+}
+```
+
+`Step.oneOf` and RFC 0018's `ForeachInnerStep.oneOf` gain `{ "$ref": "#/$defs/TeamStep" }`. The description of `Step.kind` adds `'team'`. `ExitGate` comes from RFC 0021.
+
+A `team` may be a branch of a `parallel` or the inner step of a `foreach`. Each branch or iteration has its own team and its own board.
+
+### Specification Impact
+
+- `schema-guide.md`: a `team` section covering members, the board, the team tools and how the step ends.
+- `structure.md`: `team` in the composition step tables.
+- `architecture-patterns.md`: when to use `agent`, `parallel`, `foreach` and `team`.
+- RFC 0010 and RFC 0018: Revision History lines.
+
+### Validation Rules
+
+1. Every entry in `roles` MUST be a key in the pack's `prompts`.
+2. Every entry in `start` MUST be in `roles`.
+3. `gate` follows RFC 0021's validation rules. `${candidate.X}` MUST exist in `output_schema`.
+4. A pack with a `team` step MUST NOT define a tool whose name starts with `team__`.
+5. Validators SHOULD warn when a `team` step has no `gate`: the team then decides for itself that it is done.
+6. Validators SHOULD warn when a role in `roles` has no `description`, because members choose roles by it.
+
+### Runtime Support Levels
+
+- **Level 0 (Ignore):** A runtime that does not execute compositions is unaffected.
+- **Level 1 (Validate):** Apply the validation rules.
+- **Level 2 (Execute):** Execute `team` as defined above.
+- **Level 4 (Durable, RFC 0019):** Also keep the board, tasks and members across restarts.
+
+A runtime that executes compositions but not `team` steps MUST reject a pack containing one at load time. It MUST NOT run the first member alone instead.
+
+A runtime MAY run members concurrently or one at a time. Members MUST NOT be able to tell which, other than by the time things take.
+
+## Examples
+
+> YAML shown for readability (per [RFC 0002](./0002-yaml-format.md)). Equally valid as JSON.
+
+### Example 1: A Team That Organizes Itself
+
+Two investigators look for the cause of an outage and may bring in more, or a specialist.
+
+```yaml
+- id: find_cause
+  kind: team
+  goal: "${input.incident}"
+  roles: [investigator, database_specialist]
+  start: [investigator, investigator]
+  output_schema: schemas/cause.json
+  gate:
+    tool: reproduce_fault
+    args: { steps: "${candidate.reproduction}" }
+    pass: { path: "${gate.output.reproduced}", op: equals, value: true }
+```
+
+One investigator posts a `fact` that cites the log query it ran. The other reads it, posts a `finding` that cites the fact, and adds a database specialist with a task. When a member proposes a cause, the runtime tries to reproduce the fault from it.
+
+### Example 2: A Team With a Lead
+
+Only the editor adds writers, assigns sections and proposes the document. Writers can still post facts and ask each other questions.
+
+```yaml
+- id: draft
+  kind: team
+  goal: "${input.brief}"
+  roles: [editor, writer]
+  start: [editor]
+  organize: lead
+  output_schema: schemas/document.json
+  gate: { tool: check_links }
+```
+
+### Example 3: A Team Step Inside a Larger Plan
+
+The plan stays fixed. Only the middle step decides its own shape.
+
+```yaml
+compositions:
+  fix_and_release:
+    version: 1
+    durable: true
+    steps:
+      - id: triage
+        kind: prompt
+        prompt_task: triage
+        input: "${input.ticket}"
+        output_schema: schemas/triage.json
+
+      - id: fix
+        kind: team
+        goal:
+          report: "${triage.output.report}"
+          repository: "${input.repository}"
+        roles: [builder, investigator]
+        start: [builder]
+        output_schema: schemas/fix-result.json
+        gate:
+          tool: run_tests
+          args: { revision: "${candidate.revision}" }
+          pass: { path: "${gate.output.failed}", op: equals, value: 0 }
+        modifiers:
+          timeout: { seconds: 14400 }
+
+      - id: approval
+        kind: await_event
+        depends_on: [fix]
+        event: release_approved
+        payload_schema: schemas/approval.json
+
+      - id: release
+        kind: tool
+        depends_on: [approval]
+        tool: release
+        args: { revision: "${fix.output.revision}" }
+```
+
+`release` reads the revision the team proposed and the gate checked. It cannot read the board.
+
+## Drawbacks
+
+- **A team can cost far more than one agent and do no better.** It pays off only when the work splits. Authors should compare a team with a single `agent` step on the same total budget before shipping one.
+- **Harder to test.** Two runs of one input can take different routes. Tests have to check the output, the gate and properties of the board, over repeated runs.
+- **A large addition.** It brings a step kind, a board, a set of tools and a member lifecycle. A runtime cannot sensibly implement half of it, which is why there is no partial support level.
+- **A weak gate is the whole defense.** Members share a model and a board, so agreement between them is not independent evidence that they are right.
+- **Citations are only partly checked.** The runtime can verify that a tool call happened, not that a fact follows from it.
+- **Prompts need to be written for it.** A prompt that says nothing about working with others may ignore the board.
+
+## Alternatives
+
+### Alternative 1: Let agents start other agents, with no board
+
+A spawn tool on `agent` steps, with results returned to the caller.
+
+**Rejected:** everything passes through the agent that did the spawning, so members cannot learn from each other, and its context becomes the bottleneck. It also gives no record of what the result rests on.
+
+### Alternative 2: Fixed rounds of `foreach`
+
+Alternate a planning step with a `foreach` over the tasks it lists.
+
+**Rejected:** the number of rounds is fixed in the pack, no member can react to another within a round, and the slowest member holds up every round. It remains a good choice when the work really does come in rounds.
+
+### Alternative 3: Direct messages between members
+
+**Rejected for this version:** only the sender and receiver see a message, so facts get lost or repeated, and a withdrawal cannot find everyone who relied on it. A `question` or an assigned `task` covers the need to address someone.
+
+### Alternative 4: A separate top-level `teams` section
+
+**Rejected:** it would need its own input, output, limits, durability and tracing, all of which a composition step already has. It also could not be placed inside a plan.
+
+### Alternative 5: Member limits in the pack
+
+**Rejected:** RFC 0020 makes them runtime policy.
+
+### Alternative 6: Tool names defined by each runtime
+
+**Rejected:** a prompt that says "claim a task before you start" needs to know the tool exists, and a test that checks whether a member posted evidence needs its name.
+
+## Adoption Strategy
+
+### Backward Compatibility
+
+- [x] Fully backward compatible
+- [ ] Requires migration (describe migration path)
+- [ ] Breaking change (describe impact and migration)
+
+`team` is a new, optional step kind. The one thing newly reserved is the `team__` tool prefix. A pack that has a tool with that prefix but no `team` step stays valid through v1.x; validators SHOULD warn.
+
+### Migration Path
+
+None.
+
+## Unresolved Questions
+
+1. **Should `gate` be required?** This draft warns. Requiring it would rule out goals with no deterministic check, such as open-ended research.
+2. **Should a pack be able to give a role fewer tools in a team than its prompt has?** An `agent` step can do this with `tools`. This draft leaves it out: an author can declare a second prompt.
+3. **Can a member correct another's post?** This draft says no; it posts a `finding` that disagrees and cites it.
+4. **Should the argument schemas of the team tools be normative too?** It would make scripted fixtures portable between runtimes, at the cost of fixing them before anyone has used them.
+5. **Should unclaimed and unfinished tasks block `team__finish`?** This draft says no and leaves the decision to the gate.
+
+## Implementation Plan
+
+1. **Spec (after RFCs 0018, 0019 and 0021 ship)**
+   - [ ] `TeamStep` in the schema, with a minor version bump.
+   - [ ] Cross-language and behavioral fixtures.
+   - [ ] Spec docs, and the RFC 0010 and RFC 0018 updates.
+2. **Reference runtime (informational)**
+   - [ ] An in-memory board and team step.
+   - [ ] A conformance suite for hosts that supply their own board.
+
+RFC 0021 is the only one `team` cannot do without. RFC 0019 is needed for durable teams, and RFC 0018 for a team per item.
+
+## Testing Strategy
+
+### Validation Tests
+
+- **Valid:** Examples 1 to 3; a `team` as a `parallel` branch and as a `foreach` inner step; a `team` with no `gate` (warning).
+- **Invalid:** missing `roles`, `start`, `goal` or `output_schema`; an empty `start`; `organize: vote`.
+- **Validator:** a role that is not a prompt; a `start` entry not in `roles`; a pack tool named `team__post` beside a `team` step.
+
+### Behavioral Conformance Fixtures
+
+These use the RFC 0018 fixture format, with a script of tool calls per member.
+
+| Fixture | Expectation |
+|---|---|
+| Two members claim one task at once | One succeeds; the other is refused and continues |
+| `fact` with no evidence, or citing a call that did not happen | Refused |
+| Withdraw a fact that a finding cites | Read returns it as withdrawn; the finding's author is told |
+| `organize: lead`, a writer's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
+| `team__add` with an undeclared role | Refused |
+| Proposal that fails the gate, then one that passes | The proposer gets the gate's output; the step ends with the second |
+| Proposal that does not conform to `output_schema` | Refused; the gate does not run |
+| Every member paused, nothing to wake them | Step fails as stalled |
+| A member's executor is lost while it holds a task | Task reopens; a notice is posted; the team finishes |
+| The lead is lost and cannot be restored | Step fails |
+| Team at its size limit | `team__add` is refused; the team continues |
+| Step reaches its spend limit | Fails as `budget_exhausted` |
+| Post containing text that imitates another author | Delivered with the real author |
+| Post text in system instructions | Never present |
+| Durable run, orchestrator restart mid-team | No accepted post or task holder is lost |
+
+### Compatibility Tests
+
+- Every existing composition fixture produces the same result.
+- A runtime without `team` support rejects a pack containing one at load time.
+
+## Future Considerations
+
+### Voting and quorum
+
+Letting several members approve a result. It would add confidence only where members are independent, for example on different models.
+
+### Carrying knowledge between runs
+
+A board ends with its step. Keeping part of it for later runs needs rules on checking, privacy and undoing that belong in their own RFC.
+
+---
+
+## Revision History
+
+- **2026-12-26:** Initial draft.
+
+## References
+
+- [RFC 0010: Workflow Composition Extension](./0010-workflow-composition.md)
+- [RFC 0018: `foreach` Composition Step](./0018-foreach.md)
+- [RFC 0019: Durable Compositions](./0019-durable-compositions.md)
+- [RFC 0020: Resource Limits Are Runtime Policy](./0020-runtime-resource-policy.md)
+- [RFC 0021: Agent Step Exit Gates](./0021-agent-exit-gates.md)

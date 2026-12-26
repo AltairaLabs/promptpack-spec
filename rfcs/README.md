@@ -57,6 +57,7 @@ Each RFC has one of the following statuses:
 | 0018 | [`foreach` Composition Step](0018-foreach.md) | Draft | Charlie Holland | 2026-11-29 |
 | 0019 | [Durable Compositions](0019-durable-compositions.md) | Draft | Charlie Holland | 2026-11-29 |
 | 0021 | [Agent Step Exit Gates](0021-agent-exit-gates.md) | Draft | Charlie Holland | 2026-12-01 |
+| 0022 | [`team` Composition Step](0022-team-step.md) | Draft | Charlie Holland | 2026-12-26 |
 
 ## Process
 
