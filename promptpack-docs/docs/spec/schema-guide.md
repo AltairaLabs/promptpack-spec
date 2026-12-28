@@ -866,6 +866,7 @@ A named step graph over the pack's prompts, tools, and evals.
 | `version` | integer | **Yes** | Composition format version. Currently `1`. |
 | `steps` | [Step](#step)[] | **Yes** | Ordered array of step definitions (minimum 1). Order is logical — sequential by default; `branch` and `parallel` alter flow. The graph must be **acyclic**. |
 | `description` | string | No | Human-readable description of what the composition does. |
+| `durable` | boolean | No | Default `false`. When `true`, the run must survive runtime restarts, and a runtime that cannot guarantee that rejects the pack. See [Run guarantees](#run-guarantees-v1110). *(v1.11.0+)* |
 | `input_schema` | string | No | Reference to a JSON Schema declaring the structured input shape. |
 | `output_schema` | string | No | Reference to a JSON Schema declaring the structured output shape. |
 | `output` | string | No | Step ID whose output is the composition's output. Defaults to the last step's output. |
@@ -879,10 +880,10 @@ A single node in the step graph. The `kind` discriminator selects the step shape
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | string | **Yes** | Stable identifier, unique within the composition (including across nested `parallel.branches`). Pattern: `^[a-zA-Z_][a-zA-Z0-9_]*$`. Used for output references, eval attachment, and trace records. |
-| `kind` | string | **Yes** | Step kind. v1 values: `"prompt"`, `"agent"`, `"tool"`, `"branch"`, `"parallel"`. Any other kind must be vendor-namespaced as `vendor.kind` (e.g. `"omnia.judge"`); an unnamespaced kind outside the v1 set is invalid. Fields beyond the common ones are defined by the runtime that supports the kind. *(namespacing enforced from v1.8)* |
+| `kind` | string | **Yes** | Step kind: `"prompt"`, `"agent"`, `"tool"`, `"branch"`, `"parallel"`, or, from v1.11.0, `"foreach"` and `"await_event"`. Any other kind must be vendor-namespaced as `vendor.kind` (e.g. `"omnia.judge"`); any other unnamespaced kind is invalid. Fields beyond the common ones are defined by the runtime that supports the kind. *(namespacing enforced from v1.8)* |
 | `description` | string | No | Human-readable description. |
 | `depends_on` | string[] | No | Explicit predecessor step IDs. If omitted, the step sequentially follows the prior step in `steps[]`. Required to declare a join point after a `branch` or `parallel`. |
-| `modifiers` | [StepModifiers](#stepmodifiers) | No | Declarative modifiers (retry, eval attachment). Semantics are runtime-defined. |
+| `modifiers` | [StepModifiers](#stepmodifiers) | No | Declarative modifiers (retry, eval attachment, timeout). |
 
 Each step also carries kind-specific fields, below.
 
@@ -943,6 +944,57 @@ A static fan-out whose branches execute concurrently and are merged by a reducer
 | `branches` | [Step](#step)[] | **Yes** | At least **2** branch steps. |
 | `reduce` | [Reducer](#reducer) | **Yes** | How branch outputs are merged. |
 
+#### ForeachStep (`kind: "foreach"`) *(v1.11.0+)*
+
+Runs one inner step once per element of a list resolved at run time, and merges the outputs in item order ([RFC-0018](/docs/rfcs/foreach)).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `kind` | string | **Yes** | Constant `"foreach"`. |
+| `items` | string | **Yes** | A single `${...}` reference to the list, resolved once when the step starts. Must resolve to an array. |
+| `as` | string | **Yes** | Name of the current element, read as `${<as>}` or `${<as>.field}`. Visible only to the inner step and `key`. Must not be `input` or any step ID in the composition. |
+| `key` | string | No | A `${...}` reference starting with the `as` binding that gives each element a stable identity. Must resolve to a non-empty string, unique in the list. Required when `reduce.strategy` is `barrier`. |
+| `max_items` | integer | No | Upper bound on the list's length. A longer list fails the step before any iteration starts. |
+| `step` | object | **Yes** | The inner step: any step shape without `id` or `depends_on`. May not be a `branch` or a `foreach`, and no `foreach` may appear inside it. |
+| `reduce` | [Reducer](#reducer) | **Yes** | How the outputs are merged. |
+
+```yaml
+- id: builds
+  kind: foreach
+  items: "${input.services}"
+  as: service
+  key: "${service.name}"
+  max_items: 32
+  step:
+    kind: agent
+    prompt_task: builder
+    input: "${service}"
+    termination: { tool_called: submit_build }
+    modifiers: { retry: {} }
+  reduce: { strategy: append, into: reports }
+```
+
+- **Independence.** An iteration sees the composition input, the outputs of steps that finished before the `foreach`, and its own element. It cannot read another iteration. The runtime chooses how many run at once, and in what order.
+- **Keys.** Every key is evaluated before any iteration starts. A key that is empty, not a string, or repeated fails the step.
+- **Failure.** If an iteration fails after any retries, the step fails with no output, and no further iteration starts. Whether running ones are cancelled is runtime-defined.
+- **Empty list.** Not an error: the step succeeds with the reducer's empty value.
+- **Modifiers.** `retry` belongs on the inner step and retries that iteration only. It is not allowed on the `foreach` itself.
+- **Identity.** Each iteration is `<id>[<key>]`, such as `builds[api]`, or `<id>[<index>]` without a key. A `parallel` branch inside it is `per_service[api].test`.
+
+Outside the `foreach`, only the merged result is visible, as `${builds.output.reports}`. A runtime that executes compositions but not `foreach` MUST reject the pack at load time.
+
+#### AwaitEventStep (`kind: "await_event"`) *(v1.11.0+)*
+
+Waits until a named external event is delivered to the run. Its output is the event's payload ([RFC-0019](/docs/rfcs/durable-compositions)).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `kind` | string | **Yes** | Constant `"await_event"`. |
+| `event` | string | **Yes** | Name of the event to wait for. Pattern: `^[a-zA-Z_][a-zA-Z0-9_.-]*$`. |
+| `payload_schema` | string | **Yes** | Reference to a JSON Schema the payload must conform to. |
+
+See [Waiting and events](#waiting-and-events-v1110) for how a delivery is matched. A runtime that cannot deliver events MUST reject the pack at load time. Validators SHOULD warn when a composition without `durable: true` contains one.
+
 ### Predicate
 
 Predicates use a constrained, declarative shape — **not** an expression language. A predicate is exactly one of: a compare, an exists check, or an `all_of` / `any_of` / `not` combinator. Authors who need complex conditions emit a boolean from a `prompt` step and branch on its output.
@@ -970,21 +1022,43 @@ predicate:
 
 ### Reducer
 
-Names how a `parallel` block's branch outputs are merged into a single value.
+Names how the outputs of a `parallel`'s branches, or a `foreach`'s iterations, are merged into a single value.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `strategy` | string | **Yes** | v1 conventional values: `"append"` (extend lists), `"replace"` (last write wins), `"barrier"` (collect all outputs into a named map). Free-form string; runtimes may add vendor-namespaced reducers. |
-| `into` | string | **Yes** | Field name under which the merged result is placed on the parallel step's output, read downstream as `${<parallelStepId>.output.<into>}`. |
+| `strategy` | string | **Yes** | v1 conventional values: `"append"`, `"replace"`, `"barrier"` (below). Free-form string; runtimes may add vendor-namespaced reducers. |
+| `into` | string | **Yes** | Field name under which the merged result is placed on the step's output, read downstream as `${<stepId>.output.<into>}`. |
+
+| `strategy` | Result | Empty value (`foreach` over `[]`) |
+|------------|--------|-----------------------------------|
+| `append` | An array with one element per output. An output that is itself an array is one element; it is not spliced in. | `[]` |
+| `replace` | The output at the last position. | `null` |
+| `barrier` | An object mapping the branch `id`, or the `foreach` `key`, to its output. | `{}` |
+
+**Merge order** *(normative from v1.11.0)*. Outputs merge in position order: branch order for `parallel`, item order for `foreach`. The result MUST NOT depend on which one started or finished first, or was retried. This applies to every runtime that executes compositions, whether or not it implements `foreach`.
 
 ### StepModifiers
 
-Declarative annotations on a step. Semantics are runtime-defined.
+Declarative annotations on a step. Semantics of `retry` and `eval` are runtime-defined.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `retry` | object | No | Declares that the step may be retried; `retry: {}` is valid. The number of attempts is runtime policy. `max_attempts` is deprecated since v1.10.0 (RFC 0020). |
 | `eval` | string[] | No | References to keys in the pack's `evals` object (RFC 0006). Runtimes may execute these inline or post-Send. |
+| `timeout` | object | No | A deadline, waiting included, and the step to run if it is missed. Top-level steps only. *(v1.11.0+)* |
+
+**`timeout`** *(v1.11.0+)*
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `seconds` | integer | **Yes** | The deadline, at least 1, counted from dispatch of the first attempt. One clock covers every retry and any waiting. |
+| `on_timeout` | string | **Yes** | ID of the step to run on expiry. |
+
+- `timeout` is for changing what the pipeline does. A plain limit on how long a step may run is [runtime policy](#resource-limits-are-runtime-policy-v1100), and a step stopped by one fails as `budget_exhausted` without running the `on_timeout` step.
+- The `on_timeout` step runs only if the timeout expires, and is skipped otherwise. The timed-out step then has no output, and its other dependents treat it as skipped. A step that should run after either path lists both in `depends_on`.
+- `on_timeout` must name a later step in the same `steps[]`, and must not name a `branch` target or another step's `on_timeout`. The named step must not read the timed-out step's output.
+- On a `foreach` or `parallel`, `timeout` covers the whole fan-out. It is not allowed on an inner step or a branch.
+- A runtime that does not implement `timeout` MUST reject packs that use it at load time.
 
 ### TerminationPredicate
 
@@ -1008,11 +1082,55 @@ References resolve against:
 
 - `${input.X}` — the composition's structured input.
 - `${stepId.output.X}` — a prior step's structured output.
+- `${<as>}` and `${<as>.X}` — the current element, inside a `foreach` inner step. *(v1.11.0+)*
 
 This is a strict subset of the RFC 0003 template-variable system — no expressions, arithmetic, or function calls.
 
+### Run guarantees *(v1.11.0+)*
+
+What a runtime guarantees about a composition run ([RFC-0019](/docs/rfcs/durable-compositions)). How it does so is its own business.
+
+| | Guarantee | Applies to |
+|---|-----------|------------|
+| G1 | **Identity is position-stable.** A step execution is identified by its step path plus attempt number, never by scheduling, time or process. | Every composition |
+| G2 | **Recorded outputs are final.** A step execution that has ended does not run again in that run, and reads of its output always return the recorded value. | Every composition |
+| G3 | **At most one live execution per identity.** Every dispatch carries a dispatch key. Sending the same key again attaches to the live execution, or returns the recorded outcome. Tools the step calls can read the key. | Every composition |
+| G4 | **A run keeps the definition it started with.** If the pack changes, the runtime keeps the old version for that run or fails it with an explicit error. | Every composition |
+| G5 | **The run survives orchestrator restarts.** Recorded steps are not repeated, live steps are re-attached, and waits and timeouts resume. | `durable: true` only |
+
+**`durable: true` is a requirement, not a hint.** A runtime that cannot provide G5 MUST reject the composition at load time, and no flag, test mode or operator setting changes that. Runtimes that provide G5 are **Level 4**. Level 4 requires Level 2 but not Level 3: the numbers are not a ladder.
+
+**Lost executions.** If an executor is lost mid-step, the attempt is recorded as failed (interrupted) and is never silently rerun. `retry` then decides whether another attempt starts, with a new key.
+
+**Suspension.** A runtime may suspend a run between steps, but only after dispatching every step that is ready to run.
+
+:::caution[What is not promised]
+A tool call in flight when its executor is lost may or may not have taken effect. If the step retries, the effect can happen twice unless the tool deduplicates on the dispatch key.
+:::
+
+### Waiting and events *(v1.11.0+)*
+
+A step can wait because the pack says so (`await_event`), or because the host holds one of its calls, such as a tool call referred for approval. Either way:
+
+- A waiting step is pending, not failed.
+- The step's `timeout`, if it has one, includes the wait. The runtime may also limit waits, failing the step as `budget_exhausted`, and a host may expire holds it imposes itself.
+- The wait survives restarts only in a durable composition.
+- A runtime that cannot keep a held call pending MUST refuse the call. It MUST NOT run it without a decision, or fail the step as an ordinary error.
+
+**Delivering an event.** The transport is runtime-defined. A delivery names a run and an event, and carries a payload and a delivery ID chosen by the sender. The answer is accepted or rejected:
+
+| Delivery | Answer |
+|----------|--------|
+| Matches a waiting step, and the payload fits `payload_schema` | Accepted. The payload becomes the step's output. |
+| Payload does not fit | Rejected. The step keeps waiting. |
+| Repeats the ID of the one already accepted for that step | Accepted, with no further effect. Senders can retry safely. |
+| Several step executions wait on that name, and the delivery does not name a step path (such as `approvals[api]`) | Rejected. |
+| Too early, too late, or nothing is waiting | Rejected. Nothing is buffered. |
+
+A sender whose event may arrive early should retry until it is accepted.
+
 :::note[Composition validation rules]
-A `composition`-mode state must set `composition` and may omit `prompt_task`; every other state must set `prompt_task` and must not set `composition`. Step IDs must be unique within the composition; every `prompt_task`, `tool`, `eval`, `then`/`else`/`depends_on`, and `${...}` reference must resolve. `parallel` steps require ≥2 branches and a `reduce`; the graph must be acyclic.
+A `composition`-mode state must set `composition` and may omit `prompt_task`; every other state must set `prompt_task` and must not set `composition`. Step IDs must be unique within the composition; every `prompt_task`, `tool`, `eval`, `then`/`else`/`depends_on`, and `${...}` reference must resolve. `parallel` steps require ≥2 branches and a `reduce`; `foreach`, `await_event` and `timeout` add the rules given in their sections above; the graph must be acyclic.
 :::
 
 ---
@@ -1144,7 +1262,7 @@ The object is closed (`additionalProperties: false`) — unrecognised informatio
 | Value | Meaning |
 |---|---|
 | `suggests` | Produces output. A human performs any action. |
-| `acts_with_approval` | Acts, but each consequential action is approved by a human first. |
+| `acts_with_approval` | Acts, but each consequential action is approved by a human first. Inside a composition, the step [waits](#waiting-and-events-v1110) while the host holds the call. |
 | `acts_with_oversight` | Acts on its own. A human monitors and can intervene or reverse. |
 | `acts_autonomously` | Acts without a human in the loop. |
 

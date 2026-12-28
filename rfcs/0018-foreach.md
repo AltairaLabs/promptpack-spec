@@ -1,9 +1,9 @@
 # RFC 0018: `foreach` Composition Step
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-11-29
+- **Updated:** 2026-12-27
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -268,7 +268,7 @@ Static rules. JSON Schema covers 1 to 3; validators enforce the rest, as they do
 2. The inner step MUST NOT have `id` or `depends_on`, and MUST NOT be a `branch` or a `foreach`.
 3. `max_items`, when present, MUST be a positive integer.
 4. No `foreach` may appear anywhere inside another `foreach`'s inner step, including as a branch of a `parallel` inner step.
-5. `as` MUST NOT equal `input` or the ID of any step in the composition.
+5. `as` MUST NOT equal `input` or the ID of any step in the composition, including `parallel` branches at any depth.
 6. A reference that starts with an `as` binding MUST appear only inside that `foreach`'s inner step or its `key`.
 7. `key`, when present, MUST start with the `foreach`'s `as` binding. A key that does not depend on the element cannot be unique.
 8. `items` MUST NOT reference the `foreach`'s own `as` binding, its own output, or the output of any step that does not complete before it.
@@ -332,14 +332,13 @@ compositions:
           output_schema: schemas/build-report.json
           termination: { tool_called: submit_build }
           modifiers:
-            retry: { max_attempts: 2 }
+            retry: {}
         reduce: { strategy: append, into: reports }
 
       - id: review
         kind: agent
         prompt_task: reviewer
         input: "${builds.output.reports}"
-        termination: { max_steps: 20 }
 ```
 
 With `services: [{name: api}, {name: web}, {name: db}]`, the iterations are `builds[api]`, `builds[web]` and `builds[db]`. However they are scheduled, `${builds.output.reports}` is `[report(api), report(web), report(db)]`.
@@ -462,10 +461,10 @@ Runtimes check two things: that `append` produces one element per output and `re
 ## Implementation Plan
 
 1. **Spec (the implementation PR for this RFC)**
-   - [ ] `ForeachStep` and `ForeachInnerStep` in `schema/promptpack.schema.json`; `Step.oneOf` and the reducer descriptions amended; minor version bump.
-   - [ ] Cross-language fixtures for the new shapes in `xlang-check/fixtures/`.
-   - [ ] Behavioural conformance fixtures (below).
-   - [ ] Spec docs and the RFC 0010 Revision History line.
+   - [x] `ForeachStep` and `ForeachInnerStep` in `schema/promptpack.schema.json`; `Step.oneOf` and the reducer descriptions amended; minor version bump.
+   - [x] Cross-language fixtures for the new shapes in `xlang-check/fixtures/`.
+   - [ ] Behavioural conformance fixtures (below). Not in v1.11.0; a follow-up adds them.
+   - [x] Spec docs and the RFC 0010 Revision History line.
 2. **Reference runtime (informational)**
    - [ ] PromptKit: `foreach` in the composition engine and validator, including the `${as}` binding scope and iteration identity in the recorder.
    - [ ] Compiler support for authoring configs that produce `foreach`.
@@ -524,9 +523,9 @@ A runtime passes a fixture when, for every permitted schedule it can be made to 
 
 ## Documentation Impact
 
-- [ ] `foreach` section in the schema guide
-- [ ] Precise reducer table, with the order rule, in the schema guide
-- [ ] `parallel` versus `foreach` in architecture patterns
+- [x] `foreach` section in the schema guide
+- [x] Precise reducer table, with the order rule, in the schema guide
+- [x] `parallel` versus `foreach` in architecture patterns
 - [ ] Schema reference regenerated
 
 ## Future Considerations
@@ -549,6 +548,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 
 - **2026-11-29:** Initial draft.
 - **2026-12-02:** Resolved Unresolved Question 3: fixtures live in `conformance/`; the spec ships the format, not a runner.
+- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 
 ## References
 

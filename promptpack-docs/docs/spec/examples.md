@@ -1780,6 +1780,88 @@ workflow:
 
 See [Provider references](./schema-guide#provider-references-v190) and [RFC-0017](/docs/rfcs/provider-references) for the full design.
 
+## Durable Release Pipeline *(v1.11.0+)*
+
+A release names anywhere from one to thirty-two services. Each is built and tested, two reviewers look at the results, a person signs off, and an agent opens the pull request. The builds take tens of minutes and the sign-off can take days.
+
+```yaml
+id: release-pipeline
+name: Release Pipeline
+version: 1.0.0
+template_engine: { version: v1, syntax: "{{variable}}" }
+
+prompts:
+  builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run, submit_build],
+                system_template: "Build this service and submit a report: {{input}}" }
+  critic:     { id: critic, name: Critic, version: 1.0.0,
+                system_template: "Find problems in these build reports: {{input}}" }
+  challenger: { id: challenger, name: Challenger, version: 1.0.0,
+                system_template: "Argue against releasing these builds: {{input}}" }
+  merger:     { id: merger, name: Merger, version: 1.0.0, tools: [open_pr],
+                system_template: "Open the release pull request: {{input}}" }
+
+tools:
+  build_run:    { name: build_run, description: "Build and test a service." }
+  submit_build: { name: submit_build, description: "Submit the build report." }
+  open_pr:      { name: open_pr, description: "Open a pull request." }
+
+workflow:
+  version: 1
+  entry: release
+  states:
+    release: { orchestration: composition, composition: release, terminal: true }
+
+compositions:
+  release:
+    version: 1
+    durable: true                       # the approval can outlast a deploy
+    input_schema: schemas/release.json  # { services: [{ name, repo }] }
+    steps:
+      - id: builds
+        kind: foreach
+        items: "${input.services}"
+        as: service
+        key: "${service.name}"
+        max_items: 32
+        step:
+          kind: agent
+          prompt_task: builder
+          input: "${service}"
+          output_schema: schemas/build-report.json
+          termination: { tool_called: submit_build }
+          modifiers:
+            retry: {}
+        reduce: { strategy: append, into: reports }
+
+      - id: review
+        kind: parallel
+        branches:
+          - { id: critic, kind: agent, prompt_task: critic, input: "${builds.output.reports}" }
+          - { id: challenger, kind: agent, prompt_task: challenger, input: "${builds.output.reports}" }
+        reduce: { strategy: barrier, into: verdicts }
+
+      - id: approval
+        kind: await_event
+        event: release_approved
+        payload_schema: schemas/approval.json
+
+      - id: merge
+        kind: agent
+        prompt_task: merger
+        input:
+          verdicts: "${review.output.verdicts}"
+          approver: "${approval.output.approver}"
+        termination: { tool_called: open_pr }
+```
+
+- **Fan-out.** With services `api` and `web`, the iterations are `builds[api]` and `builds[web]`. `${builds.output.reports}` is always in that order, whichever finishes first.
+- **Restart.** If the runtime restarts during the wait, finished builds are not repeated and `approval` is still waiting.
+- **Lost worker.** If the worker running one build dies, that attempt fails as interrupted and `retry` allows another.
+- **Approval.** The payload must fit `schemas/approval.json`; anything else is rejected and the step keeps waiting. How long it may wait is runtime policy; to act on a missed deadline, add a [`timeout`](./architecture-patterns#waiting-for-people-v1110).
+- **Unsupported runtimes.** A runtime that cannot survive restarts rejects this pack at load time.
+
+See [Run guarantees](./schema-guide#run-guarantees-v1110) and [Waiting and events](./schema-guide#waiting-and-events-v1110).
+
 ## Why These Examples Matter
 
 Each example shows how PromptPacks solve real business problems:
@@ -1795,5 +1877,6 @@ Each example shows how PromptPacks solve real business problems:
 9. **Procedural Composition**: Compositions express fixed step graphs (classify → branch → extract, or parallel fan-out → synthesize) declaratively — procedural flows become inspectable and portable instead of hidden inside a mega-prompt or abused event transitions
 10. **Portable Requirements**: `requires.providers` declares a pack's model-provider needs once, runtime-agnostically — so deployers get coverage checks, auto-binding, and test/deploy parity instead of rediscovering needs by hand and failing late
 11. **Right Model per Call**: provider references let each prompt or composition step name the requirement that runs it, so classification, templated replies and open-ended reasoning each run on a model suited to them
+12. **Long-Running Work**: `foreach`, `await_event` and `durable: true` express pipelines that fan out over their input and wait days for a person, without hiding either outside the pack
 
 PromptPacks transform conversational AI from experimental prototypes into production-ready business solutions.
