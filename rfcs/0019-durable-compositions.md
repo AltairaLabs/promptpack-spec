@@ -658,6 +658,7 @@ expect:
 | `timeout` with `retry`, every attempt slow | One expiry for the step |
 | Ready steps at suspension | Every `builds[*]` dispatched before the run reports waiting |
 | Two steps ready at once, the first held | Both dispatched before the run reports waiting |
+| A `parallel` branch that depends on a held step outside it | Starts only after that step completes; its sibling branch does not wait |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
 | Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
 | `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |

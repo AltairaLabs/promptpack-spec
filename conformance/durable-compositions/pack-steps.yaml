@@ -39,3 +39,17 @@ compositions:
       - { id: plan, kind: prompt, prompt_task: worker, input: "${input.pr}" }
       - { id: left, kind: agent, prompt_task: worker, tools: [open_pr], depends_on: [plan], input: "${input.pr}" }
       - { id: right, kind: prompt, prompt_task: worker, depends_on: [plan], input: "${input.pr}" }
+
+  # after_left is a branch that depends on a step outside its parallel.
+  nested_dependency:
+    version: 1
+    steps:
+      - { id: plan, kind: prompt, prompt_task: worker, input: "${input.pr}" }
+      - { id: left, kind: agent, prompt_task: worker, tools: [open_pr], depends_on: [plan], input: "${input.pr}" }
+      - id: pair
+        kind: parallel
+        depends_on: [plan]
+        branches:
+          - { id: free, kind: prompt, prompt_task: worker, input: "${input.pr}" }
+          - { id: after_left, kind: prompt, prompt_task: worker, depends_on: [left], input: "${left.output}" }
+        reduce: { strategy: barrier, into: results }
