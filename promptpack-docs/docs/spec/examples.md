@@ -1791,8 +1791,8 @@ version: 1.0.0
 template_engine: { version: v1, syntax: "{{variable}}" }
 
 prompts:
-  builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run, submit_build],
-                system_template: "Build this service and submit a report: {{input}}" }
+  builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run],
+                system_template: "Build this service, then reply with a JSON build report: {{input}}" }
   critic:     { id: critic, name: Critic, version: 1.0.0,
                 system_template: "Find problems in these build reports: {{input}}" }
   challenger: { id: challenger, name: Challenger, version: 1.0.0,
@@ -1802,7 +1802,6 @@ prompts:
 
 tools:
   build_run:    { name: build_run, description: "Build and test a service." }
-  submit_build: { name: submit_build, description: "Submit the build report." }
   open_pr:      { name: open_pr, description: "Open a pull request." }
 
 workflow:
@@ -1828,7 +1827,6 @@ compositions:
           prompt_task: builder
           input: "${service}"
           output_schema: schemas/build-report.json
-          termination: { tool_called: submit_build }
           modifiers:
             retry: {}
         reduce: { strategy: append, into: reports }
