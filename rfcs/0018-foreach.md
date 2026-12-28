@@ -1,6 +1,6 @@
 # RFC 0018: `foreach` Composition Step
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
 - **Updated:** 2026-12-28
@@ -466,7 +466,7 @@ Runtimes check two things: that `append` produces one element per output and `re
    - [x] Behavioural conformance fixtures (below), added after v1.11.0.
    - [x] Spec docs and the RFC 0010 Revision History line.
 2. **Reference runtime (informational)**
-   - [ ] PromptKit: `foreach` in the composition engine and validator, including the `${as}` binding scope and iteration identity in the recorder.
+   - [x] PromptKit: `foreach` in the composition engine and validator, including the `${as}` binding scope and iteration identity in the recorder.
    - [ ] Compiler support for authoring configs that produce `foreach`.
 
 ## Testing Strategy
@@ -564,6 +564,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 - **2026-12-02:** Resolved Unresolved Question 3: fixtures live in `conformance/`; the spec ships the format, not a runner.
 - **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 - **2026-12-28:** Added the behavioural conformance fixtures, and cases for an empty key, a `parallel` inner step and element binding. No change to the design.
+- **2026-12-28:** Implemented. PromptKit supports `foreach` ([PromptKit#3226](https://github.com/AltairaLabs/PromptKit/pull/3226)) and passes all 21 conformance fixtures.
 
 ## References
 
