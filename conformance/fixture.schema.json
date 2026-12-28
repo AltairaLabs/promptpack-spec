@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PromptPack behavioural conformance fixture",
+  "description": "Format of the fixtures in conformance/ (RFC 0018). See conformance/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "pack", "composition", "input", "expect"],
+  "properties": {
+    "description": { "type": "string", "description": "The rule this fixture checks." },
+    "pack": { "type": "string", "description": "Path to the pack, relative to the fixture." },
+    "composition": { "type": "string", "description": "Key in the pack's compositions to run." },
+    "input": { "description": "The composition's input." },
+    "outputs": { "type": "object", "description": "Scripted output of each step execution, as the decoded JSON value, by step identity." },
+    "failures": { "$ref": "#/$defs/identities", "description": "Step executions that fail on every attempt." },
+    "completion_order": { "$ref": "#/$defs/identities", "description": "Order in which concurrent step executions finish." },
+    "start_order": { "$ref": "#/$defs/identities", "description": "Order in which step executions start, 'concurrency' at a time." },
+    "concurrency": { "type": "integer", "minimum": 2, "description": "Step executions running at once under start_order. Absent means one." },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "started"],
+      "properties": {
+        "status": { "enum": ["succeeded", "failed"], "description": "How the composition run ends." },
+        "failed_step": { "type": "string", "description": "ID of the top-level step that failed." },
+        "started": { "$ref": "#/$defs/identities", "description": "Exactly the step executions that started, in any order." },
+        "step_output": { "type": "object", "description": "Recorded output of top-level steps, by step ID." },
+        "step_input": { "type": "object", "description": "Input each step execution received, by step identity." }
+      },
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": { "required": ["failed_step"] },
+      "else": { "required": ["step_output"], "not": { "required": ["failed_step"] } }
+    }
+  },
+  "dependentRequired": { "concurrency": ["start_order"] },
+  "if": { "required": ["completion_order", "start_order"] },
+  "then": { "required": ["concurrency"] },
+  "$defs": {
+    "identities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+  }
+}

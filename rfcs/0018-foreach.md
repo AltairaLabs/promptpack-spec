@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-12-27
+- **Updated:** 2026-12-28
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -463,7 +463,7 @@ Runtimes check two things: that `append` produces one element per output and `re
 1. **Spec (the implementation PR for this RFC)**
    - [x] `ForeachStep` and `ForeachInnerStep` in `schema/promptpack.schema.json`; `Step.oneOf` and the reducer descriptions amended; minor version bump.
    - [x] Cross-language fixtures for the new shapes in `xlang-check/fixtures/`.
-   - [ ] Behavioural conformance fixtures (below). Not in v1.11.0; a follow-up adds them.
+   - [x] Behavioural conformance fixtures (below), added after v1.11.0.
    - [x] Spec docs and the RFC 0010 Revision History line.
 2. **Reference runtime (informational)**
    - [ ] PromptKit: `foreach` in the composition engine and validator, including the `${as}` binding scope and iteration identity in the recorder.
@@ -482,20 +482,27 @@ Validator fixtures (not expressible in JSON Schema): `barrier` without `key`; `k
 
 ### Behavioural Conformance Fixtures
 
-Each fixture is a pack, an input, a scripted output per step identity, and the expected result. A fixture may force a completion order, so that one fixture proves the result does not depend on it:
+The fixtures are in [`conformance/foreach/`](https://github.com/AltairaLabs/promptpack-spec/tree/main/conformance/foreach), and [`conformance/README.md`](https://github.com/AltairaLabs/promptpack-spec/blob/main/conformance/README.md) defines the format. Each one is a pack, an input, a scripted output per step identity, and the expected result. A fixture may force a completion order, so that one fixture proves the result does not depend on it:
 
 ```yaml
-composition: build_release
+description: append merges in item order when the last item finishes first.
+pack: pack.yaml
+composition: append
 input:
-  services: [{ name: api }, { name: web }, { name: db }]
-outputs:                            # scripted, keyed by step identity
-  "builds[api]": { service: api, ok: true }
-  "builds[web]": { service: web, ok: true }
-  "builds[db]":  { service: db,  ok: false }
-completion_order: ["builds[db]", "builds[api]", "builds[web]"]
+  services:
+    - { name: api, repo: r/api }
+    - { name: web, repo: r/web }
+    - { name: db, repo: r/db }
+outputs:
+  "builds[api]": { service: api }
+  "builds[web]": { service: web }
+  "builds[db]": { service: db }
+completion_order: ["builds[db]", "builds[web]", "builds[api]"]
 expect:
+  status: succeeded
+  started: ["builds[api]", "builds[web]", "builds[db]"]
   step_output:
-    builds: { reports: [{ service: api, ok: true }, { service: web, ok: true }, { service: db, ok: false }] }
+    builds: { reports: [{ service: api }, { service: web }, { service: db }] }
 ```
 
 Cases:
@@ -510,9 +517,16 @@ Cases:
 | Empty list, each strategy | `[]`, `null`, `{}`; step succeeds |
 | List longer than `max_items` | Step fails; no iteration identity is started |
 | Duplicate key | Step fails; no iteration identity is started |
+| Key resolves to an empty string | Step fails; no iteration identity is started |
 | `items` resolves to an object | Step fails |
 | One iteration fails, sequential execution | Later iterations are not started; step fails |
+| One iteration fails while another runs | No further iteration starts, even when the running one finishes; step fails |
+| A later step reads the merged output | It receives the merged list |
+| Key missing, or not a string | Step fails; no iteration identity is started |
+| `items` does not resolve | Step fails |
 | Keyed and unkeyed identities | Trace shows `builds[api]` and `builds[0]` respectively |
+| `parallel` inner step | Branch identities are `per_service[api].build` and so on |
+| Element binding | Each iteration receives its own element |
 
 A runtime passes a fixture when, for every permitted schedule it can be made to take, it produces the expected result.
 
@@ -549,6 +563,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 - **2026-11-29:** Initial draft.
 - **2026-12-02:** Resolved Unresolved Question 3: fixtures live in `conformance/`; the spec ships the format, not a runner.
 - **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-28:** Added the behavioural conformance fixtures, and cases for an empty key, a `parallel` inner step and element binding. No change to the design.
 
 ## References
 
