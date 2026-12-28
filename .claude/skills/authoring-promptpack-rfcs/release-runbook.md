@@ -53,10 +53,12 @@ For **each** archived file:
    `promptpack-docs/src/styles/site.css` (`.ppVersionBadge`,
    `--current`, `--archived`), written in Atlas tokens so both themes follow:
    ```mdx
-   <span className="ppVersionBadge ppVersionBadge--current">{OLD_VTAG} · current</span>
+   <span class="ppVersionBadge ppVersionBadge--current">{OLD_VTAG} · current</span>
    ↓
-   <span className="ppVersionBadge ppVersionBadge--archived">{OLD_VTAG} · stable</span>
+   <span class="ppVersionBadge ppVersionBadge--archived">{OLD_VTAG} · stable</span>
    ```
+   Write `class`, not `className`: these are plain Markdown files, so a JSX
+   attribute is passed through as is and the badge renders unstyled.
    These badges used to be `<div style={{...}}>` blocks with hardcoded
    `#10b981` / `#6b7280` fills, which could not follow the light/dark theme.
    Do **not** reintroduce an inline-styled badge, and do **not** add an emoji —
