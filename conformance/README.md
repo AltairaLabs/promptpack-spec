@@ -23,7 +23,8 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 | `outputs` | No | Scripted outputs, by step identity such as `builds[api]` |
 | `failures` | No | Step executions that fail on every attempt |
 | `completion_order` | No | Order in which concurrent step executions finish |
-| `start_order` | No | Order in which step executions start, one at a time |
+| `start_order` | No | Order in which step executions start, `concurrency` at a time |
+| `concurrency` | No | Step executions running at once under `start_order`; 1 if absent |
 | `durations` | No | Seconds each attempt takes on the fake clock; none if absent |
 | `calls` | No | Tool that each attempt calls once before it ends |
 | `holds` | No | Scripted calls the host holds, and how long until each is approved |
@@ -55,10 +56,10 @@ Step executions are named by step path, without an attempt number. Only steps th
 
 ## Writing a runner
 
-1. Run the named composition directly, or through a one-state workflow. Replace each model or tool call with its scripted output or failure. No model is needed.
+1. Run the named composition directly, or through a one-state workflow. Replace each step execution with its scripted output or failure. `outputs` holds the step's output as a JSON value, after any decoding of a model's reply, so no model is needed.
 2. Compare values as JSON. Object key order does not matter; array order does. An expected `null` must be present, not missing.
-3. **`completion_order`:** hold each execution until its turn to finish. If your runtime cannot do that, for example because it runs one at a time, run the fixture under its own schedule. The expected result is the same.
-4. **`start_order`:** run one execution at a time, in this order. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
+3. **`completion_order`:** hold each execution until its turn to finish. This needs every listed execution running at once, so set any concurrency limit at least that high, and give the run a time limit so that a runtime that cannot do it fails rather than hangs. If your runtime cannot do that, for example because it runs one at a time, run the fixture under its own schedule. The expected result is the same.
+4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
 5. Fail the run if a `prompt`, `agent` or `tool` step execution starts that has neither a scripted output nor a scripted failure.
 6. **Clock:** use a fake clock. It stands still while the run has anything left to do, then moves to the next scripted moment: the end of a duration, an approval, a `timeout` or the wait limit.
 7. **`retry`:** configure the runtime to allow at least two attempts, with no delay between them.
@@ -66,6 +67,7 @@ Step executions are named by step path, without an attempt number. Only steps th
 9. **`lost`:** the attempt makes its scripted call, then its executor disappears without reporting an outcome.
 10. **`events`:** make the deliveries in order. `when_waiting` means once every step execution it names is waiting. `during` means while that step execution runs; keep it running until the delivery is answered.
 11. **Dispatch keys:** whenever a scripted call runs, also check that the tool implementation could read the key of the attempt that made it.
+12. **`step_output`:** if your runtime returns only the composition's output, you may set the composition's `output` to the step being checked.
 
 Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 

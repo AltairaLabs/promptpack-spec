@@ -520,6 +520,10 @@ Cases:
 | Key resolves to an empty string | Step fails; no iteration identity is started |
 | `items` resolves to an object | Step fails |
 | One iteration fails, sequential execution | Later iterations are not started; step fails |
+| One iteration fails while another runs | No further iteration starts, even when the running one finishes; step fails |
+| A later step reads the merged output | It receives the merged list |
+| Key missing, or not a string | Step fails; no iteration identity is started |
+| `items` does not resolve | Step fails |
 | Keyed and unkeyed identities | Trace shows `builds[api]` and `builds[0]` respectively |
 | `parallel` inner step | Branch identities are `per_service[api].build` and so on |
 | Element binding | Each iteration receives its own element |
