@@ -18,7 +18,7 @@ This RFC adds:
 | Run guarantees G1 to G4 | Steps have stable identities, outputs are recorded once, a step never runs twice at once, and a run keeps the definition it started with. | Every composition |
 | Waiting steps | A step that is waiting is pending, not failed. | Every composition |
 | `await_event` step | Waits for a named external event and outputs its payload. | Every composition |
-| `timeout` modifier | Fails a step, or runs another step instead, when it takes too long. | Every step |
+| `timeout` modifier | Runs another step instead when a step misses its deadline. | Every top-level step |
 | `durable: true` | The run survives runtime restarts (G5). | Compositions that set it |
 | Level 4 | Conformance level for runtimes that provide G5. | Runtimes |
 
@@ -54,7 +54,7 @@ RFC 0010 reserved "Durable Mode" (position-stable step IDs, `await_event`, `comp
 
 - Guarantees about step identity and execution that hold on every runtime.
 - Steps that can wait, without failing, for an event the pack declares or a decision the host imposes.
-- A per-step time limit.
+- A per-step deadline with an authored alternative.
 - A pack-level declaration that a run must survive restarts, which runtimes that cannot honour it reject.
 - Full backward compatibility for packs.
 
@@ -165,7 +165,7 @@ A step execution can wait for something outside the run in two ways:
 Both follow the same rules:
 
 1. **A waiting step is pending, not failed.** It is live, and the run may suspend while it waits.
-2. **Only `timeout` limits a wait.** The step's `timeout` includes waiting time. A host may also expire the holds it imposes, with whatever outcome its mechanism defines, such as denying the call.
+2. **What limits a wait.** The step's `timeout` includes waiting time. A runtime MAY also limit how long a step waits; that limit is runtime policy (RFC 0020), and a step it stops fails as `budget_exhausted`. A host may expire the holds it imposes, with whatever outcome its mechanism defines, such as denying the call. Without any of these, a wait has no limit.
 3. **A wait lasts as long as the run.** It survives restarts only in a durable composition.
 4. **A runtime that cannot keep a run waiting must say no.** If it cannot keep a held call pending, it MUST refuse the call (for example, answer it as denied). It MUST NOT run the call without a decision, and MUST NOT fail the step as an ordinary error. A runtime that cannot deliver events MUST reject compositions that contain `await_event`, at load time.
 5. **Resuming does not change the result.** The step's output is one it could have produced had the answer arrived at once.
@@ -182,8 +182,6 @@ Waits until a named event is delivered to the run. The step's output is the even
   depends_on: [review]
   event: release_approved
   payload_schema: schemas/approval.json
-  modifiers:
-    timeout: { seconds: 604800 }   # one week
 ```
 
 | Field | Required | Meaning |
@@ -226,20 +224,16 @@ Rejecting early deliveries keeps results independent of timing. See [Alternative
 
 ### `timeout` Modifier
 
-Limits how long a step may take, including waiting. Valid on any step in any composition.
+Sets a deadline for a step, waiting included, and names the step to run if it is missed. Valid on any top-level step in any composition.
+
+`on_timeout` is required because the deadline is there to change what the pipeline does. A limit that only stops a step is a spend cap, which is runtime policy ([RFC 0020](./0020-runtime-resource-policy.md)).
 
 | Field | Required | Meaning |
 |---|---|---|
 | `seconds` | Yes | Positive integer, counted from dispatch of the step's first attempt. |
-| `on_timeout` | No | ID of a step to run instead. If absent, the step fails. |
+| `on_timeout` | Yes | ID of a step to run instead. |
 
 ```yaml
-- id: scan
-  kind: tool
-  tool: security_scan
-  modifiers:
-    timeout: { seconds: 3600 }                         # fail on expiry
-
 - id: approval
   kind: await_event
   event: release_approved
@@ -262,10 +256,10 @@ flowchart LR
 
 1. **One clock per step.** It covers every `retry` attempt; a retry does not reset it.
 2. **Expiry.** If the step has no recorded outcome when time runs out, it is recorded as timed out and any live execution is abandoned. Cancelling that execution is best-effort. If it finishes later, its output is discarded (G2).
-3. **Without `on_timeout`,** the step fails. A runtime SHOULD report a timeout distinctly from other errors.
-4. **With `on_timeout`,** the named step is a **timeout handler**. It runs only when the timeout expires and is otherwise skipped, like a `branch` target not taken. On expiry the timed-out step has no output, and the handler is ready; the expiry satisfies the handler's dependency on the timed-out step. Other dependents of the timed-out step treat it as skipped. A step that runs after either path lists both in `depends_on`.
-5. **Restarts.** In a durable composition the clock keeps running across restarts. A timeout that expired while the orchestrator was down applies when it returns.
-6. **`foreach`.** A `timeout` on the `foreach` step limits the whole fan-out. A `timeout` on its inner step limits each iteration.
+3. **The handler.** The step named by `on_timeout` is a **timeout handler**. It runs only when the timeout expires and is otherwise skipped, like a `branch` target not taken. On expiry the timed-out step has no output, and the handler is ready; the expiry satisfies the handler's dependency on the timed-out step. Other dependents of the timed-out step treat it as skipped. A step that runs after either path lists both in `depends_on`. A runtime SHOULD record a timeout distinctly from other outcomes.
+4. **Restarts.** In a durable composition the clock keeps running across restarts. A timeout that expired while the orchestrator was down applies when it returns.
+5. **`foreach` and `parallel`.** A `timeout` on the step covers the whole fan-out. It is not allowed on an inner step or a branch, which has nothing to route to.
+6. **Runtime limits.** A step stopped by a runtime limit before its `timeout` expires fails as `budget_exhausted`. The handler does not run.
 
 ### Schema Changes
 
@@ -313,7 +307,7 @@ flowchart LR
   "timeout": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["seconds"],
+    "required": ["seconds", "on_timeout"],
     "properties": {
       "seconds": {
         "type": "integer",
@@ -323,7 +317,7 @@ flowchart LR
       "on_timeout": {
         "type": "string",
         "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
-        "description": "ID of a step that runs only if the timeout expires. Absent means the step fails on expiry (RFC 0019)."
+        "description": "ID of a step that runs only if the timeout expires (RFC 0019)."
       }
     }
   }
@@ -343,7 +337,7 @@ The `StepModifiers` description changes from "Semantics are runtime-defined" to 
 ### Validation Rules
 
 1. `on_timeout` MUST name a step that appears later in the same composition's `steps[]`.
-2. `on_timeout` is allowed only on top-level steps. Inside a `parallel` branch or `foreach` there is nothing to route to.
+2. `timeout` is allowed only on top-level steps. Inside a `parallel` branch or `foreach` there is nothing to route to.
 3. A step named by `on_timeout` MUST NOT also be a `branch` target, or the `on_timeout` of another step.
 4. A step named by `on_timeout` MUST NOT reference the timed-out step's output.
 5. `payload_schema` MUST resolve, like any schema reference.
@@ -401,7 +395,6 @@ compositions:
           termination: { tool_called: submit_build }
           modifiers:
             retry: {}
-            timeout: { seconds: 5400 }
         reduce: { strategy: append, into: reports }
 
       - id: review
@@ -423,8 +416,6 @@ compositions:
         depends_on: [review]
         event: release_approved
         payload_schema: schemas/approval.json
-        modifiers:
-          timeout: { seconds: 604800 }
 
       - id: merge
         kind: agent
@@ -434,20 +425,18 @@ compositions:
           verdicts: "${review.output.verdicts}"
           approver: "${approval.output.approver}"
         termination: { tool_called: open_pr }
-        modifiers:
-          timeout: { seconds: 172800 }
 ```
 
 - **Fan-out.** Every `builds[...]` is dispatched before the run suspends.
 - **Orchestrator restart.** If eighteen of twenty builds are recorded, they are not rebuilt. The two live builds are re-dispatched with the same keys and attach.
 - **Lost builder.** If the worker running `builds[db]` dies, attempt 1 fails as interrupted and `retry` starts attempt 2. Without `retry`, `builds` fails.
-- **Declared wait.** `approval` waits up to a week, across restarts. Early or invalid deliveries are rejected.
-- **Host wait.** If host policy holds `open_pr` for approval, `merge` waits, bounded by its two-day `timeout`.
+- **Declared wait.** `approval` waits across restarts, until the event arrives or the operator's limit on waiting is reached. Early or invalid deliveries are rejected.
+- **Host wait.** If host policy holds `open_pr` for approval, `merge` waits in the same way.
 - **A runtime below Level 4** rejects this pack at load time because of `durable: true`.
 
 ### Example 2: Escalate Instead of Failing
 
-Wait a day for approval. If none comes, notify an escalation channel and wait two more days.
+Wait a day for approval. If none comes, notify an escalation channel and wait for a second approver.
 
 ```yaml
 - id: approval
@@ -467,8 +456,6 @@ Wait a day for approval. If none comes, notify an escalation channel and wait tw
   depends_on: [escalate]
   event: release_approved_escalated
   payload_schema: schemas/approval.json
-  modifiers:
-    timeout: { seconds: 172800 }
 
 - id: merge
   kind: agent
@@ -505,7 +492,8 @@ Each `service_approved` delivery names its iteration, such as `approvals[api]`. 
 - **G5 cannot be tested by spec fixtures.** A fixture cannot crash a runtime, so Level 4 conformance rests on each runtime's own crash tests.
 - **A lost executor fails the step unless the author set `retry`.** That is deliberate, because a lost attempt's side effects are unknown.
 - **An in-flight tool call can still take effect twice** if its executor is lost and the step retries, unless the tool deduplicates on the dispatch key.
-- **Host waits are invisible in the pack.** `timeout` bounds them, but reading the pack does not show where a run may wait.
+- **Host waits are invisible in the pack.** `timeout` can bound them, but reading the pack does not show where a run may wait.
+- **A pack cannot say "fail after a week" on its own.** It names a step to run, or leaves the limit to the operator.
 - **G4 costs something for long runs.** A runtime keeps old pack versions until their runs finish, or fails those runs on upgrade.
 - **Level 2 runtimes gain obligations.** They must attach re-dispatches, let steps wait, and not reload packs into running runs.
 - **Senders must retry early events.** Easy for a UI or script; awkward for fire-and-forget integrations.
@@ -539,7 +527,7 @@ Hold deliveries that arrive before their step waits, and hand them over when it 
 
 ### Alternative 5: `timeout` only in durable compositions
 
-**Rejected:** a time limit on a slow tool call is just as useful in a short composition.
+**Rejected:** falling back from a slow tool call is just as useful in a short composition.
 
 ### Alternative 6: Make every composition durable
 
@@ -564,6 +552,12 @@ Values such as `none`, `restart` and `replicated`.
 Reject `durable: true` by default, but let an operator enable non-durable execution, for example for tests.
 
 **Rejected:** an opt-in available for tests is also available in production, and the pack cannot tell the difference. The failure it allows is a day-long run that silently vanishes on a restart. `durable: true` only means something if every runtime that accepts the pack honours it.
+
+### Alternative 11: `timeout` without `on_timeout`
+
+Let a pack set a limit that simply fails the step, on any step, including `foreach` inner steps.
+
+**Rejected:** how long a step should be allowed to run depends on the model, the deployment and the load, so it is a spend cap in the sense of RFC 0020. A deadline with an authored alternative is different: it changes what the pipeline does. `on_timeout` can become optional later without breaking a pack; making it required later could not.
 
 ## Adoption Strategy
 
@@ -609,8 +603,8 @@ Runtimes:
 ### Validation Tests
 
 - **Valid:** Examples 1 to 3; `timeout` in a non-durable composition; `await_event` in a non-durable composition.
-- **Invalid:** `await_event` without `payload_schema`; `timeout` without `seconds`; `seconds: 0`; `timeout` with an unknown field; `durable: "yes"`.
-- **Validator:** `on_timeout` naming an earlier step; `on_timeout` in a `parallel` branch; a step that is both an `on_timeout` and a `branch` target; a handler reading the timed-out step's output; a warning for `await_event` without `durable`.
+- **Invalid:** `await_event` without `payload_schema`; `timeout` without `seconds`; `timeout` without `on_timeout`; `seconds: 0`; `timeout` with an unknown field; `durable: "yes"`.
+- **Validator:** `on_timeout` naming an earlier step; `timeout` in a `parallel` branch or a `foreach` inner step; a step that is both an `on_timeout` and a `branch` target; a handler reading the timed-out step's output; a warning for `await_event` without `durable`.
 
 ### Behavioural Conformance Fixtures
 
@@ -660,14 +654,14 @@ expect:
 | Two `parallel` branches waiting on one event name, delivery naming no branch | Rejected |
 | `foreach` of `await_event`, deliveries in reverse order | All accepted; `barrier` output keyed correctly |
 | Host hold, approved | Step waits, then completes; not recorded as failed |
-| Host hold longer than the step's `timeout` | Step times out |
+| Host hold longer than the step's `timeout` | Step times out; handler runs |
+| Wait longer than the runtime's limit on waiting | Step fails as `budget_exhausted`; handler does not run |
 | Host hold the runtime cannot keep | Call refused; step does not fail as an ordinary error |
 | Executor lost, no `retry` | Attempt 1 interrupted; step fails |
 | Executor lost, `retry: {}` | Attempt 1 interrupted; attempt 2 runs with a new key |
 | Re-dispatch of a live execution | Attaches; step runs once |
-| `timeout` expires, no `on_timeout` | Step fails with a timeout error |
-| `timeout` expires, with `on_timeout` | Handler runs; dependents of the timed-out step skipped; join runs |
-| `timeout` does not expire, with `on_timeout` | Handler skipped |
+| `timeout` expires | Handler runs; dependents of the timed-out step skipped; join runs |
+| `timeout` does not expire | Handler skipped |
 | `timeout` with `retry`, every attempt slow | One expiry for the step |
 | Ready steps at suspension | Every `builds[*]` dispatched before the run reports waiting |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
@@ -708,7 +702,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-01:** Rewritten for clarity and length. No change in substance.
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
-- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. `on_timeout` is required and `timeout` is top-level only, because a plain time limit is runtime policy (RFC 0020); runtimes may limit waits. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 
 ## References
 

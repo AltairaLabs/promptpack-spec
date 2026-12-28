@@ -2365,9 +2365,9 @@
         },
         "timeout": {
           "type": "object",
-          "description": "Limits how long the step may take, waiting included (RFC 0019). A runtime that does not implement it rejects the composition at load time.",
+          "description": "A deadline with a declared alternative: if the step has no outcome in time, waiting included, the 'on_timeout' step runs instead (RFC 0019). Top-level steps only. A plain time limit is runtime policy (RFC 0020). A runtime that does not implement it rejects the composition at load time.",
           "additionalProperties": false,
-          "required": ["seconds"],
+          "required": ["seconds", "on_timeout"],
           "properties": {
             "seconds": {
               "type": "integer",
@@ -2377,7 +2377,7 @@
             "on_timeout": {
               "type": "string",
               "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
-              "description": "ID of a step that runs only if the timeout expires. Absent means the step fails on expiry (RFC 0019)."
+              "description": "ID of a step that runs only if the timeout expires (RFC 0019)."
             }
           }
         },

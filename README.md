@@ -115,7 +115,7 @@ PromptKit is the reference toolkit — multi-provider testing, red-team scenario
 - **Skills** — Progressive-disclosure knowledge loading with workflow state scoping
 - **Provider Requirements** — Declare the model providers a pack needs to run (`requires.providers`) for coverage checks, auto-binding, and test/deploy parity
 - **Provider References** — Name which declared provider runs each prompt or composition step (`provider`), so classification, templated replies and open-ended reasoning each run on a suitable model
-- **Fan-Out and Durable Compositions** — Run a step per list element (`foreach`), wait for people (`await_event`), limit step time (`timeout`), and require runs to survive restarts (`durable`)
+- **Fan-Out and Durable Compositions** — Run a step per list element (`foreach`), wait for people (`await_event`), take another path on a missed deadline (`timeout`), and require runs to survive restarts (`durable`)
 - **Governance Declarations** — Record what an agent is for, what it must not be used for, how far it acts without a human, who is accountable, and what each tool can affect (`metadata.governance`, `Tool.action_scope`) — plus the obligations those trigger, the controls that discharge them, recurring reviews, and independence requirements for reviewing agents
 - **Multimodal Content** — Text, images, audio, and structured content in prompt templates
 - **Portable & Provider-Agnostic** — Works across OpenAI, Anthropic, Google, and local models
@@ -456,7 +456,6 @@ compositions:
         kind: await_event              # wait for sign-off
         event: release_approved
         payload_schema: schemas/approval.json
-        modifiers: { timeout: { seconds: 604800 } }
 ```
 
 Results merge in item order, never completion order, and that rule now covers `parallel` too. A runtime that cannot honour `durable: true` MUST reject the pack at load time.

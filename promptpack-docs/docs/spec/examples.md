@@ -1831,7 +1831,6 @@ compositions:
           termination: { tool_called: submit_build }
           modifiers:
             retry: {}
-            timeout: { seconds: 5400 }
         reduce: { strategy: append, into: reports }
 
       - id: review
@@ -1845,8 +1844,6 @@ compositions:
         kind: await_event
         event: release_approved
         payload_schema: schemas/approval.json
-        modifiers:
-          timeout: { seconds: 604800 }  # one week
 
       - id: merge
         kind: agent
@@ -1858,9 +1855,9 @@ compositions:
 ```
 
 - **Fan-out.** With services `api` and `web`, the iterations are `builds[api]` and `builds[web]`. `${builds.output.reports}` is always in that order, whichever finishes first.
-- **Restart.** If the runtime restarts during the week, finished builds are not repeated and `approval` is still waiting.
+- **Restart.** If the runtime restarts during the wait, finished builds are not repeated and `approval` is still waiting.
 - **Lost worker.** If the worker running one build dies, that attempt fails as interrupted and `retry` allows another.
-- **Approval.** The payload must fit `schemas/approval.json`; anything else is rejected and the step keeps waiting. After a week the run fails.
+- **Approval.** The payload must fit `schemas/approval.json`; anything else is rejected and the step keeps waiting. How long it may wait is runtime policy; to act on a missed deadline, add a [`timeout`](./architecture-patterns#waiting-for-people-v1110).
 - **Unsupported runtimes.** A runtime that cannot survive restarts rejects this pack at load time.
 
 See [Run guarantees](./schema-guide#run-guarantees-v1110) and [Waiting and events](./schema-guide#waiting-and-events-v1110).

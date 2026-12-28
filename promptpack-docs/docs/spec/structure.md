@@ -489,7 +489,7 @@ A composition is a directed **acyclic** graph of typed steps. The specification 
 
 A runtime may support further kinds, written `vendor.kind` (`omnia.judge`). The dot is required from v1.8: it keeps vendor kinds clear of any kind a future version of the specification defines, and a composition using one is portable only to runtimes that support it.
 
-Steps wire together with reference bindings — `${input.X}` reads the composition's structured input; `${stepId.output.X}` reads a prior step's output. Optional per-step `modifiers` add `retry` (the step may be retried), `eval` (attach pack-level eval keys) and, from v1.11.0, `timeout` (limit the step's time, with an optional step to run instead). Compositions are reached *only* through a workflow state, so a purely procedural ("Function-mode") pack is simply a one-state terminal workflow whose state is in composition mode — the workflow state machine remains the universal orchestration primitive.
+Steps wire together with reference bindings — `${input.X}` reads the composition's structured input; `${stepId.output.X}` reads a prior step's output. Optional per-step `modifiers` add `retry` (the step may be retried), `eval` (attach pack-level eval keys) and, from v1.11.0, `timeout` (a deadline, and the step to run if it is missed). Compositions are reached *only* through a workflow state, so a purely procedural ("Function-mode") pack is simply a one-state terminal workflow whose state is in composition mode — the workflow state machine remains the universal orchestration primitive.
 
 A composition may also set `durable: true` *(v1.11.0+)*: its runs must survive runtime restarts, and a runtime that cannot guarantee that rejects the pack. See [Run guarantees](./schema-guide#run-guarantees-v1110).
 

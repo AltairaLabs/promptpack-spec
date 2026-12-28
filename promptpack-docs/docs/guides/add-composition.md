@@ -239,7 +239,7 @@ Any step can carry `modifiers`:
 
 - **`retry`** — declares the step retryable. The number of attempts is runtime policy; `max_attempts` is deprecated since v1.10.0.
 - **`eval`** — references to keys in the pack's `evals` object (RFC 0006); runtimes may run them inline or post-Send.
-- **`timeout`** — `{ "seconds": 3600 }` fails the step when time runs out, waiting included. Add `on_timeout` to run another step instead. *(v1.11+)*
+- **`timeout`** — `{ "seconds": 86400, "on_timeout": "escalate" }` runs the `escalate` step if this one has not finished in a day, waiting included. Top-level steps only. Both fields are required; plain time limits belong in runtime configuration. *(v1.11+)*
 
 ## Step 7 (optional): Wait for an Approval *(v1.11+)*
 
@@ -251,9 +251,11 @@ An `await_event` step waits for a named event and outputs its payload:
   "kind": "await_event",
   "event": "release_approved",
   "payload_schema": "schemas/approval.json",
-  "modifiers": { "timeout": { "seconds": 604800 } }
+  "modifiers": { "timeout": { "seconds": 86400, "on_timeout": "escalate" } }
 }
 ```
+
+If nobody answers within a day, the `escalate` step runs instead.
 
 A wait for a person usually outlasts a deploy, so set `"durable": true` on the composition. Runtimes that cannot survive restarts then reject the pack instead of losing the run. See the [release pipeline example](/docs/spec/examples#durable-release-pipeline-v1110).
 

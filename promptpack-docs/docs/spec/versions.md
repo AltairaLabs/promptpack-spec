@@ -17,7 +17,7 @@ The PromptPack specification evolves over time. This page helps you find the rig
 - **`foreach` step** ([RFC-0018](/docs/rfcs/foreach)) — runs one inner step per element of a list resolved at run time, with optional `key` and `max_items`. Each iteration has a stable identity, such as `builds[api]`
 - **Merge order is normative** — `parallel` merges in branch order and `foreach` in item order, never completion order. `append` gives one element per output and does not splice arrays; `replace` takes the last position. This binds every runtime that executes compositions
 - **`await_event` step** ([RFC-0019](/docs/rfcs/durable-compositions)) — waits for a named external event and outputs its payload. It replaces the `pause` kind RFC 0010 reserved
-- **`timeout` modifier** — limits a step's time, waiting included, with an optional `on_timeout` step to run instead of failing
+- **`timeout` modifier** — a deadline on a top-level step, waiting included, with a required `on_timeout` step to run if it is missed. Plain time limits stay runtime policy
 - **`durable: true`** — the run must survive runtime restarts. A runtime that cannot guarantee that (below the new Level 4) MUST reject the pack at load time
 - **Run guarantees** — for every composition: stable step identities, final outputs, at most one live execution per identity, and no definition change mid-run. A step whose call the host holds for approval waits instead of failing
 

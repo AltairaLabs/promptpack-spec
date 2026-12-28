@@ -1045,18 +1045,19 @@ Declarative annotations on a step. Semantics of `retry` and `eval` are runtime-d
 |-------|------|----------|-------------|
 | `retry` | object | No | Declares that the step may be retried; `retry: {}` is valid. The number of attempts is runtime policy. `max_attempts` is deprecated since v1.10.0 (RFC 0020). |
 | `eval` | string[] | No | References to keys in the pack's `evals` object (RFC 0006). Runtimes may execute these inline or post-Send. |
-| `timeout` | object | No | Limits how long the step may take, waiting included. *(v1.11.0+)* |
+| `timeout` | object | No | A deadline, waiting included, and the step to run if it is missed. Top-level steps only. *(v1.11.0+)* |
 
 **`timeout`** *(v1.11.0+)*
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `seconds` | integer | **Yes** | Time limit, at least 1, counted from dispatch of the first attempt. One clock covers every retry and any waiting. |
-| `on_timeout` | string | No | ID of a step to run on expiry. Absent, the step fails. |
+| `seconds` | integer | **Yes** | The deadline, at least 1, counted from dispatch of the first attempt. One clock covers every retry and any waiting. |
+| `on_timeout` | string | **Yes** | ID of the step to run on expiry. |
 
+- `timeout` is for changing what the pipeline does. A plain limit on how long a step may run is [runtime policy](#resource-limits-are-runtime-policy-v1100), and a step stopped by one fails as `budget_exhausted` without running the `on_timeout` step.
 - The `on_timeout` step runs only if the timeout expires, and is skipped otherwise. The timed-out step then has no output, and its other dependents treat it as skipped. A step that should run after either path lists both in `depends_on`.
-- `on_timeout` must name a later step in the same `steps[]`, is allowed only on top-level steps, and must not name a `branch` target or another step's `on_timeout`. The named step must not read the timed-out step's output.
-- On a `foreach`, `timeout` limits the whole fan-out. On its inner step, it limits each iteration.
+- `on_timeout` must name a later step in the same `steps[]`, and must not name a `branch` target or another step's `on_timeout`. The named step must not read the timed-out step's output.
+- On a `foreach` or `parallel`, `timeout` covers the whole fan-out. It is not allowed on an inner step or a branch.
 - A runtime that does not implement `timeout` MUST reject packs that use it at load time.
 
 ### TerminationPredicate
@@ -1112,7 +1113,7 @@ A tool call in flight when its executor is lost may or may not have taken effect
 A step can wait because the pack says so (`await_event`), or because the host holds one of its calls, such as a tool call referred for approval. Either way:
 
 - A waiting step is pending, not failed.
-- Only the step's `timeout` limits the wait. A host may expire holds it imposes itself.
+- The step's `timeout`, if it has one, includes the wait. The runtime may also limit waits, failing the step as `budget_exhausted`, and a host may expire holds it imposes itself.
 - The wait survives restarts only in a durable composition.
 - A runtime that cannot keep a held call pending MUST refuse the call. It MUST NOT run it without a decision, or fail the step as an ordinary error.
 

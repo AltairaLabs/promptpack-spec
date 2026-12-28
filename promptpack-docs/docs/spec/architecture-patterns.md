@@ -279,7 +279,7 @@ The [full pack](./examples#durable-release-pipeline-v1110) sets `durable: true`,
 | An `await_event` step | The approval is part of the pipeline, and later steps may read its payload, such as who approved |
 | Host policy that holds a call | A rule about a kind of action, such as "every pull request needs sign-off". The pack can state that it expects this with `autonomy_level: acts_with_approval` |
 
-To escalate instead of failing when nobody answers, give the wait an `on_timeout`:
+To escalate when nobody answers, give the wait a `timeout`. It always names the step to run instead; a plain limit on how long a step may take or wait belongs in runtime configuration:
 
 ```yaml
 - id: approval

@@ -44,7 +44,6 @@ compositions:
           termination: { tool_called: submit_build }
           modifiers:
             retry: {}
-            timeout: { seconds: 5400 }
         reduce: { strategy: append, into: reports }
 
       - id: review
@@ -58,8 +57,6 @@ compositions:
         kind: await_event
         event: release_approved
         payload_schema: schemas/approval.json
-        modifiers:
-          timeout: { seconds: 604800 }  # one week
 
       - id: merge
         kind: agent
