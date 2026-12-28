@@ -48,13 +48,13 @@ Each RFC has one of the following statuses:
 | 0015 | [Deprecate `fail_on_violation`](0015-deprecate-fail-on-violation.md) | Implemented | Charlie Holland | 2026-08-31 |
 | 0016 | [Governance Obligations, Vocabulary and Policy Annotation](0016-governance-and-policy-annotation.md) | Implemented | Charlie Holland | 2026-08-31 |
 | 0017 | [Provider References](0017-provider-references.md) | Implemented | Charlie Holland | 2026-10-07 |
+| 0018 | [`foreach` Composition Step](0018-foreach.md) | Implemented | Charlie Holland | 2026-11-29 |
 | 0020 | [Resource Limits Are Runtime Policy](0020-runtime-resource-policy.md) | Implemented | Charlie Holland | 2026-12-01 |
 
 ## Active RFCs
 
 | Number | Title | Status | Author | Created |
 |--------|-------|--------|--------|---------|
-| 0018 | [`foreach` Composition Step](0018-foreach.md) | Accepted | Charlie Holland | 2026-11-29 |
 | 0019 | [Durable Compositions](0019-durable-compositions.md) | Accepted | Charlie Holland | 2026-11-29 |
 | 0021 | [Agent Step Exit Gates](0021-agent-exit-gates.md) | Draft | Charlie Holland | 2026-12-01 |
 
