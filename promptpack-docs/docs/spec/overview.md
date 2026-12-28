@@ -4,13 +4,13 @@ sidebar:
   order: 2
 ---
 
-<span className="ppVersionBadge ppVersionBadge--current">v1.10.0 · current</span>
+<span className="ppVersionBadge ppVersionBadge--current">v1.11.0 · current</span>
 
 PromptPack is a portable specification for packaging AI agent behavior into reusable, testable bundles. Think of it as a "container format" for AI applications—similar to how Docker containers package software, PromptPacks package everything an agent needs to run: prompts, tools, workflows, guardrails, and evals.
 
 :::note[Version Information]
-This documentation covers **v1.10.0** of the PromptPack specification. **v1.10.0** makes **resource limits runtime policy** (RFC 0020): the pack fields that cap spend — `engine.budget`, `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `termination.max_steps` and `retry.max_attempts` — are deprecated, and runtimes must bound every loop and report a stop at a limit as `budget_exhausted`. `termination` is now optional on `agent` steps. **v1.9.0** added **provider references** (RFC 0017): a prompt, or a composition `prompt` or `agent` step, may name the provider requirement that runs it with `provider`. One pack can send classification to a fast typed classifier, templated replies to a cheap model, and keep the primary model for open-ended work — while the host still decides which concrete provider stands behind each key. **v1.8.0** extended governance (RFC 0016) with obligations, recurring reviews and independence requirements; **v1.8.1** made its `reviews[].cadence` pattern loadable by Go's regex engine.
-Looking for previous versions? [View v1.9.0 docs →](./v1.9.0/overview) | [Version History →](./versions)
+This documentation covers **v1.11.0** of the PromptPack specification. **v1.11.0** extends compositions: `foreach` fans out over a list (RFC 0018), and `await_event`, `timeout` and `durable: true` let a run wait for people, limit that wait and survive restarts (RFC 0019). Reducers now merge in a fixed order on every runtime. **v1.10.0** made **resource limits runtime policy** (RFC 0020): the pack fields that cap spend — `engine.budget`, `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `termination.max_steps` and `retry.max_attempts` — are deprecated, and runtimes must bound every loop and report a stop at a limit as `budget_exhausted`. `termination` is now optional on `agent` steps. **v1.9.0** added **provider references** (RFC 0017): a prompt, or a composition `prompt` or `agent` step, may name the provider requirement that runs it with `provider`. One pack can send classification to a fast typed classifier, templated replies to a cheap model, and keep the primary model for open-ended work — while the host still decides which concrete provider stands behind each key. **v1.8.0** extended governance (RFC 0016) with obligations, recurring reviews and independence requirements; **v1.8.1** made its `reviews[].cadence` pattern loadable by Go's regex engine.
+Looking for previous versions? [View v1.10.0 docs →](./v1.10.0/overview) | [Version History →](./versions)
 :::
 
 ## Why PromptPacks?
@@ -79,7 +79,7 @@ Declare the model providers a pack needs to run, runtime-agnostically. The optio
 
 ### Workflow Composition *(v1.5+)*
 
-Express **procedural** flows declaratively. A workflow state can set `orchestration: composition` to hand its work to a named step graph in the new top-level `compositions` map — a directed, acyclic graph of typed steps: `prompt` (one-shot LLM call), `agent` (bounded LLM-tool loop), `tool` (deterministic call), `branch` (constrained predicate → then/else), and `parallel` (fan-out + reduce). Steps wire together with `${input.X}` and `${stepId.output.X}` bindings, conditionals use a constrained predicate language (no expression evaluation), and parallel blocks merge via `append`/`replace`/`barrier` reducers. Compositions are reached only through a workflow state, so a purely procedural pack is just a one-state terminal workflow — the workflow state machine stays the universal orchestration primitive.
+Express **procedural** flows declaratively. A workflow state can set `orchestration: composition` to hand its work to a named step graph in the new top-level `compositions` map — a directed, acyclic graph of typed steps: `prompt` (one-shot LLM call), `agent` (bounded LLM-tool loop), `tool` (deterministic call), `branch` (constrained predicate → then/else), `parallel` (fan-out + reduce), and, from v1.11.0, `foreach` (one inner step per list element) and `await_event` (wait for an external event). Steps wire together with `${input.X}` and `${stepId.output.X}` bindings, conditionals use a constrained predicate language (no expression evaluation), and parallel blocks merge via `append`/`replace`/`barrier` reducers. A composition marked `durable: true` must survive runtime restarts. Compositions are reached only through a workflow state, so a purely procedural pack is just a one-state terminal workflow — the workflow state machine stays the universal orchestration primitive.
 
 ### Agent Loops *(v1.4+)*
 

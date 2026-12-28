@@ -1,6 +1,6 @@
 # PromptPack Specification
 
-[![Spec Version](https://img.shields.io/badge/Spec-v1.10.0-blue)](https://promptpack.org/docs/spec/overview)
+[![Spec Version](https://img.shields.io/badge/Spec-v1.11.0-blue)](https://promptpack.org/docs/spec/overview)
 [![Documentation](https://img.shields.io/badge/Documentation-promptpack.org-green)](https://promptpack.org)
 [![GitHub Pages](https://github.com/altairalabs/promptpack-spec/actions/workflows/deploy.yml/badge.svg)](https://github.com/altairalabs/promptpack-spec/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -115,6 +115,7 @@ PromptKit is the reference toolkit — multi-provider testing, red-team scenario
 - **Skills** — Progressive-disclosure knowledge loading with workflow state scoping
 - **Provider Requirements** — Declare the model providers a pack needs to run (`requires.providers`) for coverage checks, auto-binding, and test/deploy parity
 - **Provider References** — Name which declared provider runs each prompt or composition step (`provider`), so classification, templated replies and open-ended reasoning each run on a suitable model
+- **Fan-Out and Durable Compositions** — Run a step per list element (`foreach`), wait for people (`await_event`), limit step time (`timeout`), and require runs to survive restarts (`durable`)
 - **Governance Declarations** — Record what an agent is for, what it must not be used for, how far it acts without a human, who is accountable, and what each tool can affect (`metadata.governance`, `Tool.action_scope`) — plus the obligations those trigger, the controls that discharge them, recurring reviews, and independence requirements for reviewing agents
 - **Multimodal Content** — Text, images, audio, and structured content in prompt templates
 - **Portable & Provider-Agnostic** — Works across OpenAI, Anthropic, Google, and local models
@@ -434,6 +435,34 @@ In their place, runtimes MUST bound every loop and report a stop at a limit as `
 
 See [RFC-0020: Resource Limits Are Runtime Policy](https://promptpack.org/docs/rfcs/runtime-resource-policy).
 
+## Fan-Out and Durable Compositions *(v1.11.0)*
+
+Compositions can now fan out over a list, wait for a person and survive a restart:
+
+```yaml
+compositions:
+  release:
+    version: 1
+    durable: true                      # must survive runtime restarts
+    steps:
+      - id: builds
+        kind: foreach                  # one builder per service
+        items: "${input.services}"
+        as: service
+        key: "${service.name}"
+        step: { kind: agent, prompt_task: builder, input: "${service}" }
+        reduce: { strategy: append, into: reports }
+      - id: approval
+        kind: await_event              # wait for sign-off
+        event: release_approved
+        payload_schema: schemas/approval.json
+        modifiers: { timeout: { seconds: 604800 } }
+```
+
+Results merge in item order, never completion order, and that rule now covers `parallel` too. A runtime that cannot honour `durable: true` MUST reject the pack at load time.
+
+See [RFC-0018: `foreach` Composition Step](https://promptpack.org/docs/rfcs/foreach) and [RFC-0019: Durable Compositions](https://promptpack.org/docs/rfcs/durable-compositions).
+
 ## Documentation
 
 - [Specification](https://promptpack.org/docs/spec/overview) — Complete PromptPack spec
@@ -444,13 +473,13 @@ See [RFC-0020: Resource Limits Are Runtime Policy](https://promptpack.org/docs/r
 ### JSON Schema
 
 - **Latest:** [`https://promptpack.org/schema/latest/promptpack.schema.json`](https://promptpack.org/schema/latest/promptpack.schema.json)
-- **Versioned:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
+- **Versioned:** `https://promptpack.org/schema/v1.11.0/promptpack.schema.json`
 
 ## Ecosystem
 
 | Component | Status | Links |
 |-----------|--------|-------|
-| **Core Specification** | v1.10.0 Stable | [Spec](https://promptpack.org/docs/spec/overview) |
+| **Core Specification** | v1.11.0 Stable | [Spec](https://promptpack.org/docs/spec/overview) |
 | **PromptKit** | Stable | [CLI, validation, SDK](https://promptpack.org/docs/ecosystem/promptkit-runtime) |
 | **PromptArena** | Stable | [Multi-provider testing, CI/CD](https://promptpack.org/docs/ecosystem/arena-testing) |
 | **LangChain.js** | Available | [`@promptpack/langchain`](https://github.com/AltairaLabs/promptpack-langchainjs) |

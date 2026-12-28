@@ -6,13 +6,24 @@ sidebar:
 
 The PromptPack specification evolves over time. This page helps you find the right version of the spec for your needs.
 
-## Current Version: v1.10.0
+## Current Version: v1.11.0
 
 **Status:** current
 **Released:** December 2026
-**Schema:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
+**Schema:** `https://promptpack.org/schema/v1.11.0/promptpack.schema.json`
 
-### What's New in v1.10.0
+### What's New in v1.11.0
+
+- **`foreach` step** ([RFC-0018](/docs/rfcs/foreach)) — runs one inner step per element of a list resolved at run time, with optional `key` and `max_items`. Each iteration has a stable identity, such as `builds[api]`
+- **Merge order is normative** — `parallel` merges in branch order and `foreach` in item order, never completion order. `append` gives one element per output and does not splice arrays; `replace` takes the last position. This binds every runtime that executes compositions
+- **`await_event` step** ([RFC-0019](/docs/rfcs/durable-compositions)) — waits for a named external event and outputs its payload. It replaces the `pause` kind RFC 0010 reserved
+- **`timeout` modifier** — limits a step's time, waiting included, with an optional `on_timeout` step to run instead of failing
+- **`durable: true`** — the run must survive runtime restarts. A runtime that cannot guarantee that (below the new Level 4) MUST reject the pack at load time
+- **Run guarantees** — for every composition: stable step identities, final outputs, at most one live execution per identity, and no definition change mid-run. A step whose call the host holds for approval waits instead of failing
+
+All additions are optional: every v1.10.x pack is a valid v1.11.0 pack.
+
+### Also in v1.10 (v1.10.0)
 
 - **Resource Limits Are Runtime Policy** ([RFC-0020](/docs/rfcs/runtime-resource-policy)) — the pack fields that cap spend are deprecated: `WorkflowBudget` (`engine.budget`), `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `TerminationPredicate.max_steps` and `retry.max_attempts`. The right number depends on the model, the deployment and the workload, which the operator knows and the pack author does not
 - **Runtime rules** — a runtime MUST bound every loop it executes (tool loops, `agent` steps, workflow cycles, step retries), MUST report a stop at a limit as error kind `budget_exhausted`, MUST NOT overrun a limit by more than one model round-trip or tool call, MUST NOT use a deprecated field as a limit unless an operator setting says to, and MUST NOT retry an attempt that failed as `budget_exhausted`
@@ -102,11 +113,21 @@ All fields are optional and additive. Packs written against v1.5.x remain valid 
 - **`prompt_task` is now optional** — required for non-composition states, omitted in `composition` mode
 - Fully backward compatible — packs that don't use `compositions` are unaffected
 
-[View v1.10.0 Spec →](./overview)
+[View v1.11.0 Spec →](./overview)
 
 ---
 
 ## Previous Versions
+
+### v1.10.0
+
+**Status:** stable
+**Released:** December 2026
+**Schema:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
+
+- Resource limits are runtime policy: spend-cap fields deprecated; runtimes bound every loop and report `budget_exhausted`
+
+[View v1.10.0 Spec →](./v1.10.0/overview)
 
 ### v1.9.0
 
@@ -284,7 +305,8 @@ The foundational release of PromptPack.
 
 | Version | Status | Support Level | End of Life |
 |---------|--------|---------------|-------------|
-| v1.10.0 | current | Full support | - |
+| v1.11.0 | current | Full support | - |
+| v1.10.0 | stable | Security fixes only | TBD |
 | v1.9.0 | stable | Security fixes only | TBD |
 | v1.8.1 | stable | Security fixes only | TBD |
 | v1.8.0 | superseded | Upgrade to v1.8.1 | - |
@@ -305,6 +327,19 @@ The foundational release of PromptPack.
 - **End of Life**: No further updates
 
 ---
+
+## Migration from v1.10.0 to v1.11.0
+
+**No migration required for packs.** You may replace a fan-out unrolled into a fixed `parallel` with a `foreach`, and fold a pipeline split across workflow states to wait for approval into one composition.
+
+**Runtimes that execute compositions** should check that they:
+
+1. Merge in position order, with `append` giving one element per output and `replace` taking the last position.
+2. Execute `foreach`, `await_event` and `timeout`, or reject packs that use them at load time.
+3. Reject `durable: true` at load time unless runs survive restarts.
+4. Meet run guarantees G1 to G4, and let a step wait on a held call or refuse the call.
+
+See [Run guarantees](./schema-guide#run-guarantees-v1110), [RFC-0018](/docs/rfcs/foreach) and [RFC-0019](/docs/rfcs/durable-compositions).
 
 ## Migration from v1.9.0 to v1.10.0
 
@@ -817,7 +852,7 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 - Your flows are conversational/event-driven and don't need procedural step graphs
 - Prefer maximum stability
 
-**Recommendation:** Use v1.9.0 for all new projects. It's backward compatible and adds provider references, on top of v1.8 governance obligations, recurring reviews and independence requirements, v1.7.0 workflow state `control`, v1.6.0 governance declarations, v1.5.x provider requirements and workflow composition, and the full v1.4 workflow, agent-loop, and agent model. Note its one deprecation: `Validator.fail_on_violation` is ignored from v1.7.0 and removed in v2.0.0.
+**Recommendation:** Use v1.11.0 for all new projects. It's backward compatible and adds `foreach` and durable compositions, on top of v1.10 runtime resource policy, v1.9 provider references, v1.8 governance obligations, recurring reviews and independence requirements, v1.7.0 workflow state `control`, v1.6.0 governance declarations, v1.5.x provider requirements and workflow composition, and the full v1.4 workflow, agent-loop, and agent model. Note the [deprecations](#deprecations).
 
 ---
 
@@ -825,6 +860,7 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
+| v1.11.0 | Dec 2026 | `foreach` steps, normative merge order, and durable compositions: `await_event`, `timeout`, `durable` |
 | v1.10.0 | Dec 2026 | Resource limits are runtime policy: spend-cap fields deprecated, `budget_exhausted` runtime rules, optional `agent` `termination` |
 | v1.9.0 | Oct 2026 | Provider references: `provider` on prompts and composition `prompt`/`agent` steps |
 | v1.8.1 | Oct 2026 | `reviews[].cadence` pattern made RE2-compatible (Go validators can load the schema) |

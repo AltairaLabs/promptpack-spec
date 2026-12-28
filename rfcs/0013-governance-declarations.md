@@ -187,7 +187,7 @@ Three additions, all optional.
 | Value | Meaning |
 |---|---|
 | `suggests` | Produces output. A human performs any action. |
-| `acts_with_approval` | Acts, but each consequential action is approved by a human first. |
+| `acts_with_approval` | Acts, but each consequential action is approved by a human first. For how a composition step waits on that approval, see [RFC 0019](./0019-durable-compositions.md). |
 | `acts_with_oversight` | Acts on its own. A human monitors and can intervene or reverse. |
 | `acts_autonomously` | Acts without a human in the loop. |
 
@@ -622,9 +622,10 @@ AI bill-of-materials tooling is beginning to track prompts alongside models and 
 
 - **2026-08-28:** Initial draft
 - **2026-08-31:** Implemented in schema v1.6.0. `Governance` and `ActionScope`
-- **2026-12-02:** Spec v1.10.0 deprecates `tool_policy.max_rounds` and `max_tool_calls_per_turn` (RFC 0020). The autonomy budget is reviewed in deployment configuration, not the pack.
   are hoisted to `$defs` and referenced, rather than inlined — see Schema
   changes.
+- **2026-12-02:** Spec v1.10.0 deprecates `tool_policy.max_rounds` and `max_tool_calls_per_turn` (RFC 0020). The autonomy budget is reviewed in deployment configuration, not the pack.
+- **2026-12-27:** Spec v1.11.0 ([RFC 0019](./0019-durable-compositions.md)) defines how a composition step waits while a host holds a call for approval, which is how a runtime honours `acts_with_approval` inside a composition.
 
 ## References
 

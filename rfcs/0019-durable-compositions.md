@@ -1,9 +1,9 @@
 # RFC 0019: Durable Compositions
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-27
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -216,7 +216,7 @@ sequenceDiagram
   R-->>S: rejected: step already completed
 ```
 
-1. **Matching.** A delivery matches a waiting `await_event` step execution in the run whose `event` equals the delivery's event name. If several `foreach` iterations wait on the same name, the delivery MUST name the iteration (such as `approvals[api]`); one that does not matches nothing.
+1. **Matching.** A delivery matches a waiting `await_event` step execution in the run whose `event` equals the delivery's event name. If several step executions wait on the same name, whether `foreach` iterations or `parallel` branches, the delivery MUST name the step path (such as `approvals[api]`, or the branch's `id`); one that does not matches nothing.
 2. **Validation.** A payload that fails `payload_schema` is rejected, and the step keeps waiting.
 3. **Acceptance.** An accepted payload is recorded as the step's output (G2), and the step completes.
 4. **Repeats.** A delivery with the ID of one already accepted for that step execution is answered "accepted" and does nothing else, so senders can retry safely.
@@ -412,12 +412,10 @@ compositions:
             kind: agent
             prompt_task: critic
             input: "${builds.output.reports}"
-            termination: { max_steps: 40 }
           - id: challenger
             kind: agent
             prompt_task: challenger
             input: "${builds.output.reports}"
-            termination: { max_steps: 40 }
         reduce: { strategy: barrier, into: verdicts }
 
       - id: approval
@@ -596,10 +594,10 @@ Runtimes:
 ## Implementation Plan
 
 1. **Spec (the implementation PR, after RFC 0018's)**
-   - [ ] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in the schema, with a minor version bump.
-   - [ ] Cross-language fixtures for the new shapes.
-   - [ ] Behavioural fixtures (below).
-   - [ ] Spec docs, and the RFC 0010 and RFC 0013 updates.
+   - [x] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in the schema, with a minor version bump.
+   - [x] Cross-language fixtures for the new shapes.
+   - [ ] Behavioural fixtures (below). Not in v1.11.0; a follow-up adds them.
+   - [x] Spec docs, and the RFC 0010 and RFC 0013 updates.
 2. **Reference runtime (informational)**
    - [ ] Executors can report "not finished yet", and the engine dispatches every ready step before suspending.
    - [ ] Composition steps wait on held tool calls instead of failing.
@@ -659,6 +657,7 @@ expect:
 | Different delivery after acceptance | Rejected |
 | Delivery before the step waits | Rejected |
 | `foreach` of `await_event`, delivery naming no iteration | Rejected |
+| Two `parallel` branches waiting on one event name, delivery naming no branch | Rejected |
 | `foreach` of `await_event`, deliveries in reverse order | All accepted; `barrier` output keyed correctly |
 | Host hold, approved | Step waits, then completes; not recorded as failed |
 | Host hold longer than the step's `timeout` | Step times out |
@@ -685,9 +684,9 @@ Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes 
 
 ## Documentation Impact
 
-- [ ] Schema guide section as listed under [Specification Impact](#specification-impact), including what the spec does not promise (a tool call cut off in a lost attempt)
-- [ ] `await_event` delivery rules from the sender's side
-- [ ] Level 4, noting that levels are not cumulative
+- [x] Schema guide section as listed under [Specification Impact](#specification-impact), including what the spec does not promise (a tool call cut off in a lost attempt)
+- [x] `await_event` delivery rules from the sender's side
+- [x] Level 4, noting that levels are not cumulative
 - [ ] Schema reference regenerated
 
 ## Future Considerations
@@ -709,6 +708,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-01:** Rewritten for clarity and length. No change in substance.
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
+- **2026-12-27:** Implemented in spec v1.11.0. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 
 ## References
 
