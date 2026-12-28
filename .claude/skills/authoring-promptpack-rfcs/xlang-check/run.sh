@@ -67,13 +67,14 @@ if have npm; then
   rm -rf "$WORK/js/check.mjs" && mkdir -p "$WORK/js" && cp "$HERE/js/package.json" "$HERE/js/check.mjs" "$WORK/js/"
   if npm --prefix "$WORK/js" install --silent --no-audit --no-fund >"$WORK/js-install.log" 2>&1; then
     check js-ajv node "$WORK/js/check.mjs" "$SCHEMA" "$FIX"
+    # Run through node: npm does not always set the execute bit on .bin/ajv.
     # Keep in step with docs/spec/file-format.md and docs/ecosystem/community-tools.md.
     ajvcli() {
       local ok=0 f want got
       for f in "$FIX"/*.json "$FIX"/*.yaml; do
         [ -e "$f" ] || continue
         want=valid; case "$(basename "$f")" in invalid*) want=invalid;; esac
-        if "$WORK/js/node_modules/.bin/ajv" validate --spec=draft2020 --strict=false -c ajv-formats \
+        if node "$WORK/js/node_modules/ajv-cli/dist/index.js" validate --spec=draft2020 --strict=false -c ajv-formats \
              -s "$SCHEMA" -d "$f" >/dev/null 2>&1; then got=valid; else got=invalid; fi
         if [ "$got" = "$want" ]; then echo "PASS ajv-cli $(basename "$f")"; else echo "FAIL ajv-cli $(basename "$f")"; ok=1; fi
       done
@@ -96,7 +97,8 @@ else skip rust "cargo not installed"; fi
 if have dotnet; then
   mkdir -p "$WORK/dotnet" && cp "$HERE/dotnet/"* "$WORK/dotnet/"
   if dotnet build "$WORK/dotnet" -c Release -v q -nologo >"$WORK/dotnet-build.log" 2>&1; then
-    check dotnet dotnet "$WORK/dotnet/bin/Release/net8.0/cs.dll" "$SCHEMA" "$FIX"
+    # Roll forward so a newer installed runtime can run the net8.0 build.
+    check dotnet env DOTNET_ROLL_FORWARD=Major dotnet "$WORK/dotnet/bin/Release/net8.0/cs.dll" "$SCHEMA" "$FIX"
   else results+=("FAIL  dotnet (build)"); fails=$((fails + 1)); grep ' error ' "$WORK/dotnet-build.log" | sort -u | sed 's/^/      /'; fi
 else skip dotnet "dotnet not installed"; fi
 

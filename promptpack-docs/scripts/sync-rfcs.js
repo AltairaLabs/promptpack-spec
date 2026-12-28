@@ -105,9 +105,10 @@ function extractMetadata(filename, content) {
   const updated = updatedMatch ? updatedMatch[1] : '—';
 
   // An RFC may name its own discussion thread. Once one exists, everyone should
-  // land in it rather than opening a second.
-  const discussionMatch = content.match(/[-*]\s*\*\*Discussion[:]?\*\*[:\s]*(\S+)/i);
-  const discussion = discussionMatch ? discussionMatch[1].trim() : null;
+  // land in it rather than opening a second. Only a numbered thread counts:
+  // most RFCs hold a link to the whole category, or a note that none is open.
+  const discussionMatch = content.match(/^[-*]\s*\*\*Discussion:?\*\*.*?(https:\/\/github\.com\/[^\s)]+\/discussions\/\d+)/im);
+  const discussion = discussionMatch ? discussionMatch[1] : null;
 
   return { position, title, description, status, created, updated, discussion, hasTitleHeading: Boolean(titleFromHeading) };
 }
