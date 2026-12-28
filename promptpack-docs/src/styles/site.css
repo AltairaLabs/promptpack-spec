@@ -60,8 +60,8 @@ h1, h2, h3, h4 {
    Every page under docs/spec/ opens with one of these, marking the version the
    page documents:
 
-     <span className="ppVersionBadge ppVersionBadge--current">v1.6.0 · current</span>
-     <span className="ppVersionBadge ppVersionBadge--archived">v1.5.1 · stable</span>
+     <span class="ppVersionBadge ppVersionBadge--current">v1.6.0 · current</span>
+     <span class="ppVersionBadge ppVersionBadge--archived">v1.5.1 · stable</span>
 
    They used to be inline-styled <div> blocks with hardcoded #10b981 / #6b7280
    fills, which could not follow the light/dark theme. The Astro migration

@@ -4,7 +4,7 @@ sidebar:
   order: 2
 ---
 
-<span className="ppVersionBadge ppVersionBadge--current">v1.11.0 · current</span>
+<span class="ppVersionBadge ppVersionBadge--current">v1.11.0 · current</span>
 
 PromptPack is a portable specification for packaging AI agent behavior into reusable, testable bundles. Think of it as a "container format" for AI applications—similar to how Docker containers package software, PromptPacks package everything an agent needs to run: prompts, tools, workflows, guardrails, and evals.
 
