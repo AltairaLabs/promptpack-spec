@@ -11,8 +11,6 @@
 
 Add an optional `gate` to an `agent` step's `termination`. When the model tries to finish, the runtime calls the gate tool and checks its output against a predicate. If the check passes, the step ends. If it fails, the gate's output goes back to the model and the loop continues. Runtime limits ([RFC 0020](./0020-runtime-resource-policy.md)) bound a gate that never passes.
 
-It also defines what an `agent` step outputs when it ends on `tool_called`, which RFC 0010 left open and a gate depends on.
-
 ## Motivation
 
 An `agent` step ends when the model stops calling tools or calls `tool_called`. Both are the model's decision. For a code-generation step, the model can call `submit` while the tests are still failing, and the composition accepts the result.
@@ -28,7 +26,6 @@ A gate is a deterministic check outside the model on when the step may finish, w
 
 - Let a pack require a deterministic check before an `agent` step ends.
 - Feed a failed check back into the same loop.
-- Define the output of an `agent` step that ends on `tool_called`.
 
 ### Non-Goals
 
@@ -40,16 +37,9 @@ A gate is a deterministic check outside the model on when the step may finish, w
 
 ### Agent step output
 
-This applies to every `agent` step, gated or not. It amends RFC 0010.
+An `agent` step's output is the model's final reply: parsed as JSON when the step has an `output_schema`, otherwise the text. Tool arguments and results are never the output. If a later step needs something, the prompt must ask for it in the reply.
 
-| The step ends because | `output_schema` | Output |
-|---|---|---|
-| The model called `tool_called` | Yes | The arguments of that call |
-| The model called `tool_called` | No | The text of the model's last reply, which is often empty |
-| The model returned a response with no tool calls | Yes | The response, parsed as JSON |
-| The model returned a response with no tool calls | No | The response text |
-
-If one response calls the `tool_called` tool more than once, the last successful call counts.
+A step that ends on `tool_called` ends with the reply that made the call, which is often empty. A step whose output matters should end by replying instead.
 
 ### `termination.gate`
 
@@ -59,7 +49,7 @@ If one response calls the `tool_called` tool more than once, the last successful
 | `args` | No | Argument bindings, as in a `tool` step. They may also reference `${candidate}` and `${candidate.X}`. |
 | `pass` | Yes | An RFC 0010 `Predicate`. It may also reference `${gate.output.X}` and `${candidate.X}`. |
 
-`${candidate}` is the output the step would have if it ended now, as defined above. If the step has an `output_schema` and the candidate does not conform to it, the gate does not run, and the runtime handles the mismatch as it would without a gate.
+`${candidate}` is the output the step would have if it ended now, that is, the reply. If the step has an `output_schema` and the candidate does not conform to it, the gate does not run, and the runtime handles the mismatch as it would without a gate.
 
 ### Rules
 
@@ -100,8 +90,8 @@ The gate tool may also be one of the agent's `tools`. A model that runs the test
 
 ### Specification Impact
 
-- `schema-guide.md`: add agent step output and exit gates to the composition section.
-- RFC 0010: a Revision History line recording that "goal-met" termination and agent step output are defined here.
+- `schema-guide.md`: say what an `agent` step outputs, and add exit gates to the composition section.
+- RFC 0010: a Revision History line recording that "goal-met" termination is defined here, and what an `agent` step outputs is stated here.
 
 ### Validation Rules
 
@@ -109,12 +99,11 @@ The gate tool may also be one of the agent's `tools`. A model that runs the test
 2. `args` and `pass` MAY reference `${candidate}`, `${input.X}`, prior steps' outputs and, inside a `foreach`, its `as` binding. Only `pass` MAY reference `${gate.output.X}`.
 3. A `${candidate.X}` path MUST exist in the step's `output_schema`. Without an `output_schema`, only `${candidate}` is valid, because the candidate is text.
 4. In a composition with a gate, no step ID and no `foreach` `as` may be `gate` or `candidate`. `${gate.output.X}` would otherwise already mean the output of a step called `gate`.
-5. Validators SHOULD warn when a step has both `output_schema` and `tool_called`, and the `parameters` of the `tool_called` tool do not match that schema.
 
 ### Runtime Support Levels
 
 - **Level 1 (Validate):** Apply the validation rules.
-- **Level 2 (Execute):** Apply the output definition and rules 1 to 8. A runtime that executes compositions but does not implement gates MUST reject a composition that uses one, at load time.
+- **Level 2 (Execute):** Apply rules 1 to 8. A runtime that executes compositions but does not implement gates MUST reject a composition that uses one, at load time.
 
 ## Examples
 
@@ -125,17 +114,16 @@ The gate tool may also be one of the agent's `tools`. A model that runs the test
 ```yaml
 - id: build
   kind: agent
-  prompt_task: coder              # tools: write_file, run_tests, submit
+  prompt_task: coder              # tools: write_file, run_tests; replies with { workdir, summary }
   output_schema: schemas/change.json
   termination:
-    tool_called: submit
     gate:
       tool: run_tests
       args: { workdir: "${candidate.workdir}" }
       pass: { path: "${gate.output.failed}", op: equals, value: 0 }
 ```
 
-When `submit` is called, the runtime runs `run_tests`. If any test fails, the model sees the test output and continues. If the step hits a runtime limit, it fails as `budget_exhausted`, with the last test output attached.
+When the model replies, the runtime runs `run_tests`. If any test fails, the model sees the test output and continues. If the step hits a runtime limit, it fails as `budget_exhausted`, with the last test output attached.
 
 ### Example 2: Gate on the final text
 
@@ -150,7 +138,7 @@ When `submit` is called, the runtime runs `run_tests`. If any test fails, the mo
       pass: { path: "${gate.output.violations}", op: equals, value: 0 }
 ```
 
-There is no `tool_called` and no `output_schema`, so the candidate is the model's final text.
+There is no `output_schema`, so the candidate is the reply's text.
 
 ## Drawbacks
 
@@ -177,9 +165,9 @@ There is no `tool_called` and no `output_schema`, so the candidate is the model'
 
 **Rejected:** with no predicate, a successful call passes and an error fails the step, so nothing is ever sent back to the model. That is a `tool` step after the agent, not a gate.
 
-### Alternative 5: The tool's result as the output on `tool_called`
+### Alternative 5: The finishing call's arguments as the output
 
-**Rejected:** the arguments are what the model submitted, and a finishing tool often returns only an acknowledgement.
+**Rejected:** a step's output should be what the pack prompts for, not data picked out of the conversation.
 
 ## Adoption Strategy
 
@@ -191,15 +179,15 @@ There is no `tool_called` and no `output_schema`, so the candidate is the model'
 - [ ] Requires migration (describe migration path)
 - [ ] Breaking change (describe impact and migration)
 
-`gate` changes nothing for existing packs. The output definition can: a runtime that returned the last reply for a step with both `output_schema` and `tool_called` now returns the call's arguments. That reply is usually empty in this case, so such steps rarely produced usable output. Steps without an `output_schema` are unchanged.
+`gate` changes nothing for existing packs.
 
 ### Migration Path
 
-A pack whose agent writes its JSON as text in the same response as the finishing call should put it in that call's arguments instead.
+None.
 
 ## Unresolved Questions
 
-1. Should a runtime reject a finishing call whose arguments do not conform to `output_schema`, and let the model try again, rather than leaving that runtime-defined?
+None.
 
 ## Implementation Plan
 
@@ -224,7 +212,6 @@ A pack whose agent writes its JSON as text in the same response as the finishing
 | Gate call held, then approved | Step waits, then continues |
 | Gate call denied | Step fails and is not retried |
 | Two gate calls in one attempt | Different keys |
-| `tool_called` with `output_schema`, no gate | Output is the call's arguments |
 
 ## Future Considerations
 
@@ -238,7 +225,7 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 
 - **2026-12-01:** Initial draft.
 - **2026-12-02:** Added rule 6: the gate tool is hidden from the model unless listed in `tools`.
-- **2026-12-28:** Revised after review against spec v1.11.0. `pass` is required, because a gate without it could never send feedback. Defined agent step output. Reserved `gate` and `candidate`. Added held, denied and `timeout` behavior and per-call keys (RFC 0019). Runtimes that do not implement gates reject them at load. Added testing. Closed both open questions: a gate runs on any end, and `${candidate}` is the final text when there is no `output_schema`.
+- **2026-12-28:** Revised after review against spec v1.11.0. `pass` is required, because a gate without it could never send feedback. Stated that an `agent` step's output is its final reply. Reserved `gate` and `candidate`. Added held, denied and `timeout` behavior and per-call keys (RFC 0019). Runtimes that do not implement gates reject them at load. Added testing. Closed both open questions: a gate runs on any end, and `${candidate}` is the reply's text when there is no `output_schema`.
 
 ## References
 
