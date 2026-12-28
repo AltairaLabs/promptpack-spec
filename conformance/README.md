@@ -59,7 +59,7 @@ Step executions are named by step path, without an attempt number. Only steps th
 1. Run the named composition directly, or through a one-state workflow. Replace each step execution with its scripted output or failure. `outputs` holds the step's output as a JSON value, after any decoding of a model's reply, so no model is needed.
 2. Compare values as JSON. Object key order does not matter; array order does. An expected `null` must be present, not missing.
 3. **`completion_order`:** hold each execution until its turn to finish. This needs every listed execution running at once, so set any concurrency limit at least that high, and give the run a time limit so that a runtime that cannot do it fails rather than hangs. If your runtime cannot do that, for example because it runs one at a time, run the fixture under its own schedule. The expected result is the same.
-4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
+4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. The first `concurrency` executions start together, so compare them as a set. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
 5. Fail the run if a `prompt`, `agent` or `tool` step execution starts that has neither a scripted output nor a scripted failure.
 6. **Clock:** use a fake clock. It stands still while the run has anything left to do, then moves to the next scripted moment: the end of a duration, an approval, a `timeout` or the wait limit.
 7. **`retry`:** configure the runtime to allow at least two attempts, with no delay between them.
@@ -73,6 +73,6 @@ Skip a fixture, and report it as skipped, when it needs something the specificat
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
 
-A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take.
+A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take. Repeat fixtures that depend on the schedule many times, because a race can pass a single run.
 
 Error messages are not checked, because the specification does not define them.
