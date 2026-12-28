@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-<span className="ppVersionBadge ppVersionBadge--archived">v1.1 · stable</span>
+<span class="ppVersionBadge ppVersionBadge--archived">v1.1 · stable</span>
 
 :::caution[Archived Version]
 This is the **v1.1** documentation (November 2024). For the latest features, see [v1.2 docs →](../overview)
