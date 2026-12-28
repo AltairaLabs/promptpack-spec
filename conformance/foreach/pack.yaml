@@ -20,6 +20,18 @@ compositions:
         step: { kind: prompt, prompt_task: builder, input: "${service.repo}" }
         reduce: { strategy: append, into: reports }
 
+  downstream:
+    version: 1
+    steps:
+      - id: builds
+        kind: foreach
+        items: "${input.services}"
+        as: service
+        key: "${service.name}"
+        step: { kind: prompt, prompt_task: builder, input: "${service.repo}" }
+        reduce: { strategy: append, into: reports }
+      - { id: summary, kind: prompt, prompt_task: builder, input: "${builds.output.reports}" }
+
   append_unkeyed:
     version: 1
     steps:

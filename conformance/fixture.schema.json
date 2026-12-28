@@ -10,10 +10,11 @@
     "pack": { "type": "string", "description": "Path to the pack, relative to the fixture." },
     "composition": { "type": "string", "description": "Key in the pack's compositions to run." },
     "input": { "description": "The composition's input." },
-    "outputs": { "type": "object", "description": "Scripted output of each step execution, by step identity." },
+    "outputs": { "type": "object", "description": "Scripted output of each step execution, as the decoded JSON value, by step identity." },
     "failures": { "$ref": "#/$defs/identities", "description": "Step executions that fail on every attempt." },
     "completion_order": { "$ref": "#/$defs/identities", "description": "Order in which concurrent step executions finish." },
-    "start_order": { "$ref": "#/$defs/identities", "description": "Order in which step executions start, one at a time." },
+    "start_order": { "$ref": "#/$defs/identities", "description": "Order in which step executions start, 'concurrency' at a time." },
+    "concurrency": { "type": "integer", "minimum": 2, "description": "Step executions running at once under start_order. Absent means one." },
     "expect": {
       "type": "object",
       "additionalProperties": false,
@@ -30,7 +31,9 @@
       "else": { "required": ["step_output"], "not": { "required": ["failed_step"] } }
     }
   },
-  "not": { "required": ["completion_order", "start_order"] },
+  "dependentRequired": { "concurrency": ["start_order"] },
+  "if": { "required": ["completion_order", "start_order"] },
+  "then": { "required": ["concurrency"] },
   "$defs": {
     "identities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
   }
