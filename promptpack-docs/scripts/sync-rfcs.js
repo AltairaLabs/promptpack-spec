@@ -24,7 +24,7 @@ const RFC_INDEX_PATH = path.join(__dirname, '../docs/rfcs/index.md');
 const REPO_URL = 'https://github.com/AltairaLabs/promptpack-spec';
 const DISCUSSION_CATEGORY = 'rfc-comments';
 
-// Hand-maintained mapping of RFC number → spec version that implemented it.
+// Hand-maintained mapping of RFC number → spec version that shipped its schema.
 // Update when a new RFC ships in a spec release.
 const RFC_SPEC_VERSION = {
   1: 'v1.0',
@@ -280,6 +280,7 @@ function updateRfcIndex(rfcEntries) {
   // Also refresh the At-a-Glance counts
   const total = sorted.length;
   const implemented = sorted.filter(e => /implemented/i.test(e.status)).length;
+  const accepted = sorted.filter(e => /accepted/i.test(e.status)).length;
   const draft = sorted.filter(e => /draft/i.test(e.status)).length;
   const review = sorted.filter(e => /review/i.test(e.status)).length;
   const rejected = sorted.filter(e => /rejected/i.test(e.status)).length;
@@ -288,6 +289,7 @@ function updateRfcIndex(rfcEntries) {
     `| | Count |\n|---|---|\n` +
     `| Total RFCs | ${total} |\n` +
     `| Implemented | ${implemented} |\n` +
+    `| Accepted | ${accepted} |\n` +
     `| Draft | ${draft} |\n` +
     `| In Review | ${review} |\n` +
     `| Rejected | ${rejected} |\n` +

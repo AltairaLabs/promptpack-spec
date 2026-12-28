@@ -1,6 +1,6 @@
 # RFC 0019: Durable Compositions
 
-- **Status:** Implemented
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
 - **Updated:** 2026-12-27
@@ -708,7 +708,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-01:** Rewritten for clarity and length. No change in substance.
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
-- **2026-12-27:** Implemented in spec v1.11.0. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 
 ## References
 

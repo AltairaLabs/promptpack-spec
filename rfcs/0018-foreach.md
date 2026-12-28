@@ -1,6 +1,6 @@
 # RFC 0018: `foreach` Composition Step
 
-- **Status:** Implemented
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
 - **Updated:** 2026-12-27
@@ -548,7 +548,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 
 - **2026-11-29:** Initial draft.
 - **2026-12-02:** Resolved Unresolved Question 3: fixtures live in `conformance/`; the spec ships the format, not a runner.
-- **2026-12-27:** Implemented in spec v1.11.0. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 
 ## References
 
