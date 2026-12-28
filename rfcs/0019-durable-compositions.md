@@ -657,6 +657,7 @@ expect:
 | `timeout` does not expire | Handler skipped |
 | `timeout` with `retry`, every attempt slow | One expiry for the step |
 | Ready steps at suspension | Every `builds[*]` dispatched before the run reports waiting |
+| Two steps ready at once, the first held | Both dispatched before the run reports waiting |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
 | Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
 | `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |

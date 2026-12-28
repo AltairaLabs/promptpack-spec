@@ -31,3 +31,11 @@ compositions:
         key: "${service.name}"
         step: { kind: agent, prompt_task: worker, tools: [open_pr], input: "${service.name}", modifiers: { retry: {} } }
         reduce: { strategy: append, into: reports }
+
+  # left and right are both ready once plan completes.
+  siblings:
+    version: 1
+    steps:
+      - { id: plan, kind: prompt, prompt_task: worker, input: "${input.pr}" }
+      - { id: left, kind: agent, prompt_task: worker, tools: [open_pr], depends_on: [plan], input: "${input.pr}" }
+      - { id: right, kind: prompt, prompt_task: worker, depends_on: [plan], input: "${input.pr}" }
