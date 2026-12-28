@@ -36,10 +36,10 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 1. Run the named composition directly, or through a one-state workflow. Replace each step execution with its scripted output or failure. `outputs` holds the step's output as a JSON value, after any decoding of a model's reply, so no model is needed.
 2. Compare values as JSON. Object key order does not matter; array order does. An expected `null` must be present, not missing.
 3. **`completion_order`:** hold each execution until its turn to finish. This needs every listed execution running at once, so set any concurrency limit at least that high, and give the run a time limit so that a runtime that cannot do it fails rather than hangs. If your runtime cannot do that, for example because it runs one at a time, run the fixture under its own schedule. The expected result is the same.
-4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
+4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. The first `concurrency` executions start together, so compare them as a set. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
 5. Fail the run if a step execution starts that has neither a scripted output nor a scripted failure.
 6. **`step_output`:** if your runtime returns only the composition's output, you may set the composition's `output` to the step being checked.
 
-A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take.
+A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take. Repeat fixtures that depend on the schedule many times, because a race can pass a single run.
 
 Error messages are not checked, because the specification does not define them.
