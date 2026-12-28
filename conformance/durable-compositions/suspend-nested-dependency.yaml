@@ -10,4 +10,3 @@ expect:
   started: [plan, left, free, after_left]
   dispatched_before_suspend: [plan, left, free]
   step_output: { plan: planned, left: l, pair: { results: { free: f, after_left: a } } }
-  step_input: { after_left: l }
