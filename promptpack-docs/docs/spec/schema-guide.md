@@ -969,7 +969,6 @@ Runs one inner step once per element of a list resolved at run time, and merges 
     kind: agent
     prompt_task: builder
     input: "${service}"
-    termination: { tool_called: submit_build }
     modifiers: { retry: {} }
   reduce: { strategy: append, into: reports }
 ```

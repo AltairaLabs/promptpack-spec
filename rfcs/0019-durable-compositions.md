@@ -142,7 +142,6 @@ compositions:
         kind: agent
         prompt_task: builder
         input: "${input.service}"
-        termination: { tool_called: submit_build }
 ```
 
 `durable` is a boolean that defaults to `false`. It means one thing: the run must survive orchestrator restarts (G5).
@@ -392,7 +391,6 @@ compositions:
           prompt_task: builder
           input: "${service}"
           output_schema: schemas/build-report.json
-          termination: { tool_called: submit_build }
           modifiers:
             retry: {}
         reduce: { strategy: append, into: reports }
@@ -699,6 +697,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
 - **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. `on_timeout` is required and `timeout` is top-level only, because a plain time limit is runtime policy (RFC 0020); runtimes may limit waits. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
 - **2026-12-28:** Behavioural conformance fixtures added in `conformance/durable-compositions/`. No change to the design.
 
 ## References
