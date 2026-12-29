@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "PromptPack behavioural conformance fixture",
-  "description": "Format of the fixtures in conformance/ (RFC 0018). See conformance/README.md.",
+  "description": "Format of the fixtures in conformance/ (RFCs 0018 and 0019). See conformance/README.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["description", "pack", "composition", "input", "expect"],
@@ -9,26 +9,116 @@
     "description": { "type": "string", "description": "The rule this fixture checks." },
     "pack": { "type": "string", "description": "Path to the pack, relative to the fixture." },
     "composition": { "type": "string", "description": "Key in the pack's compositions to run." },
+    "applies_to": {
+      "enum": ["below_level_4", "without_events", "without_timeout", "cannot_hold"],
+      "description": "Run this fixture only on runtimes that lack the named ability. Absent means every runtime."
+    },
     "input": { "description": "The composition's input." },
     "outputs": { "type": "object", "description": "Scripted output of each step execution, as the decoded JSON value, by step identity." },
     "failures": { "$ref": "#/$defs/identities", "description": "Step executions that fail on every attempt." },
     "completion_order": { "$ref": "#/$defs/identities", "description": "Order in which concurrent step executions finish." },
     "start_order": { "$ref": "#/$defs/identities", "description": "Order in which step executions start, 'concurrency' at a time." },
     "concurrency": { "type": "integer", "minimum": 2, "description": "Step executions running at once under start_order. Absent means one." },
+    "durations": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 1 },
+      "description": "Seconds each attempt takes on the fake clock, by step identity. Absent means none."
+    },
+    "calls": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Tool that each attempt calls once before it ends, by step identity."
+    },
+    "holds": {
+      "type": "array",
+      "description": "Scripted calls that the host holds for approval.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "approved_after_seconds"],
+        "properties": {
+          "step": { "type": "string", "description": "Identity of the step whose call is held." },
+          "approved_after_seconds": { "type": "integer", "minimum": 1, "description": "Seconds from the call to its approval." }
+        }
+      }
+    },
+    "wait_limit_seconds": { "type": "integer", "minimum": 1, "description": "The runtime's own limit on how long a step waits." },
+    "lost": {
+      "type": "array",
+      "description": "Attempts whose executor is lost, after making any scripted call.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "attempt"],
+        "properties": { "step": { "type": "string" }, "attempt": { "type": "integer", "minimum": 1 } }
+      }
+    },
+    "redispatch": { "$ref": "#/$defs/identities", "description": "Step executions dispatched a second time while live." },
+    "events": {
+      "type": "array",
+      "description": "Deliveries to the run, made in this order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event", "delivery_id", "payload", "expect"],
+        "oneOf": [{ "required": ["when_waiting"] }, { "required": ["during"] }],
+        "properties": {
+          "when_waiting": {
+            "description": "Deliver once these step executions are all waiting.",
+            "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/identities" }]
+          },
+          "during": { "type": "string", "description": "Deliver while this step execution runs, and keep it running until the delivery is answered." },
+          "event": { "type": "string" },
+          "step": { "type": "string", "description": "Step path the delivery names. Absent means it names none." },
+          "delivery_id": { "type": "string" },
+          "payload": {},
+          "expect": { "enum": ["accepted", "rejected"], "description": "The runtime's answer." }
+        }
+      }
+    },
     "expect": {
       "type": "object",
       "additionalProperties": false,
       "required": ["status", "started"],
       "properties": {
-        "status": { "enum": ["succeeded", "failed"], "description": "How the composition run ends." },
+        "status": { "enum": ["succeeded", "failed", "rejected"], "description": "How the run ends, or 'rejected' if the composition is refused at load time." },
         "failed_step": { "type": "string", "description": "ID of the top-level step that failed." },
+        "failed_reason": { "const": "budget_exhausted", "description": "Set when the step was stopped by a runtime limit." },
         "started": { "$ref": "#/$defs/identities", "description": "Exactly the step executions that started, in any order." },
-        "step_output": { "type": "object", "description": "Recorded output of top-level steps, by step ID." },
-        "step_input": { "type": "object", "description": "Input each step execution received, by step identity." }
+        "step_output": { "type": "object", "description": "Recorded output of every top-level step that has one, by step ID." },
+        "step_input": { "type": "object", "description": "Input each step execution received, by step identity." },
+        "attempts": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "minItems": 1, "items": { "enum": ["succeeded", "failed", "interrupted"] } },
+          "description": "Recorded outcome of each attempt, in order, by step identity."
+        },
+        "calls": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 },
+          "description": "Times the scripted tool call actually ran, over all attempts, by step identity."
+        },
+        "dispatch_keys": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 },
+          "description": "Number of distinct dispatch keys sent, by step identity."
+        },
+        "dispatched_before_suspend": { "$ref": "#/$defs/identities", "description": "Step executions dispatched before the run first suspends." }
       },
-      "if": { "properties": { "status": { "const": "failed" } } },
-      "then": { "required": ["failed_step"] },
-      "else": { "required": ["step_output"], "not": { "required": ["failed_step"] } }
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "failed" } } },
+          "then": { "required": ["failed_step"] },
+          "else": { "not": { "anyOf": [{ "required": ["failed_step"] }, { "required": ["failed_reason"] }] } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "succeeded" } } },
+          "then": { "required": ["step_output"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "rejected" } } },
+          "then": { "properties": { "started": { "maxItems": 0 } } }
+        }
+      ]
     }
   },
   "dependentRequired": { "concurrency": ["start_order"] },

@@ -588,7 +588,7 @@ Runtimes:
 1. **Spec (the implementation PR, after RFC 0018's)**
    - [x] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in the schema, with a minor version bump.
    - [x] Cross-language fixtures for the new shapes.
-   - [ ] Behavioural fixtures (below). Not in v1.11.0; a follow-up adds them.
+   - [x] Behavioural fixtures (below), added after v1.11.0.
    - [x] Spec docs, and the RFC 0010 and RFC 0013 updates.
 2. **Reference runtime (informational)**
    - [ ] Executors can report "not finished yet", and the engine dispatches every ready step before suspending.
@@ -606,39 +606,30 @@ Runtimes:
 
 ### Behavioural Conformance Fixtures
 
-These use the RFC 0018 fixture format, plus scripted events, holds and executor loss. Each scripted item names the step it applies to, so fixtures do not depend on timing. Shared fixtures use compositions without `durable: true` (here, Example 1 with `durable` removed), so any Level 2 runtime can run them.
+The fixtures are in [`conformance/durable-compositions/`](https://github.com/AltairaLabs/promptpack-spec/tree/main/conformance/durable-compositions). They use the RFC 0018 format, extended with scripted events, holds, executor loss and a fake clock; [`conformance/README.md`](https://github.com/AltairaLabs/promptpack-spec/blob/main/conformance/README.md) defines it. Each scripted item names the step it applies to, so fixtures do not depend on timing. Every fixture except the `durable: true` rejection uses a composition without `durable: true`, so any Level 2 runtime can run it.
 
 ```yaml
-composition: release
-input: { services: [{ name: api }] }
-outputs:
-  "builds[api]": { service: api, ok: true }
-  critic: { pass: true }
-  challenger: { pass: true }
-  merge: { pr: 123 }
+description: A payload that fails payload_schema is rejected, and the step keeps waiting.
+pack: pack-events.yaml
+composition: approval
+input: { change: c1 }
+outputs: { review: reviewed, merge: merged }
 events:
   - when_waiting: approval
     event: release_approved
     delivery_id: d1
-    payload: { approver: 42 }            # fails schemas/approval.json (approver: string)
+    payload: { approver: 42 }
     expect: rejected
   - when_waiting: approval
     event: release_approved
     delivery_id: d2
-    payload: { approver: "sam" }
+    payload: { approver: sam }
     expect: accepted
-  - after: approval
-    event: release_approved
-    delivery_id: d2                      # the same delivery, retried
-    payload: { approver: "sam" }
-    expect: accepted
-holds:
-  - step: merge                          # the host holds a call that merge makes
-    decide_after_seconds: 3600
-    decision: approved
 expect:
-  step_output:
-    approval: { approver: "sam" }
+  status: succeeded
+  started: [review, approval, merge]
+  step_output: { review: reviewed, approval: { approver: sam }, merge: merged }
+  step_input: { merge: sam }
 ```
 
 | Fixture | Expectation |
@@ -648,6 +639,8 @@ expect:
 | Same delivery ID after acceptance | Accepted, no further effect |
 | Different delivery after acceptance | Rejected |
 | Delivery before the step waits | Rejected |
+| Delivery with another event name | Rejected, step keeps waiting |
+| Delivery after the step timed out | Rejected |
 | `foreach` of `await_event`, delivery naming no iteration | Rejected |
 | Two `parallel` branches waiting on one event name, delivery naming no branch | Rejected |
 | `foreach` of `await_event`, deliveries in reverse order | All accepted; `barrier` output keyed correctly |
@@ -662,9 +655,12 @@ expect:
 | `timeout` does not expire | Handler skipped |
 | `timeout` with `retry`, every attempt slow | One expiry for the step |
 | Ready steps at suspension | Every `builds[*]` dispatched before the run reports waiting |
+| Two steps ready at once, the first held | Both dispatched before the run reports waiting |
+| A `parallel` branch that depends on a held step outside it | Starts only after that step completes; its sibling branch does not wait |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
 | Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
 | `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |
+| `await_event` or `timeout` on a runtime without it | Rejected at load; no step runs |
 
 Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes one is runtime-defined.
 
@@ -702,6 +698,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
 - **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. `on_timeout` is required and `timeout` is top-level only, because a plain time limit is runtime policy (RFC 0020); runtimes may limit waits. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 - **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
+- **2026-12-28:** Behavioural conformance fixtures added in `conformance/durable-compositions/`. No change to the design.
 
 ## References
 
