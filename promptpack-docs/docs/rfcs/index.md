@@ -45,6 +45,7 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 | [RFC-0019](/docs/rfcs/durable-compositions) | Durable Compositions | Accepted | v1.11.0 | 2026-11-29 | 2026-12-28 |
 | [RFC-0020](/docs/rfcs/runtime-resource-policy) | Resource Limits Are Runtime Policy | Implemented | v1.10.0 | 2026-12-01 | 2026-12-02 |
 | [RFC-0021](/docs/rfcs/agent-exit-gates) | Agent Step Exit Gates | Draft | — | 2026-12-01 | 2026-12-28 |
+| [RFC-0023](/docs/rfcs/step-prompt-binding) | How a Composition Step Uses Its Prompt | Draft | — | 2026-12-29 | 2026-12-29 |
 <!-- RFC_TABLE_END -->
 
 ## At a Glance
@@ -52,10 +53,10 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 <!-- RFC_COUNTS_START -->
 | | Count |
 |---|---|
-| Total RFCs | 21 |
+| Total RFCs | 22 |
 | Implemented | 19 |
 | Accepted | 1 |
-| Draft | 1 |
+| Draft | 2 |
 | In Review | 0 |
 | Rejected | 0 |
 <!-- RFC_COUNTS_END -->
