@@ -191,10 +191,10 @@ None.
 ## Implementation Plan
 
 1. **Spec (the implementation PR)**
-   - [ ] `ExitGate` and `TerminationPredicate.gate` in the schema, with a minor version bump.
-   - [ ] Cross-language fixtures, spec docs and the RFC 0010 line.
+   - [x] `ExitGate` and `TerminationPredicate.gate` in the schema, with a minor version bump.
+   - [x] Cross-language fixtures, spec docs and the RFC 0010 line.
 2. **Conformance**
-   - [ ] Fixtures in `conformance/`, with a scripted sequence of model attempts and gate results.
+   - [x] Fixtures in `conformance/exit-gates/`, with a scripted sequence of model attempts and gate results.
 
 ## Testing Strategy
 
@@ -227,6 +227,7 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 - **2026-12-28:** Revised after review against spec v1.11.0. `pass` is required, because a gate without it could never send feedback. Stated that an `agent` step's output is its final reply. Reserved `gate` and `candidate`. Added held, denied and `timeout` behavior and per-call keys (RFC 0019). Runtimes that do not implement gates reject them at load. Added testing. Closed both open questions: a gate runs on any end, and `${candidate}` is the reply's text when there is no `output_schema`.
 - **2026-12-30:** Removed the separate rule on gate keys. RFC 0019 now gives every tool call its own key.
 - **2026-12-30:** Accepted. Rule 6 now covers a step that gets its tools from its prompt (RFC 0023).
+- **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 
 ## References
 

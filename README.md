@@ -480,6 +480,26 @@ A string `input` is always the user message.
 
 See [RFC-0023: How a Composition Step Uses Its Prompt](https://promptpack.org/docs/rfcs/step-prompt-binding).
 
+## Exit Gates *(v1.12.0)*
+
+An `agent` step normally ends when the model says it is done. An exit gate makes the runtime check first:
+
+```yaml
+- id: build
+  kind: agent
+  prompt_task: coder                # replies with { workdir, summary }
+  output_schema: schemas/change.json
+  termination:
+    gate:
+      tool: run_tests
+      args: { workdir: "${candidate.workdir}" }
+      pass: { path: "${gate.output.failed}", op: equals, value: 0 }
+```
+
+If the check fails, the tool's output goes back to the model and the loop continues, within the runtime's limits.
+
+See [RFC-0021: Agent Step Exit Gates](https://promptpack.org/docs/rfcs/agent-exit-gates).
+
 ## Documentation
 
 - [Specification](https://promptpack.org/docs/spec/overview) — Complete PromptPack spec

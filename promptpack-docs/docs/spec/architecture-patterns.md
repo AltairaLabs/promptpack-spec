@@ -346,6 +346,7 @@ v1.4 packs are valid v1.5 packs unchanged. Composition is opt-in: a state only b
 | Fan-out over a list (`foreach`) | v1.11 | Composition, Evals (on the merged output) |
 | Durable compositions (`durable`, `await_event`, `timeout`) | v1.11 | Composition, Governance (`acts_with_approval`) |
 | Step prompt binding (object `input` fills `variables`; `AgentStep.tools` replaces `Prompt.tools`) | v1.12 | Composition, Prompts (variables, tools, `tool_policy`) |
+| Exit gates (`termination.gate`) | v1.12 | Composition, Tools |
 
 ## Next Steps
 

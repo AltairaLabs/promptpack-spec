@@ -9,6 +9,7 @@ This directory holds the cases and their format. It has no runner: each runtime 
 | [`foreach/`](./foreach) | [RFC 0018](../rfcs/0018-foreach.md): `foreach`, and merge order for `parallel` |
 | [`durable-compositions/`](./durable-compositions) | [RFC 0019](../rfcs/0019-durable-compositions.md): events, holds, `timeout`, lost executions and dispatch keys |
 | [`step-prompts/`](./step-prompts) | [RFC 0023](../rfcs/0023-step-prompt-binding.md): how a step's `input` and `tools` reach its prompt |
+| [`exit-gates/`](./exit-gates) | [RFC 0021](../rfcs/0021-agent-exit-gates.md): `termination.gate` on `agent` steps |
 
 ## Format
 
@@ -26,6 +27,8 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 | `completion_order` | No | Order in which concurrent step executions finish |
 | `start_order` | No | Order in which step executions start, `concurrency` at a time |
 | `concurrency` | No | Step executions running at once under `start_order`; 1 if absent |
+| `turns` | No | Replies of each `agent` step's model that would end the step, in order over all attempts, and what the gate call for each one does |
+| `reply_limit` | No | The runtime's own limit on model replies in one attempt |
 | `durations` | No | Seconds each attempt takes on the fake clock; none if absent |
 | `calls` | No | Tool that each attempt calls once before it ends |
 | `holds` | No | Scripted calls the host holds, and how long until each is approved |
@@ -43,6 +46,7 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 | `expect.calls` | No | Times the scripted tool call actually ran, over all attempts |
 | `expect.dispatch_keys` | No | Number of distinct dispatch keys sent |
 | `expect.model_calls` | No | What the step's first model call was given, by step identity: `system`, `user` and `tools`. `null` if the model must not be called |
+| `expect.gate_calls` | No | Arguments of each gate call that ran, in order over all attempts, by step identity |
 | `expect.dispatched_before_suspend` | No | Step executions dispatched before the run first suspends |
 
 Step executions are named by step path, without an attempt number. Only steps that do work (`prompt`, `agent`, `tool`) or wait (`await_event`) are named, not the `foreach` or `parallel` around them.
@@ -55,6 +59,7 @@ Step executions are named by step path, without an attempt number. Only steps th
 | `without_events` | cannot deliver events |
 | `without_timeout` | does not implement `timeout` |
 | `cannot_hold` | cannot keep a held call pending |
+| `without_gates` | does not implement exit gates |
 
 ## Writing a runner
 
@@ -62,13 +67,13 @@ Step executions are named by step path, without an attempt number. Only steps th
 2. Compare values as JSON. Object key order does not matter; array order does. An expected `null` must be present, not missing.
 3. **`completion_order`:** hold each execution until its turn to finish. This needs every listed execution running at once, so set any concurrency limit at least that high, and give the run a time limit so that a runtime that cannot do it fails rather than hangs. If your runtime cannot do that, for example because it runs one at a time, run the fixture under its own schedule. The expected result is the same.
 4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. The first `concurrency` executions start together, so compare them as a set. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
-5. Fail the run if a `prompt`, `agent` or `tool` step execution starts that has neither a scripted output nor a scripted failure.
+5. Fail the run if a `prompt`, `agent` or `tool` step execution starts that has no scripted output, failure or turns.
 6. **Clock:** use a fake clock. It stands still while the run has anything left to do, then moves to the next scripted moment: the end of a duration, an approval, a `timeout` or the wait limit.
 7. **`retry`:** configure the runtime to allow at least two attempts, with no delay between them.
 8. **`calls` and `holds`:** the scripted attempt calls the tool, then returns its scripted output, even if the call was refused. A held call must not run before it is approved.
 9. **`lost`:** the attempt makes its scripted call, then its executor disappears without reporting an outcome.
 10. **`events`:** make the deliveries in order. `when_waiting` means once every step execution it names is waiting. `during` means while that step execution runs; keep it running until the delivery is answered.
-11. **Dispatch keys:** whenever a scripted call runs, also check that the tool implementation could read the key of the attempt that made it, and a call key that no other call in the run has.
+11. **Dispatch keys:** whenever a scripted call or a gate call runs, also check that the tool implementation could read the key of the attempt that made it, and a call key that no other call in the run has.
 12. **`step_output`:** if your runtime returns only the composition's output, you may set the composition's `output` to the step being checked.
 13. **`model_calls`:** prepare the step's model call as you would in production, and replace only the model, which returns the scripted output. Do not replace the whole step. Compare these parts of the first call:
     - `system` is the rendered `system_template`, without anything your runtime adds to it.
@@ -78,8 +83,15 @@ Step executions are named by step path, without an attempt number. Only steps th
 
     Where the fixture says `null` for the whole call, the model must not be called, even though an output is scripted.
 14. **Rewritten packs:** if your runtime or its tooling writes packs, also run the `step-prompts/` fixtures on a copy of the pack that it has loaded and written out. The results must be the same.
+15. **`turns`:** replace only the model and the gate tool, not the whole step. Each time the model is called, it gives the next reply. If the turn has `calls`, that reply also calls the named tool, which succeeds. The gate call for a reply then does what the turn's `gate` says:
+    - `output` is what the gate tool returns, and `error` means that it errors.
+    - `denied` means that the host refuses the call, so the tool does not run.
+    - `held_seconds` is how long the host holds the call before it decides.
 
-Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
+    After a gate that did not pass, also check that its output reached the model. How it is presented is up to your runtime. Check too that a step ends only on a reply the fixture allows: turns after the one that ends the step must not be used.
+16. **`reply_limit`:** set your runtime's own limit on the agent loop so that an attempt stops after this many model replies. One more reply is allowed, because RFC 0020 lets a runtime overrun a limit by one.
+
+Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
 

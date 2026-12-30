@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "PromptPack behavioural conformance fixture",
-  "description": "Format of the fixtures in conformance/ (RFCs 0018, 0019 and 0023). See conformance/README.md.",
+  "description": "Format of the fixtures in conformance/ (RFCs 0018, 0019, 0021 and 0023). See conformance/README.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["description", "pack", "composition", "input", "expect"],
@@ -10,7 +10,7 @@
     "pack": { "type": "string", "description": "Path to the pack, relative to the fixture." },
     "composition": { "type": "string", "description": "Key in the pack's compositions to run." },
     "applies_to": {
-      "enum": ["below_level_4", "without_events", "without_timeout", "cannot_hold"],
+      "enum": ["below_level_4", "without_events", "without_timeout", "cannot_hold", "without_gates"],
       "description": "Run this fixture only on runtimes that lack the named ability. Absent means every runtime."
     },
     "input": { "description": "The composition's input." },
@@ -19,6 +19,36 @@
     "completion_order": { "$ref": "#/$defs/identities", "description": "Order in which concurrent step executions finish." },
     "start_order": { "$ref": "#/$defs/identities", "description": "Order in which step executions start, 'concurrency' at a time." },
     "concurrency": { "type": "integer", "minimum": 2, "description": "Step executions running at once under start_order. Absent means one." },
+    "turns": {
+      "type": "object",
+      "description": "The model's replies that would end each agent step, in order over all attempts, by step identity.",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reply"],
+          "properties": {
+            "reply": { "description": "The reply, as the decoded JSON value when the step has an output_schema, otherwise the text." },
+            "calls": { "type": "string", "description": "Tool the reply also calls, successfully." },
+            "gate": {
+              "type": "object",
+              "description": "What the gate call for this reply does.",
+              "additionalProperties": false,
+              "oneOf": [{ "required": ["output"] }, { "required": ["error"] }, { "required": ["denied"] }],
+              "properties": {
+                "output": { "description": "The gate tool's output." },
+                "error": { "const": true, "description": "The gate tool errors." },
+                "denied": { "const": true, "description": "The host denies the call." },
+                "held_seconds": { "type": "integer", "minimum": 1, "description": "Seconds the host holds the call before it decides." }
+              }
+            }
+          }
+        }
+      }
+    },
+    "reply_limit": { "type": "integer", "minimum": 1, "description": "The runtime's own limit on model replies in one attempt." },
     "durations": {
       "type": "object",
       "additionalProperties": { "type": "integer", "minimum": 1 },
@@ -120,6 +150,11 @@
             ]
           },
           "description": "What the step's first model call was given, by step identity. Null means the model must not be called."
+        },
+        "gate_calls": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "object" } },
+          "description": "Arguments of each gate call that ran, in order over all attempts, by step identity."
         },
         "dispatched_before_suspend": { "$ref": "#/$defs/identities", "description": "Step executions dispatched before the run first suspends." }
       },
