@@ -57,6 +57,7 @@ Each RFC has one of the following statuses:
 |--------|-------|--------|--------|---------|
 | 0019 | [Durable Compositions](0019-durable-compositions.md) | Accepted | Charlie Holland | 2026-11-29 |
 | 0021 | [Agent Step Exit Gates](0021-agent-exit-gates.md) | Accepted | Charlie Holland | 2026-12-01 |
+| 0022 | [`team` Composition Step](0022-team-step.md) | Accepted | Charlie Holland | 2026-12-26 |
 | 0023 | [How a Composition Step Uses Its Prompt](0023-step-prompt-binding.md) | Accepted | Charlie Holland | 2026-12-29 |
 
 ## Process
