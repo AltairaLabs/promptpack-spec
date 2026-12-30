@@ -102,7 +102,7 @@ None of this asks anything of the author. Durable execution engines usually requ
 
 **G3. At most one live execution per identity.** A step execution is live from when it is dispatched to an executor until it ends. At most one execution of an identity MUST be live at a time. The runtime sends a **dispatch key**, derived from the run and the identity, with every dispatch, and sends the same key again whenever it re-dispatches that step execution. A dispatch whose key is already live MUST attach to the live execution rather than start a new one. A dispatch whose key has already ended MUST return the recorded outcome. Each attempt, and each run, has its own key. The runtime MUST make the key available to tool implementations the step calls. Key format and routing are runtime-defined.
 
-Every tool call in one step execution shares its dispatch key, so the runtime MUST also give each call a **call key**: derived from the dispatch key, different for each call, and the same if that call is sent again, for example after a hold. Tool implementations MUST be able to read it. A tool that deduplicates should use the call key.
+Every tool call in one step execution shares its dispatch key, so the runtime MUST also give each call a **call key**: derived from the dispatch key, different for each call, and the same if that call is sent again, for example after a hold. A call key MUST NOT be reused for a different call: if part of an attempt is run again, for example after a provider error, and the model makes a different call in the same place, that call gets a new key. Tool implementations MUST be able to read it. A tool that deduplicates should use the call key.
 
 **G4. A run keeps the definition it started with.** A run MUST NOT continue under a different composition definition from the one it started with. When a pack changes under an in-flight run, a runtime either keeps the old version for that run or fails the run with an explicit error. Which one is runtime-defined.
 
@@ -661,7 +661,7 @@ expect:
 | A `parallel` branch that depends on a held step outside it | Starts only after that step completes; its sibling branch does not wait |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
 | Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
-| Call key | Distinct per tool call in an attempt, the same if the call is sent again, passed to the tool |
+| Call key | Distinct per tool call in an attempt, the same if the call is sent again, never reused for a different call, passed to the tool |
 | `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |
 | `await_event` or `timeout` on a runtime without it | Rejected at load; no step runs |
 
@@ -703,6 +703,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
 - **2026-12-28:** Behavioural conformance fixtures added in `conformance/durable-compositions/`. No change to the design.
 - **2026-12-30:** Each tool call gets its own call key, because calls in one attempt share the dispatch key and a tool deduplicating on it could skip a different call. Corrected the claim that deduplicating on the dispatch key prevents a double effect on retry: each attempt has its own key.
+- **2026-12-30:** A call key is never reused for a different call, so a key made only from the call's position is not enough.
 
 ## References
 
