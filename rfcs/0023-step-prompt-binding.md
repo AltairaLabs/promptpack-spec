@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-29
-- **Updated:** 2026-12-29
+- **Updated:** 2026-12-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** —
 
@@ -38,14 +38,14 @@ These rules apply to `prompt` and `agent` steps, including `parallel` branches a
 2. **The rest is the user message.** Keys that name no declared variable are sent together as one JSON object in the user message. If there are none, `input` adds no user message, and how the runtime starts the model's turn is runtime-defined.
 3. **String input is the user message.** This holds even if the reference resolves to an object. Which variables a step fills is therefore visible in the pack, and never depends on the keys in run-time data.
 4. **The step wins.** A value from `input` replaces one the runtime would otherwise supply, such as a `binding` or a `default`.
-5. **RFC 0003 still applies.** Values are checked against the variable's `type` and `validation`. If a value does not conform, or a required variable has no value, the step fails before the model is called.
+5. **RFC 0003 still applies.** Values are checked against the variable's `type` and `validation`. If a value does not conform, or a required variable has no value, the step fails before the model is called. An empty string is a value, so it satisfies `required`. A prompt that needs text can reject it with `validation`.
 6. **Rendering.** A string is inserted as is. Any other value is inserted as JSON.
 
 `{{input}}` has no special meaning. It is a placeholder like any other, and needs a declared variable called `input`.
 
 ### Tools
 
-1. **Step list present.** The step gets exactly the tools in `AgentStep.tools`. The prompt does not need to list them. An empty list means no tools.
+1. **Step list present.** The step gets exactly the tools in `AgentStep.tools`. The prompt does not need to list them. An empty list means no tools, so a tool that rewrites a pack MUST keep `tools: []` and not drop it as empty.
 2. **Step list absent.** The step gets the tools in `Prompt.tools`.
 3. **Policy still applies.** The prompt's `tool_policy`, including its `blocklist`, and any host policy apply in both cases.
 
@@ -148,7 +148,7 @@ Rejected: the keys of run-time data would then decide what goes into the system 
 
 ### Alternative 3: A Tool Must Be in Both Lists
 
-This is what PromptKit does. Rejected: the step's list could then only narrow the prompt's, so a prompt shared by several steps would have to list every tool any of them needs.
+PromptKit did this before v2.30.0. Rejected: the step's list could then only narrow the prompt's, so a prompt shared by several steps would have to list every tool any of them needs.
 
 ## Adoption Strategy
 
@@ -188,9 +188,10 @@ None.
 | String input resolving to an object with a matching key | User message; the variable is not filled |
 | Key matches a variable that has a `default` | The step's value is used |
 | Required variable not filled, or value of the wrong type | Step fails; the model is not called |
+| Required variable filled with an empty string | The step runs, unless `validation` rejects it |
 | Step lists a tool its prompt does not | The step gets the tool |
 | Step has no `tools` | The step gets the prompt's tools |
-| Step has `tools: []` | The step gets no tools |
+| Step has `tools: []` | The step gets no tools, including after the pack is loaded and written out again |
 | Step lists a tool on the prompt's `blocklist` | The step does not get the tool |
 
 ---
@@ -198,6 +199,7 @@ None.
 ## Revision History
 
 - **2026-12-29:** Initial draft.
+- **2026-12-30:** An empty string is a value. `tools: []` must survive a rewrite of the pack. Updated what PromptKit does.
 
 ## References
 
