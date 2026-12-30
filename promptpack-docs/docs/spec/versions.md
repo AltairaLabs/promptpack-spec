@@ -17,8 +17,10 @@ The PromptPack specification evolves over time. This page helps you find the rig
 - **Step input fills prompt variables** ([RFC-0023](/docs/rfcs/step-prompt-binding)) — when a `prompt` or `agent` step's `input` is written as an object, its keys fill the variables its prompt declares. Other keys, and string inputs, go in the user message
 - **A step's `tools` list decides** — an `agent` step with a `tools` list gets exactly those tools, whether or not its prompt lists them. Without a list it gets its prompt's tools, and `tools: []` means none. `tool_policy` still applies
 - **`{{input}}` is an ordinary placeholder** — published examples used it without declaring it. They no longer do
+- **Exit gates** ([RFC-0021](/docs/rfcs/agent-exit-gates)) — `termination.gate` names a tool and a predicate. The runtime calls the tool each time an `agent` step would end. If the check fails, the tool's output goes back to the model and the loop continues
+- **What an `agent` step outputs** — the model's final reply, never tool arguments or results
 
-There are no new fields: every v1.11.x pack is a valid v1.12.0 pack. Some can behave differently; see the [migration notes](#migration-from-v1110-to-v1120).
+`gate` is the only new field, and it is optional: every v1.11.x pack is a valid v1.12.0 pack. Some can behave differently; see the [migration notes](#migration-from-v1110-to-v1120).
 
 ### Also in v1.11 (v1.11.0)
 
@@ -354,6 +356,8 @@ No pack becomes invalid, but check packs with compositions:
 1. **Object `input`.** If a key matches a variable the prompt declares, its value now goes in the template, not the user message. Rename one of them to keep it in the user message.
 2. **`tools` on `agent` steps.** A step now gets every tool it lists, even one its prompt does not list. A step with no list gets its prompt's tools. Remove a tool from the list, or use `tools: []`, to withhold it.
 3. **`{{input}}`.** Replace it with declared variables, or remove it where the input is the user message.
+
+**Runtimes that execute compositions** should run exit gates, or reject a composition that uses one at load time.
 
 See [How a step uses its prompt](./schema-guide#how-a-step-uses-its-prompt-v1120) and [RFC-0023](/docs/rfcs/step-prompt-binding).
 
@@ -881,7 +885,7 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 - Your flows are conversational/event-driven and don't need procedural step graphs
 - Prefer maximum stability
 
-**Recommendation:** Use v1.12.0 for all new projects. It defines how composition steps use their prompts, on top of v1.11 `foreach` and durable compositions, v1.10 runtime resource policy, v1.9 provider references, v1.8 governance obligations, recurring reviews and independence requirements, v1.7.0 workflow state `control`, v1.6.0 governance declarations, v1.5.x provider requirements and workflow composition, and the full v1.4 workflow, agent-loop, and agent model. Note the [deprecations](#deprecations).
+**Recommendation:** Use v1.12.0 for all new projects. It defines how composition steps use their prompts and adds exit gates, on top of v1.11 `foreach` and durable compositions, v1.10 runtime resource policy, v1.9 provider references, v1.8 governance obligations, recurring reviews and independence requirements, v1.7.0 workflow state `control`, v1.6.0 governance declarations, v1.5.x provider requirements and workflow composition, and the full v1.4 workflow, agent-loop, and agent model. Note the [deprecations](#deprecations).
 
 ---
 
@@ -889,7 +893,7 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
-| v1.12.0 | Dec 2026 | How a composition step uses its prompt: object `input` fills declared variables, and an `agent` step's `tools` list replaces its prompt's |
+| v1.12.0 | Dec 2026 | How a composition step uses its prompt: object `input` fills declared variables, and an `agent` step's `tools` list replaces its prompt's. Exit gates (`termination.gate`) |
 | v1.11.0 | Dec 2026 | `foreach` steps, normative merge order, and durable compositions: `await_event`, `timeout`, `durable` |
 | v1.10.0 | Dec 2026 | Resource limits are runtime policy: spend-cap fields deprecated, `budget_exhausted` runtime rules, optional `agent` `termination` |
 | v1.9.0 | Oct 2026 | Provider references: `provider` on prompts and composition `prompt`/`agent` steps |

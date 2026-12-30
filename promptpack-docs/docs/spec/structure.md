@@ -480,7 +480,7 @@ Two amendments make this work, both fully backward compatible:
 A composition is a directed **acyclic** graph of typed steps. The specification defines seven step kinds:
 
 - **`prompt`** — a one-shot model call against a `prompt_task`, with an optional `output_schema`. No tool calls.
-- **`agent`** — a *bounded LLM-tool loop* over the step's `tools` list, or its prompt's if it has none. Ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. The runtime bounds the loop.
+- **`agent`** — a *bounded LLM-tool loop* over the step's `tools` list, or its prompt's if it has none. Ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. From v1.12.0, an [exit gate](./schema-guide#exit-gates-v1120) can require a tool check, such as passing tests, before it ends. The runtime bounds the loop.
 - **`tool`** — a deterministic tool invocation called directly by the runtime (not via an LLM tool-call decision).
 - **`branch`** — picks `then`/`else` based on a constrained `predicate` (no expression language).
 - **`parallel`** — a static fan-out of **≥2 branches** merged by a declared `reduce` strategy (`append` / `replace` / `barrier`).

@@ -106,6 +106,26 @@ An agent step runs an LLM with the tools in its `tools` list, or its prompt's `t
 }
 ```
 
+To require a check before the step ends, add an exit gate *(v1.12+)*. The runtime runs the tool each time the model tries to finish, and sends a failed result back to the model:
+
+```json
+{
+  "id": "build",
+  "kind": "agent",
+  "prompt_task": "coder",
+  "output_schema": "schemas/change.json",
+  "termination": {
+    "gate": {
+      "tool": "run_tests",
+      "args": { "workdir": "${candidate.workdir}" },
+      "pass": { "path": "${gate.output.failed}", "op": "equals", "value": 0 }
+    }
+  }
+}
+```
+
+`${candidate}` is the reply the step would end with. See [Exit gates](/docs/spec/schema-guide#exit-gates-v1120).
+
 ### `tool` — deterministic call
 
 The runtime calls the tool directly (not via an LLM tool-call decision):
@@ -356,6 +376,7 @@ A document analyzer that classifies and routes to a type-specific extractor:
 - [ ] Every `${...}` path resolves to `input` or a prior step's `output`
 - [ ] No deprecated limits: `termination.max_steps`, `retry.max_attempts` *(v1.10+)*
 - [ ] Every placeholder in a step's prompt has a declared variable, and every required variable gets a value *(v1.12+)*
+- [ ] Each `gate` names a tool in `tools` and has a `pass`, and no step or `as` name is `gate` or `candidate` *(v1.12+)*
 - [ ] Each `parallel` step has ≥2 branches and a `reduce`
 - [ ] Each `branch` predicate uses the constrained shape (no free-form expressions)
 - [ ] A `foreach` with `barrier` has a `key`, and its `as` name is not a step ID *(v1.11+)*

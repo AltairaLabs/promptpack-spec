@@ -907,7 +907,7 @@ A **bounded LLM-tool loop** (distinct in name only from RFC 0007 `agents`).
 |-------|------|----------|-------------|
 | `kind` | string | **Yes** | Constant `"agent"`. |
 | `prompt_task` | string | **Yes** | Reference to a key in the pack's `prompts` object. |
-| `termination` | [TerminationPredicate](#terminationpredicate) | No | An additional condition under which the loop exits. With or without it, the step ends when the model responds without tool calls. Optional since v1.10.0; the runtime bounds the loop. |
+| `termination` | [TerminationPredicate](#terminationpredicate) | No | An additional condition under which the loop exits. With or without it, the step ends when the model responds without tool calls, subject to its [exit gate](#exit-gates-v1120) if it has one. Optional since v1.10.0; the runtime bounds the loop. |
 | `input` | [StepInput](#stepinput) | No | Input binding. An object [fills the prompt's variables](#how-a-step-uses-its-prompt-v1120). |
 | `provider` | string | No | Key of the [provider requirement](#provider-references-v190) that runs this step, overriding the `prompt_task`'s `provider`. *(v1.9.0+)* |
 | `tools` | string[] | No | Exactly the tools this step gets, [whether or not its prompt lists them](#how-a-step-uses-its-prompt-v1120). Absent means the prompt's `tools`; `[]` means none. Each must resolve to a key in the pack's `tools`. |
@@ -1061,12 +1061,53 @@ Declarative annotations on a step. Semantics of `retry` and `eval` are runtime-d
 
 ### TerminationPredicate
 
-An optional further way for an `agent` step to end. A response without tool calls always ends the step. `{}` is the same as no `termination`.
+An optional further way for an `agent` step to end. A response without tool calls also ends the step. With a `gate`, the step ends either way only if the gate passes. `{}` is the same as no `termination`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `max_steps` | integer | No | **Deprecated in v1.10.0, removed in v2.0.0** (RFC 0020). Formerly the maximum loop iterations. |
 | `tool_called` | string | No | Tool name; the step also ends when the model successfully calls this tool. |
+| `gate` | [ExitGate](#exit-gates-v1120) | No | A check that must pass before the step ends. *(v1.12.0+)* |
+
+An `agent` step's output is the model's final reply: parsed as JSON when the step has an `output_schema`, otherwise the text. Tool arguments and results are never the output. A step that ends on `tool_called` ends with the reply that made the call, which is often empty, so a step whose output matters should end by replying instead.
+
+### Exit gates *(v1.12.0+)*
+
+A gate is a deterministic check on when an `agent` step may finish, such as "the tests pass" ([RFC-0021](/docs/rfcs/agent-exit-gates)). Each time the step would end, the runtime calls the gate's tool and evaluates `pass` against its output.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `tool` | string | **Yes** | Key in the pack's `tools`. The runtime calls it directly, as for a `tool` step. |
+| `args` | object | No | Argument bindings. May also reference `${candidate}` and `${candidate.X}`. |
+| `pass` | [Predicate](#predicate) | **Yes** | May also reference `${gate.output.X}` and `${candidate.X}`. |
+
+`${candidate}` is the output the step would have if it ended now. Without an `output_schema` it is text, so only `${candidate}` itself is valid.
+
+```yaml
+- id: build
+  kind: agent
+  prompt_task: coder              # replies with { workdir, summary }
+  output_schema: schemas/change.json
+  termination:
+    gate:
+      tool: run_tests
+      args: { workdir: "${candidate.workdir}" }
+      pass: { path: "${gate.output.failed}", op: equals, value: 0 }
+```
+
+| Result | What happens |
+|---|---|
+| The tool succeeds and `pass` is true | The step ends with the candidate as its output. |
+| The tool succeeds and `pass` is false | The tool's output goes back to the model and the loop continues. |
+| The tool errors, or `pass` compares a value the output does not have | The step fails. `retry` applies. |
+| The host refuses the gate call | The step fails, says that the call was denied, and is not retried. |
+
+- Gate calls count against the runtime's limits. A step whose gate never passes fails as `budget_exhausted`, and the failure should include the last gate output.
+- The model is not offered the gate tool unless the step also gets it as a tool.
+- A host may hold a gate call. The step then waits, and its `timeout` includes that time.
+- A `tool_called` tool runs before the gate, and may run again after each failed gate. Use one with no lasting effect, such as `submit`, and do the lasting work in a later step.
+- In a composition with a gate, no step ID and no `foreach` `as` name may be `gate` or `candidate`.
+- A runtime that executes compositions but does not implement gates MUST reject a composition that uses one, at load time. Runtimes older than v1.12.0 may ignore the gate instead.
 
 ### StepInput
 
