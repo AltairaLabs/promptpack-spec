@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-10-07
-- **Updated:** 2026-10-08
+- **Updated:** 2026-12-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -192,13 +192,13 @@ prompts:
     name: Classify request
     version: 1.0.0
     provider: triage
-    system_template: "Customer message: {{input}}"
+    system_template: "Classify the customer's message."
   refund_reply:
     id: refund_reply
     name: Refund reply
     version: 1.0.0
     provider: drafter
-    system_template: "Write a refund confirmation for: {{input}}"
+    system_template: "Write a refund confirmation for the customer's message."
   support_agent:
     id: support_agent
     name: Support agent
@@ -321,6 +321,7 @@ None remain. Resolved at implementation (v1.9.0):
 
 - **2026-10-07:** Initial draft.
 - **2026-10-08:** Implemented in spec v1.9.0. `provider` added to `Prompt`, `PromptStep` and `AgentStep`; `PromptStep` described as a one-shot model invocation. The step override ships; the other unresolved questions are resolved without schema changes (see Unresolved Questions).
+- **2026-12-30:** The example prompts no longer use an undeclared `{{input}}` ([RFC 0023](./0023-step-prompt-binding.md)). No change to the design.
 
 ## References
 

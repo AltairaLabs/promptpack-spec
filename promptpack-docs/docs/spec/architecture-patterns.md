@@ -257,6 +257,54 @@ The `orchestration` value chooses the shape of a state's flow:
 
 Steps in one composition need not share a model. A ticket-handling composition can classify the request on a fast typed classifier (a `prompt` step whose prompt names `provider: triage` and whose `output_schema` has only enumerated, bounded and boolean leaves), branch on the result, draft the routine reply on a cheap model (`provider: drafter`), and escalate the rest to an `agent` step on the primary model. The pack names keys, not vendors: a host that binds `triage` to an LLM with structured output runs the same composition unchanged.
 
+### Choosing a fan-out: `parallel` or `foreach` *(v1.11.0+)*
+
+Are the branches written in the pack, or derived from the input? Use `parallel` for a fixed set of different pieces of work, such as four extractors over one document. Use `foreach` for the same work over a list, such as one builder per service. For several pieces of work per element, make the `foreach` inner step a `parallel`. Both merge in a fixed order, so results never depend on scheduling.
+
+### Waiting for people *(v1.11.0+)*
+
+A release pipeline builds each service, reviews the results, waits for a sign-off, then merges:
+
+```mermaid
+flowchart LR
+  builds["builds<br/>(foreach)"] --> review["review<br/>(parallel)"]
+  review --> approval["approval<br/>(await_event)"]
+  approval --> merge["merge<br/>(agent)"]
+```
+
+The [full pack](./examples#durable-release-pipeline-v1110) sets `durable: true`, because the approval can outlast a deploy. There are two ways to get a person's approval:
+
+| Use | When |
+|-----|------|
+| An `await_event` step | The approval is part of the pipeline, and later steps may read its payload, such as who approved |
+| Host policy that holds a call | A rule about a kind of action, such as "every pull request needs sign-off". The pack can state that it expects this with `autonomy_level: acts_with_approval` |
+
+To escalate when nobody answers, give the wait a `timeout`. It always names the step to run instead; a plain limit on how long a step may take or wait belongs in runtime configuration:
+
+```yaml
+- id: approval
+  kind: await_event
+  event: release_approved
+  payload_schema: schemas/approval.json
+  modifiers:
+    timeout: { seconds: 86400, on_timeout: escalate }
+
+- id: escalate                       # runs only if the timeout expires
+  kind: tool
+  tool: notify_escalation
+
+- id: escalated_approval
+  kind: await_event
+  depends_on: [escalate]
+  event: release_approved_escalated
+  payload_schema: schemas/approval.json
+
+- id: merge                          # runs after either path
+  kind: agent
+  prompt_task: merger
+  depends_on: [approval, escalated_approval]
+```
+
 ### Composition vs Agent Loop
 
 Both express multi-step work, but at different layers and for different shapes:
@@ -264,7 +312,7 @@ Both express multi-step work, but at different layers and for different shapes:
 | Aspect | Agent Loop (v1.4) | Composition (v1.5) |
 |--------|-------------------|---------------------|
 | **Layer** | Workflow state machine (cycles via `on_event` + `max_visits`) | A step graph inside one workflow state |
-| **Flow shape** | Cyclic — revisit a state until success/guard | Acyclic — sequential, branch, static parallel |
+| **Flow shape** | Cyclic — revisit a state until success/guard | Acyclic — sequential, branch, static parallel, `foreach` over a list |
 | **Control** | LLM/system emits events to transition | Declarative graph; conditionals via constrained predicates |
 | **Best for** | Self-correcting loops (codegen + tests, critique cycles) | Procedural pipelines (classify → extract → synthesize) |
 
@@ -295,6 +343,10 @@ v1.4 packs are valid v1.5 packs unchanged. Composition is opt-in: a state only b
 | Obligations, reviews, independence (`governance.obligations`, `reviews`, `independent_of`) | v1.8 | Validators (by `id`), Evals (by `id`), Agents |
 | Policy annotation (`extensions` on decision points) | v1.8 | Prompts, Validators, Evals, Agents, Workflow, Composition |
 | Provider references (`Prompt.provider`, `PromptStep.provider`, `AgentStep.provider`) | v1.9 | Provider Requirements (keys), Workflow and Agents (inherit via the prompt), Composition (per-step override) |
+| Fan-out over a list (`foreach`) | v1.11 | Composition, Evals (on the merged output) |
+| Durable compositions (`durable`, `await_event`, `timeout`) | v1.11 | Composition, Governance (`acts_with_approval`) |
+| Step prompt binding (object `input` fills `variables`; `AgentStep.tools` replaces `Prompt.tools`) | v1.12 | Composition, Prompts (variables, tools, `tool_policy`) |
+| Exit gates (`termination.gate`) | v1.12 | Composition, Tools |
 
 ## Next Steps
 
@@ -304,4 +356,4 @@ v1.4 packs are valid v1.5 packs unchanged. Composition is opt-in: a state only b
 - **Add skills**: [How to Add Skills](/docs/guides/add-skills)
 - **Add quality monitoring**: [How to Add Evals](/docs/guides/add-evals)
 - **See full examples**: [Real-World Examples](/docs/spec/examples)
-- **Design rationale**: [RFC 0005: Workflow Extension](/docs/rfcs/workflow-extension) · [RFC 0007: Agents Extension](/docs/rfcs/agents-extension) · [RFC 0006: Evals Extension](/docs/rfcs/evals-extension) · [RFC 0009: Agent Loop Extension](/docs/rfcs/agent-loops) · [RFC 0010: Workflow Composition](/docs/rfcs/workflow-composition)
+- **Design rationale**: [RFC 0005: Workflow Extension](/docs/rfcs/workflow-extension) · [RFC 0007: Agents Extension](/docs/rfcs/agents-extension) · [RFC 0006: Evals Extension](/docs/rfcs/evals-extension) · [RFC 0009: Agent Loop Extension](/docs/rfcs/agent-loops) · [RFC 0010: Workflow Composition](/docs/rfcs/workflow-composition) · [RFC 0018: `foreach`](/docs/rfcs/foreach) · [RFC 0019: Durable Compositions](/docs/rfcs/durable-compositions)

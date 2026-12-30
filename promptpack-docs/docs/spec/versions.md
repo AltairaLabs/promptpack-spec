@@ -6,13 +6,34 @@ sidebar:
 
 The PromptPack specification evolves over time. This page helps you find the right version of the spec for your needs.
 
-## Current Version: v1.10.0
+## Current Version: v1.12.0
 
 **Status:** current
 **Released:** December 2026
-**Schema:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
+**Schema:** `https://promptpack.org/schema/v1.12.0/promptpack.schema.json`
 
-### What's New in v1.10.0
+### What's New in v1.12.0
+
+- **Step input fills prompt variables** ([RFC-0023](/docs/rfcs/step-prompt-binding)) — when a `prompt` or `agent` step's `input` is written as an object, its keys fill the variables its prompt declares. Other keys, and string inputs, go in the user message
+- **A step's `tools` list decides** — an `agent` step with a `tools` list gets exactly those tools, whether or not its prompt lists them. Without a list it gets its prompt's tools, and `tools: []` means none. `tool_policy` still applies
+- **`{{input}}` is an ordinary placeholder** — published examples used it without declaring it. They no longer do
+- **Exit gates** ([RFC-0021](/docs/rfcs/agent-exit-gates)) — `termination.gate` names a tool and a predicate. The runtime calls the tool each time an `agent` step would end. If the check fails, the tool's output goes back to the model and the loop continues
+- **What an `agent` step outputs** — the model's final reply, never tool arguments or results
+
+`gate` is the only new field, and it is optional: every v1.11.x pack is a valid v1.12.0 pack. Some can behave differently; see the [migration notes](#migration-from-v1110-to-v1120).
+
+### Also in v1.11 (v1.11.0)
+
+- **`foreach` step** ([RFC-0018](/docs/rfcs/foreach)) — runs one inner step per element of a list resolved at run time, with optional `key` and `max_items`. Each iteration has a stable identity, such as `builds[api]`
+- **Merge order is normative** — `parallel` merges in branch order and `foreach` in item order, never completion order. `append` gives one element per output and does not splice arrays; `replace` takes the last position. This binds every runtime that executes compositions
+- **`await_event` step** ([RFC-0019](/docs/rfcs/durable-compositions)) — waits for a named external event and outputs its payload. It replaces the `pause` kind RFC 0010 reserved
+- **`timeout` modifier** — a deadline on a top-level step, waiting included, with a required `on_timeout` step to run if it is missed. Plain time limits stay runtime policy
+- **`durable: true`** — the run must survive runtime restarts. A runtime that cannot guarantee that (below the new Level 4) MUST reject the pack at load time
+- **Run guarantees** — for every composition: stable step identities, final outputs, at most one live execution per identity, and no definition change mid-run. A step whose call the host holds for approval waits instead of failing
+
+All additions are optional: every v1.10.x pack is a valid v1.11.0 pack.
+
+### Also in v1.10 (v1.10.0)
 
 - **Resource Limits Are Runtime Policy** ([RFC-0020](/docs/rfcs/runtime-resource-policy)) — the pack fields that cap spend are deprecated: `WorkflowBudget` (`engine.budget`), `tool_policy.max_rounds`, `tool_policy.max_tool_calls_per_turn`, `TerminationPredicate.max_steps` and `retry.max_attempts`. The right number depends on the model, the deployment and the workload, which the operator knows and the pack author does not
 - **Runtime rules** — a runtime MUST bound every loop it executes (tool loops, `agent` steps, workflow cycles, step retries), MUST report a stop at a limit as error kind `budget_exhausted`, MUST NOT overrun a limit by more than one model round-trip or tool call, MUST NOT use a deprecated field as a limit unless an operator setting says to, and MUST NOT retry an attempt that failed as `budget_exhausted`
@@ -102,11 +123,31 @@ All fields are optional and additive. Packs written against v1.5.x remain valid 
 - **`prompt_task` is now optional** — required for non-composition states, omitted in `composition` mode
 - Fully backward compatible — packs that don't use `compositions` are unaffected
 
-[View v1.10.0 Spec →](./overview)
+[View v1.12.0 Spec →](./overview)
 
 ---
 
 ## Previous Versions
+
+### v1.11.0
+
+**Status:** stable
+**Released:** December 2026
+**Schema:** `https://promptpack.org/schema/v1.11.0/promptpack.schema.json`
+
+- `foreach` steps, normative merge order, and durable compositions (`await_event`, `timeout`, `durable`)
+
+[View v1.11.0 Spec →](./v1.11.0/overview)
+
+### v1.10.0
+
+**Status:** stable
+**Released:** December 2026
+**Schema:** `https://promptpack.org/schema/v1.10.0/promptpack.schema.json`
+
+- Resource limits are runtime policy: spend-cap fields deprecated; runtimes bound every loop and report `budget_exhausted`
+
+[View v1.10.0 Spec →](./v1.10.0/overview)
 
 ### v1.9.0
 
@@ -284,7 +325,9 @@ The foundational release of PromptPack.
 
 | Version | Status | Support Level | End of Life |
 |---------|--------|---------------|-------------|
-| v1.10.0 | current | Full support | - |
+| v1.12.0 | current | Full support | - |
+| v1.11.0 | stable | Security fixes only | TBD |
+| v1.10.0 | stable | Security fixes only | TBD |
 | v1.9.0 | stable | Security fixes only | TBD |
 | v1.8.1 | stable | Security fixes only | TBD |
 | v1.8.0 | superseded | Upgrade to v1.8.1 | - |
@@ -305,6 +348,31 @@ The foundational release of PromptPack.
 - **End of Life**: No further updates
 
 ---
+
+## Migration from v1.11.0 to v1.12.0
+
+No pack becomes invalid, but check packs with compositions:
+
+1. **Object `input`.** If a key matches a variable the prompt declares, its value now goes in the template, not the user message. Rename one of them to keep it in the user message.
+2. **`tools` on `agent` steps.** A step now gets every tool it lists, even one its prompt does not list. A step with no list gets its prompt's tools. Remove a tool from the list, or use `tools: []`, to withhold it.
+3. **`{{input}}`.** Replace it with declared variables, or remove it where the input is the user message.
+
+**Runtimes that execute compositions** should run exit gates, or reject a composition that uses one at load time.
+
+See [How a step uses its prompt](./schema-guide#how-a-step-uses-its-prompt-v1120) and [RFC-0023](/docs/rfcs/step-prompt-binding).
+
+## Migration from v1.10.0 to v1.11.0
+
+**No migration required for packs.** You may replace a fan-out unrolled into a fixed `parallel` with a `foreach`, and fold a pipeline split across workflow states to wait for approval into one composition.
+
+**Runtimes that execute compositions** should check that they:
+
+1. Merge in position order, with `append` giving one element per output and `replace` taking the last position.
+2. Execute `foreach`, `await_event` and `timeout`, or reject packs that use them at load time.
+3. Reject `durable: true` at load time unless runs survive restarts.
+4. Meet run guarantees G1 to G4, and let a step wait on a held call or refuse the call.
+
+See [Run guarantees](./schema-guide#run-guarantees-v1110), [RFC-0018](/docs/rfcs/foreach) and [RFC-0019](/docs/rfcs/durable-compositions).
 
 ## Migration from v1.9.0 to v1.10.0
 
@@ -817,7 +885,7 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 - Your flows are conversational/event-driven and don't need procedural step graphs
 - Prefer maximum stability
 
-**Recommendation:** Use v1.9.0 for all new projects. It's backward compatible and adds provider references, on top of v1.8 governance obligations, recurring reviews and independence requirements, v1.7.0 workflow state `control`, v1.6.0 governance declarations, v1.5.x provider requirements and workflow composition, and the full v1.4 workflow, agent-loop, and agent model. Note its one deprecation: `Validator.fail_on_violation` is ignored from v1.7.0 and removed in v2.0.0.
+**Recommendation:** Use v1.12.0 for all new projects. It defines how composition steps use their prompts and adds exit gates, on top of v1.11 `foreach` and durable compositions, v1.10 runtime resource policy, v1.9 provider references, v1.8 governance obligations, recurring reviews and independence requirements, v1.7.0 workflow state `control`, v1.6.0 governance declarations, v1.5.x provider requirements and workflow composition, and the full v1.4 workflow, agent-loop, and agent model. Note the [deprecations](#deprecations).
 
 ---
 
@@ -825,6 +893,8 @@ See [RFC-0004: Multimodal Support](/docs/rfcs/multimodal-support) for details.
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
+| v1.12.0 | Dec 2026 | How a composition step uses its prompt: object `input` fills declared variables, and an `agent` step's `tools` list replaces its prompt's. Exit gates (`termination.gate`) |
+| v1.11.0 | Dec 2026 | `foreach` steps, normative merge order, and durable compositions: `await_event`, `timeout`, `durable` |
 | v1.10.0 | Dec 2026 | Resource limits are runtime policy: spend-cap fields deprecated, `budget_exhausted` runtime rules, optional `agent` `termination` |
 | v1.9.0 | Oct 2026 | Provider references: `provider` on prompts and composition `prompt`/`agent` steps |
 | v1.8.1 | Oct 2026 | `reviews[].cadence` pattern made RE2-compatible (Go validators can load the schema) |

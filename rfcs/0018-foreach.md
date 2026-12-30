@@ -1,9 +1,9 @@
 # RFC 0018: `foreach` Composition Step
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-11-29
+- **Updated:** 2026-12-28
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -69,7 +69,6 @@ A `foreach` step has four parts:
     prompt_task: builder
     input: "${service}"
     output_schema: build_report
-    termination: { tool_called: submit_build }
   reduce: { strategy: append, into: reports }
 ```
 
@@ -268,7 +267,7 @@ Static rules. JSON Schema covers 1 to 3; validators enforce the rest, as they do
 2. The inner step MUST NOT have `id` or `depends_on`, and MUST NOT be a `branch` or a `foreach`.
 3. `max_items`, when present, MUST be a positive integer.
 4. No `foreach` may appear anywhere inside another `foreach`'s inner step, including as a branch of a `parallel` inner step.
-5. `as` MUST NOT equal `input` or the ID of any step in the composition.
+5. `as` MUST NOT equal `input` or the ID of any step in the composition, including `parallel` branches at any depth.
 6. A reference that starts with an `as` binding MUST appear only inside that `foreach`'s inner step or its `key`.
 7. `key`, when present, MUST start with the `foreach`'s `as` binding. A key that does not depend on the element cannot be unique.
 8. `items` MUST NOT reference the `foreach`'s own `as` binding, its own output, or the output of any step that does not complete before it.
@@ -328,18 +327,16 @@ compositions:
           kind: agent
           prompt_task: builder
           input: "${service}"
-          tools: [repo_checkout, build_run, submit_build]
+          tools: [repo_checkout, build_run]
           output_schema: schemas/build-report.json
-          termination: { tool_called: submit_build }
           modifiers:
-            retry: { max_attempts: 2 }
+            retry: {}
         reduce: { strategy: append, into: reports }
 
       - id: review
         kind: agent
         prompt_task: reviewer
         input: "${builds.output.reports}"
-        termination: { max_steps: 20 }
 ```
 
 With `services: [{name: api}, {name: web}, {name: db}]`, the iterations are `builds[api]`, `builds[web]` and `builds[db]`. However they are scheduled, `${builds.output.reports}` is `[report(api), report(web), report(db)]`.
@@ -462,12 +459,12 @@ Runtimes check two things: that `append` produces one element per output and `re
 ## Implementation Plan
 
 1. **Spec (the implementation PR for this RFC)**
-   - [ ] `ForeachStep` and `ForeachInnerStep` in `schema/promptpack.schema.json`; `Step.oneOf` and the reducer descriptions amended; minor version bump.
-   - [ ] Cross-language fixtures for the new shapes in `xlang-check/fixtures/`.
-   - [ ] Behavioural conformance fixtures (below).
-   - [ ] Spec docs and the RFC 0010 Revision History line.
+   - [x] `ForeachStep` and `ForeachInnerStep` in `schema/promptpack.schema.json`; `Step.oneOf` and the reducer descriptions amended; minor version bump.
+   - [x] Cross-language fixtures for the new shapes in `xlang-check/fixtures/`.
+   - [x] Behavioural conformance fixtures (below), added after v1.11.0.
+   - [x] Spec docs and the RFC 0010 Revision History line.
 2. **Reference runtime (informational)**
-   - [ ] PromptKit: `foreach` in the composition engine and validator, including the `${as}` binding scope and iteration identity in the recorder.
+   - [x] PromptKit: `foreach` in the composition engine and validator, including the `${as}` binding scope and iteration identity in the recorder.
    - [ ] Compiler support for authoring configs that produce `foreach`.
 
 ## Testing Strategy
@@ -483,20 +480,27 @@ Validator fixtures (not expressible in JSON Schema): `barrier` without `key`; `k
 
 ### Behavioural Conformance Fixtures
 
-Each fixture is a pack, an input, a scripted output per step identity, and the expected result. A fixture may force a completion order, so that one fixture proves the result does not depend on it:
+The fixtures are in [`conformance/foreach/`](https://github.com/AltairaLabs/promptpack-spec/tree/main/conformance/foreach), and [`conformance/README.md`](https://github.com/AltairaLabs/promptpack-spec/blob/main/conformance/README.md) defines the format. Each one is a pack, an input, a scripted output per step identity, and the expected result. A fixture may force a completion order, so that one fixture proves the result does not depend on it:
 
 ```yaml
-composition: build_release
+description: append merges in item order when the last item finishes first.
+pack: pack.yaml
+composition: append
 input:
-  services: [{ name: api }, { name: web }, { name: db }]
-outputs:                            # scripted, keyed by step identity
-  "builds[api]": { service: api, ok: true }
-  "builds[web]": { service: web, ok: true }
-  "builds[db]":  { service: db,  ok: false }
-completion_order: ["builds[db]", "builds[api]", "builds[web]"]
+  services:
+    - { name: api, repo: r/api }
+    - { name: web, repo: r/web }
+    - { name: db, repo: r/db }
+outputs:
+  "builds[api]": { service: api }
+  "builds[web]": { service: web }
+  "builds[db]": { service: db }
+completion_order: ["builds[db]", "builds[web]", "builds[api]"]
 expect:
+  status: succeeded
+  started: ["builds[api]", "builds[web]", "builds[db]"]
   step_output:
-    builds: { reports: [{ service: api, ok: true }, { service: web, ok: true }, { service: db, ok: false }] }
+    builds: { reports: [{ service: api }, { service: web }, { service: db }] }
 ```
 
 Cases:
@@ -511,9 +515,16 @@ Cases:
 | Empty list, each strategy | `[]`, `null`, `{}`; step succeeds |
 | List longer than `max_items` | Step fails; no iteration identity is started |
 | Duplicate key | Step fails; no iteration identity is started |
+| Key resolves to an empty string | Step fails; no iteration identity is started |
 | `items` resolves to an object | Step fails |
 | One iteration fails, sequential execution | Later iterations are not started; step fails |
+| One iteration fails while another runs | No further iteration starts, even when the running one finishes; step fails |
+| A later step reads the merged output | It receives the merged list |
+| Key missing, or not a string | Step fails; no iteration identity is started |
+| `items` does not resolve | Step fails |
 | Keyed and unkeyed identities | Trace shows `builds[api]` and `builds[0]` respectively |
+| `parallel` inner step | Branch identities are `per_service[api].build` and so on |
+| Element binding | Each iteration receives its own element |
 
 A runtime passes a fixture when, for every permitted schedule it can be made to take, it produces the expected result.
 
@@ -524,9 +535,9 @@ A runtime passes a fixture when, for every permitted schedule it can be made to 
 
 ## Documentation Impact
 
-- [ ] `foreach` section in the schema guide
-- [ ] Precise reducer table, with the order rule, in the schema guide
-- [ ] `parallel` versus `foreach` in architecture patterns
+- [x] `foreach` section in the schema guide
+- [x] Precise reducer table, with the order rule, in the schema guide
+- [x] `parallel` versus `foreach` in architecture patterns
 - [ ] Schema reference regenerated
 
 ## Future Considerations
@@ -549,6 +560,10 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 
 - **2026-11-29:** Initial draft.
 - **2026-12-02:** Resolved Unresolved Question 3: fixtures live in `conformance/`; the spec ships the format, not a runner.
+- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-28:** Added the behavioural conformance fixtures, and cases for an empty key, a `parallel` inner step and element binding. No change to the design.
+- **2026-12-28:** Implemented. PromptKit supports `foreach` ([PromptKit#3226](https://github.com/AltairaLabs/PromptKit/pull/3226)) and passes all 21 conformance fixtures.
+- **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
 
 ## References
 

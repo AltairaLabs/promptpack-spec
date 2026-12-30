@@ -314,75 +314,105 @@ title: "PromptPack Specification"
   - [16.1. Property `PromptPack Specification > compositions > Composition`](#compositions_additionalProperties)
     - [16.1.1. Property `PromptPack Specification > compositions > additionalProperties > version`](#compositions_additionalProperties_version)
     - [16.1.2. Property `PromptPack Specification > compositions > additionalProperties > description`](#compositions_additionalProperties_description)
-    - [16.1.3. Property `PromptPack Specification > compositions > additionalProperties > input_schema`](#compositions_additionalProperties_input_schema)
-    - [16.1.4. Property `PromptPack Specification > compositions > additionalProperties > output_schema`](#compositions_additionalProperties_output_schema)
-    - [16.1.5. Property `PromptPack Specification > compositions > additionalProperties > output`](#compositions_additionalProperties_output)
-    - [16.1.6. Property `PromptPack Specification > compositions > additionalProperties > steps`](#compositions_additionalProperties_steps)
-      - [16.1.6.1. PromptPack Specification > compositions > additionalProperties > steps > Step](#compositions_additionalProperties_steps_items)
-        - [16.1.6.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > PromptStep`](#compositions_additionalProperties_steps_items_oneOf_i0)
-          - [16.1.6.1.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > kind`](#compositions_additionalProperties_steps_items_oneOf_i0_kind)
-          - [16.1.6.1.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > prompt_task`](#compositions_additionalProperties_steps_items_oneOf_i0_prompt_task)
-          - [16.1.6.1.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > provider`](#compositions_additionalProperties_steps_items_oneOf_i0_provider)
-          - [16.1.6.1.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input`](#compositions_additionalProperties_steps_items_oneOf_i0_input)
-            - [16.1.6.1.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 0`](#compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i0)
-            - [16.1.6.1.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 1`](#compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i1)
-          - [16.1.6.1.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > output_schema`](#compositions_additionalProperties_steps_items_oneOf_i0_output_schema)
-        - [16.1.6.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > AgentStep`](#compositions_additionalProperties_steps_items_oneOf_i1)
-          - [16.1.6.1.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > kind`](#compositions_additionalProperties_steps_items_oneOf_i1_kind)
-          - [16.1.6.1.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > prompt_task`](#compositions_additionalProperties_steps_items_oneOf_i1_prompt_task)
-          - [16.1.6.1.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > provider`](#compositions_additionalProperties_steps_items_oneOf_i1_provider)
-          - [16.1.6.1.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > input`](#compositions_additionalProperties_steps_items_oneOf_i1_input)
-          - [16.1.6.1.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools`](#compositions_additionalProperties_steps_items_oneOf_i1_tools)
-            - [16.1.6.1.2.5.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools > tools items](#compositions_additionalProperties_steps_items_oneOf_i1_tools_items)
-          - [16.1.6.1.2.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination`](#compositions_additionalProperties_steps_items_oneOf_i1_termination)
-            - [16.1.6.1.2.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > max_steps`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps)
-            - [16.1.6.1.2.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > tool_called`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called)
-          - [16.1.6.1.2.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > output_schema`](#compositions_additionalProperties_steps_items_oneOf_i1_output_schema)
-        - [16.1.6.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ToolStep`](#compositions_additionalProperties_steps_items_oneOf_i2)
-          - [16.1.6.1.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > kind`](#compositions_additionalProperties_steps_items_oneOf_i2_kind)
-          - [16.1.6.1.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > tool`](#compositions_additionalProperties_steps_items_oneOf_i2_tool)
-          - [16.1.6.1.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > args`](#compositions_additionalProperties_steps_items_oneOf_i2_args)
-        - [16.1.6.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > BranchStep`](#compositions_additionalProperties_steps_items_oneOf_i3)
-          - [16.1.6.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > kind`](#compositions_additionalProperties_steps_items_oneOf_i3_kind)
-          - [16.1.6.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate)
-            - [16.1.6.1.4.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ComparePredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0)
-              - [16.1.6.1.4.2.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > path`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path)
-              - [16.1.6.1.4.2.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > op`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op)
-              - [16.1.6.1.4.2.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > value`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value)
-            - [16.1.6.1.4.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ExistsPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1)
-              - [16.1.6.1.4.2.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > path`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path)
-              - [16.1.6.1.4.2.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > exists`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists)
-            - [16.1.6.1.4.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AllOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2)
-              - [16.1.6.1.4.2.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of)
-                - [16.1.6.1.4.2.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items)
-            - [16.1.6.1.4.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AnyOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3)
-              - [16.1.6.1.4.2.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of)
-                - [16.1.6.1.4.2.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items)
-            - [16.1.6.1.4.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > NotPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4)
-              - [16.1.6.1.4.2.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 4 > not`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not)
-          - [16.1.6.1.4.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > then`](#compositions_additionalProperties_steps_items_oneOf_i3_then)
-          - [16.1.6.1.4.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > else`](#compositions_additionalProperties_steps_items_oneOf_i3_else)
-        - [16.1.6.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ParallelStep`](#compositions_additionalProperties_steps_items_oneOf_i4)
-          - [16.1.6.1.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > kind`](#compositions_additionalProperties_steps_items_oneOf_i4_kind)
-          - [16.1.6.1.5.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches`](#compositions_additionalProperties_steps_items_oneOf_i4_branches)
-            - [16.1.6.1.5.2.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches > Step](#compositions_additionalProperties_steps_items_oneOf_i4_branches_items)
-          - [16.1.6.1.5.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce`](#compositions_additionalProperties_steps_items_oneOf_i4_reduce)
-            - [16.1.6.1.5.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > strategy`](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_strategy)
-            - [16.1.6.1.5.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > into`](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_into)
-        - [16.1.6.1.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ExtensionStep`](#compositions_additionalProperties_steps_items_oneOf_i5)
-          - [16.1.6.1.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > kind`](#compositions_additionalProperties_steps_items_oneOf_i5_kind)
-        - [16.1.6.1.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > id`](#compositions_additionalProperties_steps_items_id)
-        - [16.1.6.1.8. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > kind`](#compositions_additionalProperties_steps_items_kind)
-        - [16.1.6.1.9. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > description`](#compositions_additionalProperties_steps_items_description)
-        - [16.1.6.1.10. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on`](#compositions_additionalProperties_steps_items_depends_on)
-          - [16.1.6.1.10.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on > depends_on items](#compositions_additionalProperties_steps_items_depends_on_items)
-        - [16.1.6.1.11. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers`](#compositions_additionalProperties_steps_items_modifiers)
-          - [16.1.6.1.11.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry`](#compositions_additionalProperties_steps_items_modifiers_retry)
-            - [16.1.6.1.11.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry > max_attempts`](#compositions_additionalProperties_steps_items_modifiers_retry_max_attempts)
-          - [16.1.6.1.11.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval`](#compositions_additionalProperties_steps_items_modifiers_eval)
-            - [16.1.6.1.11.2.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval > eval items](#compositions_additionalProperties_steps_items_modifiers_eval_items)
-    - [16.1.7. Property `PromptPack Specification > compositions > additionalProperties > engine`](#compositions_additionalProperties_engine)
-    - [16.1.8. Property `PromptPack Specification > compositions > additionalProperties > extensions`](#compositions_additionalProperties_extensions)
+    - [16.1.3. Property `PromptPack Specification > compositions > additionalProperties > durable`](#compositions_additionalProperties_durable)
+    - [16.1.4. Property `PromptPack Specification > compositions > additionalProperties > input_schema`](#compositions_additionalProperties_input_schema)
+    - [16.1.5. Property `PromptPack Specification > compositions > additionalProperties > output_schema`](#compositions_additionalProperties_output_schema)
+    - [16.1.6. Property `PromptPack Specification > compositions > additionalProperties > output`](#compositions_additionalProperties_output)
+    - [16.1.7. Property `PromptPack Specification > compositions > additionalProperties > steps`](#compositions_additionalProperties_steps)
+      - [16.1.7.1. PromptPack Specification > compositions > additionalProperties > steps > Step](#compositions_additionalProperties_steps_items)
+        - [16.1.7.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > PromptStep`](#compositions_additionalProperties_steps_items_oneOf_i0)
+          - [16.1.7.1.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > kind`](#compositions_additionalProperties_steps_items_oneOf_i0_kind)
+          - [16.1.7.1.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > prompt_task`](#compositions_additionalProperties_steps_items_oneOf_i0_prompt_task)
+          - [16.1.7.1.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > provider`](#compositions_additionalProperties_steps_items_oneOf_i0_provider)
+          - [16.1.7.1.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input`](#compositions_additionalProperties_steps_items_oneOf_i0_input)
+            - [16.1.7.1.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 0`](#compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i0)
+            - [16.1.7.1.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 1`](#compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i1)
+          - [16.1.7.1.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > output_schema`](#compositions_additionalProperties_steps_items_oneOf_i0_output_schema)
+        - [16.1.7.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > AgentStep`](#compositions_additionalProperties_steps_items_oneOf_i1)
+          - [16.1.7.1.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > kind`](#compositions_additionalProperties_steps_items_oneOf_i1_kind)
+          - [16.1.7.1.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > prompt_task`](#compositions_additionalProperties_steps_items_oneOf_i1_prompt_task)
+          - [16.1.7.1.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > provider`](#compositions_additionalProperties_steps_items_oneOf_i1_provider)
+          - [16.1.7.1.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > input`](#compositions_additionalProperties_steps_items_oneOf_i1_input)
+          - [16.1.7.1.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools`](#compositions_additionalProperties_steps_items_oneOf_i1_tools)
+            - [16.1.7.1.2.5.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools > tools items](#compositions_additionalProperties_steps_items_oneOf_i1_tools_items)
+          - [16.1.7.1.2.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination`](#compositions_additionalProperties_steps_items_oneOf_i1_termination)
+            - [16.1.7.1.2.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > max_steps`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps)
+            - [16.1.7.1.2.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > tool_called`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called)
+          - [16.1.7.1.2.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > output_schema`](#compositions_additionalProperties_steps_items_oneOf_i1_output_schema)
+        - [16.1.7.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ToolStep`](#compositions_additionalProperties_steps_items_oneOf_i2)
+          - [16.1.7.1.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > kind`](#compositions_additionalProperties_steps_items_oneOf_i2_kind)
+          - [16.1.7.1.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > tool`](#compositions_additionalProperties_steps_items_oneOf_i2_tool)
+          - [16.1.7.1.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > args`](#compositions_additionalProperties_steps_items_oneOf_i2_args)
+        - [16.1.7.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > BranchStep`](#compositions_additionalProperties_steps_items_oneOf_i3)
+          - [16.1.7.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > kind`](#compositions_additionalProperties_steps_items_oneOf_i3_kind)
+          - [16.1.7.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate)
+            - [16.1.7.1.4.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ComparePredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0)
+              - [16.1.7.1.4.2.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > path`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path)
+              - [16.1.7.1.4.2.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > op`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op)
+              - [16.1.7.1.4.2.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > value`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value)
+            - [16.1.7.1.4.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ExistsPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1)
+              - [16.1.7.1.4.2.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > path`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path)
+              - [16.1.7.1.4.2.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > exists`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists)
+            - [16.1.7.1.4.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AllOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2)
+              - [16.1.7.1.4.2.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of)
+                - [16.1.7.1.4.2.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items)
+            - [16.1.7.1.4.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AnyOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3)
+              - [16.1.7.1.4.2.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of)
+                - [16.1.7.1.4.2.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items)
+            - [16.1.7.1.4.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > NotPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4)
+              - [16.1.7.1.4.2.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 4 > not`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not)
+          - [16.1.7.1.4.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > then`](#compositions_additionalProperties_steps_items_oneOf_i3_then)
+          - [16.1.7.1.4.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > else`](#compositions_additionalProperties_steps_items_oneOf_i3_else)
+        - [16.1.7.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ParallelStep`](#compositions_additionalProperties_steps_items_oneOf_i4)
+          - [16.1.7.1.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > kind`](#compositions_additionalProperties_steps_items_oneOf_i4_kind)
+          - [16.1.7.1.5.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches`](#compositions_additionalProperties_steps_items_oneOf_i4_branches)
+            - [16.1.7.1.5.2.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches > Step](#compositions_additionalProperties_steps_items_oneOf_i4_branches_items)
+          - [16.1.7.1.5.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce`](#compositions_additionalProperties_steps_items_oneOf_i4_reduce)
+            - [16.1.7.1.5.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > strategy`](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_strategy)
+            - [16.1.7.1.5.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > into`](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_into)
+        - [16.1.7.1.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ForeachStep`](#compositions_additionalProperties_steps_items_oneOf_i5)
+          - [16.1.7.1.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > kind`](#compositions_additionalProperties_steps_items_oneOf_i5_kind)
+          - [16.1.7.1.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > items`](#compositions_additionalProperties_steps_items_oneOf_i5_items)
+          - [16.1.7.1.6.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > as`](#compositions_additionalProperties_steps_items_oneOf_i5_as)
+          - [16.1.7.1.6.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > key`](#compositions_additionalProperties_steps_items_oneOf_i5_key)
+          - [16.1.7.1.6.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > max_items`](#compositions_additionalProperties_steps_items_oneOf_i5_max_items)
+          - [16.1.7.1.6.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step`](#compositions_additionalProperties_steps_items_oneOf_i5_step)
+            - [16.1.7.1.6.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > PromptStep`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i0)
+            - [16.1.7.1.6.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > AgentStep`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i1)
+            - [16.1.7.1.6.6.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > ToolStep`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i2)
+            - [16.1.7.1.6.6.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > ParallelStep`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i3)
+            - [16.1.7.1.6.6.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > AwaitEventStep`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4)
+              - [16.1.7.1.6.6.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 4 > kind`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_kind)
+              - [16.1.7.1.6.6.5.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 4 > event`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_event)
+              - [16.1.7.1.6.6.5.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 4 > payload_schema`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_payload_schema)
+            - [16.1.7.1.6.6.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > ExtensionStep`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5)
+              - [16.1.7.1.6.6.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 5 > kind`](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5_kind)
+            - [16.1.7.1.6.6.7. Must **not** be](#autogenerated_heading_6)
+              - [16.1.7.1.6.6.7.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > not > anyOf > item 0`](#compositions_additionalProperties_steps_items_oneOf_i5_step_not_anyOf_i0)
+                - [16.1.7.1.6.6.7.1.1. The following properties are required](#autogenerated_heading_7)
+              - [16.1.7.1.6.6.7.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > not > anyOf > item 1`](#compositions_additionalProperties_steps_items_oneOf_i5_step_not_anyOf_i1)
+                - [16.1.7.1.6.6.7.2.1. The following properties are required](#autogenerated_heading_8)
+            - [16.1.7.1.6.6.8. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > kind`](#compositions_additionalProperties_steps_items_oneOf_i5_step_kind)
+            - [16.1.7.1.6.6.9. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > description`](#compositions_additionalProperties_steps_items_oneOf_i5_step_description)
+            - [16.1.7.1.6.6.10. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > modifiers`](#compositions_additionalProperties_steps_items_oneOf_i5_step_modifiers)
+          - [16.1.7.1.6.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > reduce`](#compositions_additionalProperties_steps_items_oneOf_i5_reduce)
+        - [16.1.7.1.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > AwaitEventStep`](#compositions_additionalProperties_steps_items_oneOf_i6)
+        - [16.1.7.1.8. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ExtensionStep`](#compositions_additionalProperties_steps_items_oneOf_i7)
+        - [16.1.7.1.9. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > id`](#compositions_additionalProperties_steps_items_id)
+        - [16.1.7.1.10. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > kind`](#compositions_additionalProperties_steps_items_kind)
+        - [16.1.7.1.11. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > description`](#compositions_additionalProperties_steps_items_description)
+        - [16.1.7.1.12. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on`](#compositions_additionalProperties_steps_items_depends_on)
+          - [16.1.7.1.12.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on > depends_on items](#compositions_additionalProperties_steps_items_depends_on_items)
+        - [16.1.7.1.13. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers`](#compositions_additionalProperties_steps_items_modifiers)
+          - [16.1.7.1.13.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry`](#compositions_additionalProperties_steps_items_modifiers_retry)
+            - [16.1.7.1.13.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry > max_attempts`](#compositions_additionalProperties_steps_items_modifiers_retry_max_attempts)
+          - [16.1.7.1.13.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > timeout`](#compositions_additionalProperties_steps_items_modifiers_timeout)
+            - [16.1.7.1.13.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > timeout > seconds`](#compositions_additionalProperties_steps_items_modifiers_timeout_seconds)
+            - [16.1.7.1.13.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > timeout > on_timeout`](#compositions_additionalProperties_steps_items_modifiers_timeout_on_timeout)
+          - [16.1.7.1.13.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval`](#compositions_additionalProperties_steps_items_modifiers_eval)
+            - [16.1.7.1.13.3.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval > eval items](#compositions_additionalProperties_steps_items_modifiers_eval_items)
+    - [16.1.8. Property `PromptPack Specification > compositions > additionalProperties > engine`](#compositions_additionalProperties_engine)
+    - [16.1.9. Property `PromptPack Specification > compositions > additionalProperties > extensions`](#compositions_additionalProperties_extensions)
 - [17. Property `PromptPack Specification > requires`](#requires)
   - [17.1. Property `PromptPack Specification > requires > providers`](#requires_providers)
     - [17.1.1. PromptPack Specification > requires > providers > ProviderRequirement](#requires_providers_items)
@@ -408,7 +438,7 @@ title: "PromptPack Specification"
 | **Required**              | No          |
 | **Additional properties** | Not allowed |
 
-**Description:** Schema for packaging, testing, and running multi-prompt conversational systems with multimodal, workflow, agent, agent-loop, skills, and composition support. Agents may be backed by a workflow state (AgentDef.state) to expose stateful, looping behavior. Workflow states may use 'composition' orchestration to run a declarative step graph (RFC 0010). A pack may declare the model providers it needs to run via the optional 'requires.providers' block (RFC 0012). Packs may declare governance facts (metadata.governance) and per-tool action scope (Tool.action_scope) so consequence is recorded alongside capability. Workflow states may declare who holds the next turn via 'control' (RFC 0014). Validator.fail_on_violation is deprecated — validators always enforce (RFC 0015). Governance may record the obligations a declaration triggers and the controls that discharge them, recurring reviews, and independence requirements; policy decision points carry an opaque 'extensions' slot (RFC 0016). Prompts and composition prompt/agent steps may name the provider requirement that runs them via 'provider' (RFC 0017). Resource limits are runtime policy: WorkflowBudget, tool_policy.max_rounds, tool_policy.max_tool_calls_per_turn, TerminationPredicate.max_steps and retry.max_attempts are deprecated, and agent-step 'termination' is optional (RFC 0020).
+**Description:** Schema for packaging, testing, and running multi-prompt conversational systems with multimodal, workflow, agent, agent-loop, skills, and composition support. Agents may be backed by a workflow state (AgentDef.state) to expose stateful, looping behavior. Workflow states may use 'composition' orchestration to run a declarative step graph (RFC 0010), which may fan out over a list with 'foreach' (RFC 0018), wait for external events, limit step time and require runs to survive restarts (RFC 0019). A pack may declare the model providers it needs to run via the optional 'requires.providers' block (RFC 0012). Packs may declare governance facts (metadata.governance) and per-tool action scope (Tool.action_scope) so consequence is recorded alongside capability. Workflow states may declare who holds the next turn via 'control' (RFC 0014). Validator.fail_on_violation is deprecated — validators always enforce (RFC 0015). Governance may record the obligations a declaration triggers and the controls that discharge them, recurring reviews, and independence requirements; policy decision points carry an opaque 'extensions' slot (RFC 0016). Prompts and composition prompt/agent steps may name the provider requirement that runs them via 'provider' (RFC 0017). Resource limits are runtime policy: WorkflowBudget, tool_policy.max_rounds, tool_policy.max_tool_calls_per_turn, TerminationPredicate.max_steps and retry.max_attempts are deprecated, and agent-step 'termination' is optional (RFC 0020). A composition step's object input fills its prompt's declared variables, and an agent step's own tools list replaces its prompt's (RFC 0023).
 
 **Examples:**
 
@@ -832,7 +862,7 @@ Must be one of:
 | + [version](#prompts_additionalProperties_version )                 | No      | string          | No         | -                         | Prompt version following Semantic Versioning 2.0.0. Independent from pack version, allowing individual prompts to evolve separately.                                                          |
 | + [system_template](#prompts_additionalProperties_system_template ) | No      | string          | No         | -                         | The system prompt template. Use template syntax (e.g., `{{variable}}`) for variable substitution. This is the core instruction that guides the LLM's behavior.                                  |
 | - [variables](#prompts_additionalProperties_variables )             | No      | array           | No         | -                         | Variable definitions for this prompt. Variables are placeholders in the template that are replaced with actual values at runtime.                                                             |
-| - [tools](#prompts_additionalProperties_tools )                     | No      | array of string | No         | -                         | List of tool names that this prompt is allowed to use. Tools must be defined in the pack-level 'tools' object.                                                                                |
+| - [tools](#prompts_additionalProperties_tools )                     | No      | array of string | No         | -                         | List of tool names that this prompt is allowed to use, unless a composition step gives its own list (RFC 0023). Tools must be defined in the pack-level 'tools' object.                       |
 | - [tool_policy](#prompts_additionalProperties_tool_policy )         | No      | object          | No         | In #/$defs/ToolPolicy     | Policy governing how tools can be used by this prompt                                                                                                                                         |
 | - [pipeline](#prompts_additionalProperties_pipeline )               | No      | object          | No         | In #/$defs/PipelineConfig | Pipeline configuration defining processing stages and middleware                                                                                                                              |
 | - [parameters](#prompts_additionalProperties_parameters )           | No      | object          | No         | In #/$defs/Parameters     | LLM generation parameters like temperature and max_tokens                                                                                                                                     |
@@ -1422,7 +1452,7 @@ true
 | **Type**     | `array of string` |
 | **Required** | No                |
 
-**Description:** List of tool names that this prompt is allowed to use. Tools must be defined in the pack-level 'tools' object.
+**Description:** List of tool names that this prompt is allowed to use, unless a composition step gives its own list (RFC 0023). Tools must be defined in the pack-level 'tools' object.
 
 **Examples:**
 
@@ -6462,16 +6492,17 @@ false
 
 **Description:** A named step graph defining a procedural composition over the pack's prompts, tools, and evals (RFC 0010). Reached through a workflow state whose orchestration is 'composition'.
 
-| Property                                                             | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                                                                                                             |
-| -------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [version](#compositions_additionalProperties_version )             | No      | const  | No         | -          | Composition format version. Currently 1.                                                                                                                                                      |
-| - [description](#compositions_additionalProperties_description )     | No      | string | No         | -          | Human-readable description of what this composition does.                                                                                                                                     |
-| - [input_schema](#compositions_additionalProperties_input_schema )   | No      | string | No         | -          | Reference to a JSON Schema declaring the structured input shape. Path or fragment reference.                                                                                                  |
-| - [output_schema](#compositions_additionalProperties_output_schema ) | No      | string | No         | -          | Reference to a JSON Schema declaring the structured output shape.                                                                                                                             |
-| - [output](#compositions_additionalProperties_output )               | No      | string | No         | -          | Step ID whose output is the composition's output. If omitted, runtimes should treat the last step's output as the composition output.                                                         |
-| + [steps](#compositions_additionalProperties_steps )                 | No      | array  | No         | -          | Ordered array of step definitions. Order is logical; control flow is determined by the steps themselves (sequential by default; branches and parallels alter flow).                           |
-| - [engine](#compositions_additionalProperties_engine )               | No      | object | No         | -          | Runtime-specific configuration (e.g. budgets, telemetry, scheduling hints). Opaque escape hatch with no schema enforcement.                                                                   |
-| - [extensions](#compositions_additionalProperties_extensions )       | No      | object | No         | -          | Opaque policy annotations about this object (RFC 0016). Never interpreted by this specification and never passed to a scorer, guardrail or model as configuration. Keys SHOULD be namespaced. |
+| Property                                                             | Pattern | Type    | Deprecated | Definition | Title/Description                                                                                                                                                                             |
+| -------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [version](#compositions_additionalProperties_version )             | No      | const   | No         | -          | Composition format version. Currently 1.                                                                                                                                                      |
+| - [description](#compositions_additionalProperties_description )     | No      | string  | No         | -          | Human-readable description of what this composition does.                                                                                                                                     |
+| - [durable](#compositions_additionalProperties_durable )             | No      | boolean | No         | -          | When true, the run must survive orchestrator restarts, and a runtime that cannot guarantee that rejects the composition (RFC 0019).                                                           |
+| - [input_schema](#compositions_additionalProperties_input_schema )   | No      | string  | No         | -          | Reference to a JSON Schema declaring the structured input shape. Path or fragment reference.                                                                                                  |
+| - [output_schema](#compositions_additionalProperties_output_schema ) | No      | string  | No         | -          | Reference to a JSON Schema declaring the structured output shape.                                                                                                                             |
+| - [output](#compositions_additionalProperties_output )               | No      | string  | No         | -          | Step ID whose output is the composition's output. If omitted, runtimes should treat the last step's output as the composition output.                                                         |
+| + [steps](#compositions_additionalProperties_steps )                 | No      | array   | No         | -          | Ordered array of step definitions. Order is logical; control flow is determined by the steps themselves (sequential by default; branches and parallels alter flow).                           |
+| - [engine](#compositions_additionalProperties_engine )               | No      | object  | No         | -          | Runtime-specific configuration (e.g. budgets, telemetry, scheduling hints). Opaque escape hatch with no schema enforcement.                                                                   |
+| - [extensions](#compositions_additionalProperties_extensions )       | No      | object  | No         | -          | Opaque policy annotations about this object (RFC 0016). Never interpreted by this specification and never passed to a scorer, guardrail or model as configuration. Keys SHOULD be namespaced. |
 
 #### <a name="compositions_additionalProperties_version"></a>16.1.1. Property `PromptPack Specification > compositions > additionalProperties > version`
 
@@ -6493,7 +6524,17 @@ Specific value: `1`
 
 **Description:** Human-readable description of what this composition does.
 
-#### <a name="compositions_additionalProperties_input_schema"></a>16.1.3. Property `PromptPack Specification > compositions > additionalProperties > input_schema`
+#### <a name="compositions_additionalProperties_durable"></a>16.1.3. Property `PromptPack Specification > compositions > additionalProperties > durable`
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `boolean` |
+| **Required** | No        |
+| **Default**  | `false`   |
+
+**Description:** When true, the run must survive orchestrator restarts, and a runtime that cannot guarantee that rejects the composition (RFC 0019).
+
+#### <a name="compositions_additionalProperties_input_schema"></a>16.1.4. Property `PromptPack Specification > compositions > additionalProperties > input_schema`
 
 |              |          |
 | ------------ | -------- |
@@ -6502,7 +6543,7 @@ Specific value: `1`
 
 **Description:** Reference to a JSON Schema declaring the structured input shape. Path or fragment reference.
 
-#### <a name="compositions_additionalProperties_output_schema"></a>16.1.4. Property `PromptPack Specification > compositions > additionalProperties > output_schema`
+#### <a name="compositions_additionalProperties_output_schema"></a>16.1.5. Property `PromptPack Specification > compositions > additionalProperties > output_schema`
 
 |              |          |
 | ------------ | -------- |
@@ -6511,7 +6552,7 @@ Specific value: `1`
 
 **Description:** Reference to a JSON Schema declaring the structured output shape.
 
-#### <a name="compositions_additionalProperties_output"></a>16.1.5. Property `PromptPack Specification > compositions > additionalProperties > output`
+#### <a name="compositions_additionalProperties_output"></a>16.1.6. Property `PromptPack Specification > compositions > additionalProperties > output`
 
 |              |          |
 | ------------ | -------- |
@@ -6520,7 +6561,7 @@ Specific value: `1`
 
 **Description:** Step ID whose output is the composition's output. If omitted, runtimes should treat the last step's output as the composition output.
 
-#### <a name="compositions_additionalProperties_steps"></a>16.1.6. Property `PromptPack Specification > compositions > additionalProperties > steps`
+#### <a name="compositions_additionalProperties_steps"></a>16.1.7. Property `PromptPack Specification > compositions > additionalProperties > steps`
 
 |              |         |
 | ------------ | ------- |
@@ -6541,7 +6582,7 @@ Specific value: `1`
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | [Step](#compositions_additionalProperties_steps_items) | A single step in a composition's step graph. The 'kind' discriminator selects the step shape (RFC 0010). |
 
-##### <a name="compositions_additionalProperties_steps_items"></a>16.1.6.1. PromptPack Specification > compositions > additionalProperties > steps > Step
+##### <a name="compositions_additionalProperties_steps_items"></a>16.1.7.1. PromptPack Specification > compositions > additionalProperties > steps > Step
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -6552,24 +6593,26 @@ Specific value: `1`
 
 **Description:** A single step in a composition's step graph. The 'kind' discriminator selects the step shape (RFC 0010).
 
-| Property                                                                     | Pattern | Type            | Deprecated | Definition               | Title/Description                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------------------------------------- | ------- | --------------- | ---------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [id](#compositions_additionalProperties_steps_items_id )                   | No      | string          | No         | -                        | Stable identifier for this step. Must be unique within the composition. Used for output references, eval attachment, and trace records.                                                                                                                                                |
-| + [kind](#compositions_additionalProperties_steps_items_kind )               | No      | string          | No         | -                        | Step kind. v1 conventional values: 'prompt', 'agent', 'tool', 'branch', 'parallel'. Any other kind must be vendor-namespaced as 'vendor.kind' (e.g. 'omnia.judge'); an unnamespaced kind outside the v1 set is invalid, so future specification kinds cannot collide with vendor ones. |
-| - [description](#compositions_additionalProperties_steps_items_description ) | No      | string          | No         | -                        | -                                                                                                                                                                                                                                                                                      |
-| - [depends_on](#compositions_additionalProperties_steps_items_depends_on )   | No      | array of string | No         | -                        | Optional explicit predecessor step IDs. If omitted, the step sequentially follows the prior step in steps[]. Required when steps run after a branch or parallel and need to declare a join point.                                                                                      |
-| - [modifiers](#compositions_additionalProperties_steps_items_modifiers )     | No      | object          | No         | In #/$defs/StepModifiers | Optional declarative modifiers (retry, eval attachment). Modifier semantics are runtime-defined.                                                                                                                                                                                       |
+| Property                                                                     | Pattern | Type            | Deprecated | Definition               | Title/Description                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ------- | --------------- | ---------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [id](#compositions_additionalProperties_steps_items_id )                   | No      | string          | No         | -                        | Stable identifier for this step. Must be unique within the composition. Used for output references, eval attachment, and trace records.                                                                                                                                                                                                            |
+| + [kind](#compositions_additionalProperties_steps_items_kind )               | No      | string          | No         | -                        | Step kind. Values defined by this specification: 'prompt', 'agent', 'tool', 'branch', 'parallel', 'foreach' (RFC 0018), 'await_event' (RFC 0019). Any other kind must be vendor-namespaced as 'vendor.kind' (e.g. 'omnia.judge'); an unnamespaced kind outside that set is invalid, so future specification kinds cannot collide with vendor ones. |
+| - [description](#compositions_additionalProperties_steps_items_description ) | No      | string          | No         | -                        | -                                                                                                                                                                                                                                                                                                                                                  |
+| - [depends_on](#compositions_additionalProperties_steps_items_depends_on )   | No      | array of string | No         | -                        | Optional explicit predecessor step IDs. If omitted, the step sequentially follows the prior step in steps[]. Required when steps run after a branch or parallel and need to declare a join point.                                                                                                                                                  |
+| - [modifiers](#compositions_additionalProperties_steps_items_modifiers )     | No      | object          | No         | In #/$defs/StepModifiers | Optional declarative modifiers (retry, eval attachment, timeout). Semantics of 'retry' and 'eval' are runtime-defined; 'timeout' is defined by RFC 0019.                                                                                                                                                                                           |
 
-| One of(Option)                                                           |
-| ------------------------------------------------------------------------ |
-| [PromptStep](#compositions_additionalProperties_steps_items_oneOf_i0)    |
-| [AgentStep](#compositions_additionalProperties_steps_items_oneOf_i1)     |
-| [ToolStep](#compositions_additionalProperties_steps_items_oneOf_i2)      |
-| [BranchStep](#compositions_additionalProperties_steps_items_oneOf_i3)    |
-| [ParallelStep](#compositions_additionalProperties_steps_items_oneOf_i4)  |
-| [ExtensionStep](#compositions_additionalProperties_steps_items_oneOf_i5) |
+| One of(Option)                                                            |
+| ------------------------------------------------------------------------- |
+| [PromptStep](#compositions_additionalProperties_steps_items_oneOf_i0)     |
+| [AgentStep](#compositions_additionalProperties_steps_items_oneOf_i1)      |
+| [ToolStep](#compositions_additionalProperties_steps_items_oneOf_i2)       |
+| [BranchStep](#compositions_additionalProperties_steps_items_oneOf_i3)     |
+| [ParallelStep](#compositions_additionalProperties_steps_items_oneOf_i4)   |
+| [ForeachStep](#compositions_additionalProperties_steps_items_oneOf_i5)    |
+| [AwaitEventStep](#compositions_additionalProperties_steps_items_oneOf_i6) |
+| [ExtensionStep](#compositions_additionalProperties_steps_items_oneOf_i7)  |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0"></a>16.1.6.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > PromptStep`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0"></a>16.1.7.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > PromptStep`
 
 |                           |                    |
 | ------------------------- | ------------------ |
@@ -6580,15 +6623,15 @@ Specific value: `1`
 
 **Description:** Step kind 'prompt': a one-shot model invocation against a declared prompt task with an optional output schema. No tool calls.
 
-| Property                                                                                  | Pattern | Type   | Deprecated | Definition           | Title/Description                                                                                                                                      |
-| ----------------------------------------------------------------------------------------- | ------- | ------ | ---------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| + [kind](#compositions_additionalProperties_steps_items_oneOf_i0_kind )                   | No      | const  | No         | -                    | -                                                                                                                                                      |
-| + [prompt_task](#compositions_additionalProperties_steps_items_oneOf_i0_prompt_task )     | No      | string | No         | -                    | Reference to a prompt key defined in the pack's prompts object.                                                                                        |
-| - [provider](#compositions_additionalProperties_steps_items_oneOf_i0_provider )           | No      | string | No         | -                    | Key of the provider requirement that runs this step, overriding the provider of the step's prompt_task. Absent means the prompt's provider (RFC 0017). |
-| - [input](#compositions_additionalProperties_steps_items_oneOf_i0_input )                 | No      | object | No         | In #/$defs/StepInput | Optional input binding. Variables resolved against the composition's input and prior steps' outputs.                                                   |
-| - [output_schema](#compositions_additionalProperties_steps_items_oneOf_i0_output_schema ) | No      | string | No         | -                    | Reference to a JSON Schema for the expected output shape. Runtimes parse the LLM response against this schema.                                         |
+| Property                                                                                  | Pattern | Type   | Deprecated | Definition           | Title/Description                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------- | ------- | ------ | ---------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i0_kind )                   | No      | const  | No         | -                    | -                                                                                                                                                                                                                                                                                                                                  |
+| + [prompt_task](#compositions_additionalProperties_steps_items_oneOf_i0_prompt_task )     | No      | string | No         | -                    | Reference to a prompt key defined in the pack's prompts object.                                                                                                                                                                                                                                                                    |
+| - [provider](#compositions_additionalProperties_steps_items_oneOf_i0_provider )           | No      | string | No         | -                    | Key of the provider requirement that runs this step, overriding the provider of the step's prompt_task. Absent means the prompt's provider (RFC 0017).                                                                                                                                                                             |
+| - [input](#compositions_additionalProperties_steps_items_oneOf_i0_input )                 | No      | object | No         | In #/$defs/StepInput | Optional input binding, resolved against the composition's input and prior steps' outputs. An object's top-level keys fill the prompt's declared variables of the same name, and the other keys are sent as one JSON object in the user message. A string is always the user message, even if it resolves to an object (RFC 0023). |
+| - [output_schema](#compositions_additionalProperties_steps_items_oneOf_i0_output_schema ) | No      | string | No         | -                    | Reference to a JSON Schema for the expected output shape. Runtimes parse the LLM response against this schema.                                                                                                                                                                                                                     |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_kind"></a>16.1.6.1.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > kind`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_kind"></a>16.1.7.1.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > kind`
 
 |              |         |
 | ------------ | ------- |
@@ -6597,7 +6640,7 @@ Specific value: `1`
 
 Specific value: `"prompt"`
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_prompt_task"></a>16.1.6.1.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > prompt_task`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_prompt_task"></a>16.1.7.1.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > prompt_task`
 
 |              |          |
 | ------------ | -------- |
@@ -6606,7 +6649,7 @@ Specific value: `"prompt"`
 
 **Description:** Reference to a prompt key defined in the pack's prompts object.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_provider"></a>16.1.6.1.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > provider`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_provider"></a>16.1.7.1.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > provider`
 
 |              |          |
 | ------------ | -------- |
@@ -6615,7 +6658,7 @@ Specific value: `"prompt"`
 
 **Description:** Key of the provider requirement that runs this step, overriding the provider of the step's prompt_task. Absent means the prompt's provider (RFC 0017).
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_input"></a>16.1.6.1.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_input"></a>16.1.7.1.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input`
 
 |                           |                   |
 | ------------------------- | ----------------- |
@@ -6624,14 +6667,14 @@ Specific value: `"prompt"`
 | **Additional properties** | Any type allowed  |
 | **Defined in**            | #/$defs/StepInput |
 
-**Description:** Optional input binding. Variables resolved against the composition's input and prior steps' outputs.
+**Description:** Optional input binding, resolved against the composition's input and prior steps' outputs. An object's top-level keys fill the prompt's declared variables of the same name, and the other keys are sent as one JSON object in the user message. A string is always the user message, even if it resolves to an object (RFC 0023).
 
 | One of(Option)                                                                   |
 | -------------------------------------------------------------------------------- |
 | [item 0](#compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i0) |
 | [item 1](#compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i1) |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i0"></a>16.1.6.1.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 0`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i0"></a>16.1.7.1.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 0`
 
 |              |          |
 | ------------ | -------- |
@@ -6640,7 +6683,7 @@ Specific value: `"prompt"`
 
 **Description:** Reference of the form '`${path.to.value}`'.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i1"></a>16.1.6.1.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 1`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_input_oneOf_i1"></a>16.1.7.1.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > input > oneOf > item 1`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -6652,7 +6695,7 @@ Specific value: `"prompt"`
 | -------------------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
 | - - additionalProperties | No      | object | No         | -          | -                 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_output_schema"></a>16.1.6.1.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > output_schema`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i0_output_schema"></a>16.1.7.1.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 0 > output_schema`
 
 |              |          |
 | ------------ | -------- |
@@ -6661,7 +6704,7 @@ Specific value: `"prompt"`
 
 **Description:** Reference to a JSON Schema for the expected output shape. Runtimes parse the LLM response against this schema.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1"></a>16.1.6.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > AgentStep`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1"></a>16.1.7.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > AgentStep`
 
 |                           |                   |
 | ------------------------- | ----------------- |
@@ -6672,17 +6715,17 @@ Specific value: `"prompt"`
 
 **Description:** Step kind 'agent': a bounded LLM-tool loop. Internal to a single composition; distinct from RFC 0007 agents.
 
-| Property                                                                                  | Pattern | Type            | Deprecated | Definition                                                                      | Title/Description                                                                                                                                                                                                                  |
-| ----------------------------------------------------------------------------------------- | ------- | --------------- | ---------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [kind](#compositions_additionalProperties_steps_items_oneOf_i1_kind )                   | No      | const           | No         | -                                                                               | -                                                                                                                                                                                                                                  |
-| + [prompt_task](#compositions_additionalProperties_steps_items_oneOf_i1_prompt_task )     | No      | string          | No         | -                                                                               | -                                                                                                                                                                                                                                  |
-| - [provider](#compositions_additionalProperties_steps_items_oneOf_i1_provider )           | No      | string          | No         | -                                                                               | Key of the provider requirement that runs this step, overriding the provider of the step's prompt_task. Absent means the prompt's provider (RFC 0017).                                                                             |
-| - [input](#compositions_additionalProperties_steps_items_oneOf_i1_input )                 | No      | object          | No         | Same as [input](#compositions_additionalProperties_steps_items_oneOf_i0_input ) | Input binding for a step (RFC 0010). May be a reference of the form '`${path.to.value}`' against the composition input ('`${input.X}`') or a prior step output ('`${stepId.output.X}`'), or an object combining literals and references. |
-| - [tools](#compositions_additionalProperties_steps_items_oneOf_i1_tools )                 | No      | array of string | No         | -                                                                               | Subset of the pack's tools available to this agent step. Acts as a per-step scoped tool registry.                                                                                                                                  |
-| - [termination](#compositions_additionalProperties_steps_items_oneOf_i1_termination )     | No      | object          | No         | In #/$defs/TerminationPredicate                                                 | Optional condition under which the loop exits. Absent, or '{}', the step ends when the model returns a response with no tool calls. The runtime bounds the loop (RFC 0020).                                                        |
-| - [output_schema](#compositions_additionalProperties_steps_items_oneOf_i1_output_schema ) | No      | string          | No         | -                                                                               | -                                                                                                                                                                                                                                  |
+| Property                                                                                  | Pattern | Type            | Deprecated | Definition                                                                      | Title/Description                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------- | ------- | --------------- | ---------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i1_kind )                   | No      | const           | No         | -                                                                               | -                                                                                                                                                                                                                                                                                                                                  |
+| + [prompt_task](#compositions_additionalProperties_steps_items_oneOf_i1_prompt_task )     | No      | string          | No         | -                                                                               | -                                                                                                                                                                                                                                                                                                                                  |
+| - [provider](#compositions_additionalProperties_steps_items_oneOf_i1_provider )           | No      | string          | No         | -                                                                               | Key of the provider requirement that runs this step, overriding the provider of the step's prompt_task. Absent means the prompt's provider (RFC 0017).                                                                                                                                                                             |
+| - [input](#compositions_additionalProperties_steps_items_oneOf_i1_input )                 | No      | object          | No         | Same as [input](#compositions_additionalProperties_steps_items_oneOf_i0_input ) | Optional input binding, resolved against the composition's input and prior steps' outputs. An object's top-level keys fill the prompt's declared variables of the same name, and the other keys are sent as one JSON object in the user message. A string is always the user message, even if it resolves to an object (RFC 0023). |
+| - [tools](#compositions_additionalProperties_steps_items_oneOf_i1_tools )                 | No      | array of string | No         | -                                                                               | Exactly the tools this agent step gets, whether or not its prompt lists them. Each must be a key in the pack's tools. Absent means the prompt's tools; an empty list means none. The prompt's tool_policy still applies (RFC 0023).                                                                                                |
+| - [termination](#compositions_additionalProperties_steps_items_oneOf_i1_termination )     | No      | object          | No         | In #/$defs/TerminationPredicate                                                 | Optional condition under which the loop exits. Absent, or '{}', the step ends when the model returns a response with no tool calls. The runtime bounds the loop (RFC 0020).                                                                                                                                                        |
+| - [output_schema](#compositions_additionalProperties_steps_items_oneOf_i1_output_schema ) | No      | string          | No         | -                                                                               | -                                                                                                                                                                                                                                                                                                                                  |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_kind"></a>16.1.6.1.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > kind`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_kind"></a>16.1.7.1.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > kind`
 
 |              |         |
 | ------------ | ------- |
@@ -6691,14 +6734,14 @@ Specific value: `"prompt"`
 
 Specific value: `"agent"`
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_prompt_task"></a>16.1.6.1.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > prompt_task`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_prompt_task"></a>16.1.7.1.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > prompt_task`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | Yes      |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_provider"></a>16.1.6.1.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > provider`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_provider"></a>16.1.7.1.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > provider`
 
 |              |          |
 | ------------ | -------- |
@@ -6707,7 +6750,7 @@ Specific value: `"agent"`
 
 **Description:** Key of the provider requirement that runs this step, overriding the provider of the step's prompt_task. Absent means the prompt's provider (RFC 0017).
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_input"></a>16.1.6.1.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > input`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_input"></a>16.1.7.1.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > input`
 
 |                           |                                                                        |
 | ------------------------- | ---------------------------------------------------------------------- |
@@ -6716,16 +6759,16 @@ Specific value: `"agent"`
 | **Additional properties** | Any type allowed                                                       |
 | **Same definition as**    | [input](#compositions_additionalProperties_steps_items_oneOf_i0_input) |
 
-**Description:** Input binding for a step (RFC 0010). May be a reference of the form '`${path.to.value}`' against the composition input ('`${input.X}`') or a prior step output ('`${stepId.output.X}`'), or an object combining literals and references.
+**Description:** Optional input binding, resolved against the composition's input and prior steps' outputs. An object's top-level keys fill the prompt's declared variables of the same name, and the other keys are sent as one JSON object in the user message. A string is always the user message, even if it resolves to an object (RFC 0023).
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_tools"></a>16.1.6.1.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_tools"></a>16.1.7.1.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools`
 
 |              |                   |
 | ------------ | ----------------- |
 | **Type**     | `array of string` |
 | **Required** | No                |
 
-**Description:** Subset of the pack's tools available to this agent step. Acts as a per-step scoped tool registry.
+**Description:** Exactly the tools this agent step gets, whether or not its prompt lists them. Each must be a key in the pack's tools. Absent means the prompt's tools; an empty list means none. The prompt's tool_policy still applies (RFC 0023).
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -6739,14 +6782,14 @@ Specific value: `"agent"`
 | ---------------------------------------------------------------------------------- | ----------- |
 | [tools items](#compositions_additionalProperties_steps_items_oneOf_i1_tools_items) | -           |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_tools_items"></a>16.1.6.1.2.5.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools > tools items
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_tools_items"></a>16.1.7.1.2.5.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > tools > tools items
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | No       |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination"></a>16.1.6.1.2.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination"></a>16.1.7.1.2.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination`
 
 |                           |                              |
 | ------------------------- | ---------------------------- |
@@ -6762,7 +6805,7 @@ Specific value: `"agent"`
 | - [max_steps](#compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps )     | No      | integer | No         | -          | DEPRECATED as of v1.10.0, removed in v2.0.0 (RFC 0020). Resource limits are runtime policy: runtimes bound every loop and report a stop at a limit as 'budget_exhausted'. Runtimes MUST NOT use this value as a limit unless an operator setting tells them to. |
 | - [tool_called](#compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called ) | No      | string  | No         | -          | Tool name; agent terminates when the LLM successfully invokes this tool.                                                                                                                                                                                        |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps"></a>16.1.6.1.2.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > max_steps`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps"></a>16.1.7.1.2.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > max_steps`
 
 |              |           |
 | ------------ | --------- |
@@ -6775,7 +6818,7 @@ Specific value: `"agent"`
 | ------------ | ------ |
 | **Minimum**  | &ge; 1 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called"></a>16.1.6.1.2.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > tool_called`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called"></a>16.1.7.1.2.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > tool_called`
 
 |              |          |
 | ------------ | -------- |
@@ -6784,14 +6827,14 @@ Specific value: `"agent"`
 
 **Description:** Tool name; agent terminates when the LLM successfully invokes this tool.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_output_schema"></a>16.1.6.1.2.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > output_schema`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_output_schema"></a>16.1.7.1.2.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > output_schema`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | No       |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i2"></a>16.1.6.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ToolStep`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i2"></a>16.1.7.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ToolStep`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -6808,7 +6851,7 @@ Specific value: `"agent"`
 | + [tool](#compositions_additionalProperties_steps_items_oneOf_i2_tool ) | No      | string | No         | -          | Reference to a tool key defined in the pack's tools object.                                     |
 | - [args](#compositions_additionalProperties_steps_items_oneOf_i2_args ) | No      | object | No         | -          | Argument bindings. Variables resolved against the composition's input and prior steps' outputs. |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i2_kind"></a>16.1.6.1.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > kind`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i2_kind"></a>16.1.7.1.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > kind`
 
 |              |         |
 | ------------ | ------- |
@@ -6817,7 +6860,7 @@ Specific value: `"agent"`
 
 Specific value: `"tool"`
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i2_tool"></a>16.1.6.1.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > tool`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i2_tool"></a>16.1.7.1.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > tool`
 
 |              |          |
 | ------------ | -------- |
@@ -6826,7 +6869,7 @@ Specific value: `"tool"`
 
 **Description:** Reference to a tool key defined in the pack's tools object.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i2_args"></a>16.1.6.1.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > args`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i2_args"></a>16.1.7.1.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > args`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -6840,7 +6883,7 @@ Specific value: `"tool"`
 | ---------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
 | - - additionalProperties | No      | object | No         | -          | -                 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3"></a>16.1.6.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > BranchStep`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3"></a>16.1.7.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > BranchStep`
 
 |                           |                    |
 | ------------------------- | ------------------ |
@@ -6858,7 +6901,7 @@ Specific value: `"tool"`
 | + [then](#compositions_additionalProperties_steps_items_oneOf_i3_then )           | No      | string | No         | -                    | Step ID to execute when the predicate evaluates true.                               |
 | - [else](#compositions_additionalProperties_steps_items_oneOf_i3_else )           | No      | string | No         | -                    | Step ID to execute when the predicate evaluates false.                              |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_kind"></a>16.1.6.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > kind`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_kind"></a>16.1.7.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > kind`
 
 |              |         |
 | ------------ | ------- |
@@ -6867,7 +6910,7 @@ Specific value: `"tool"`
 
 Specific value: `"branch"`
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate"></a>16.1.6.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate"></a>16.1.7.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate`
 
 |                           |                   |
 | ------------------------- | ----------------- |
@@ -6886,7 +6929,7 @@ Specific value: `"branch"`
 | [AnyOfPredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3)   |
 | [NotPredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4)     |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0"></a>16.1.6.1.4.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ComparePredicate`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0"></a>16.1.7.1.4.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ComparePredicate`
 
 |                           |                          |
 | ------------------------- | ------------------------ |
@@ -6901,7 +6944,7 @@ Specific value: `"branch"`
 | + [op](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op )       | No      | enum (of string) | No         | -          | -                                                                                                                             |
 | + [value](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value ) | No      | object           | No         | -          | Literal comparison value (string, number, boolean, or array for in/not_in).                                                   |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path"></a>16.1.6.1.4.2.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > path`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path"></a>16.1.7.1.4.2.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > path`
 
 |              |          |
 | ------------ | -------- |
@@ -6910,7 +6953,7 @@ Specific value: `"branch"`
 
 **Description:** Reference to a value via dot-notation against the composition's input and step outputs. Example: '`${classify.output.intent}`'.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op"></a>16.1.6.1.4.2.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > op`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op"></a>16.1.7.1.4.2.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > op`
 
 |              |                    |
 | ------------ | ------------------ |
@@ -6927,7 +6970,7 @@ Must be one of:
 * "greater_than"
 * "greater_than_or_equals"
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value"></a>16.1.6.1.4.2.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > value`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value"></a>16.1.7.1.4.2.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > value`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -6937,7 +6980,7 @@ Must be one of:
 
 **Description:** Literal comparison value (string, number, boolean, or array for in/not_in).
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1"></a>16.1.6.1.4.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ExistsPredicate`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1"></a>16.1.7.1.4.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ExistsPredicate`
 
 |                           |                         |
 | ------------------------- | ----------------------- |
@@ -6951,21 +6994,21 @@ Must be one of:
 | + [path](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path )     | No      | string  | No         | -          | -                 |
 | + [exists](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists ) | No      | boolean | No         | -          | -                 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path"></a>16.1.6.1.4.2.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > path`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path"></a>16.1.7.1.4.2.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > path`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | Yes      |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists"></a>16.1.6.1.4.2.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > exists`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists"></a>16.1.7.1.4.2.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > exists`
 
 |              |           |
 | ------------ | --------- |
 | **Type**     | `boolean` |
 | **Required** | Yes       |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2"></a>16.1.6.1.4.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AllOfPredicate`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2"></a>16.1.7.1.4.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AllOfPredicate`
 
 |                           |                        |
 | ------------------------- | ---------------------- |
@@ -6978,7 +7021,7 @@ Must be one of:
 | ---------------------------------------------------------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
 | + [all_of](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of ) | No      | array | No         | -          | -                 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of"></a>16.1.6.1.4.2.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of"></a>16.1.7.1.4.2.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of`
 
 |              |         |
 | ------------ | ------- |
@@ -6997,7 +7040,7 @@ Must be one of:
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items"></a>16.1.6.1.4.2.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of > Predicate
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items"></a>16.1.7.1.4.2.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of > Predicate
 
 |                           |                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------ |
@@ -7008,7 +7051,7 @@ Must be one of:
 
 **Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3"></a>16.1.6.1.4.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AnyOfPredicate`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3"></a>16.1.7.1.4.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AnyOfPredicate`
 
 |                           |                        |
 | ------------------------- | ---------------------- |
@@ -7021,7 +7064,7 @@ Must be one of:
 | ---------------------------------------------------------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
 | + [any_of](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of ) | No      | array | No         | -          | -                 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of"></a>16.1.6.1.4.2.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of"></a>16.1.7.1.4.2.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of`
 
 |              |         |
 | ------------ | ------- |
@@ -7040,7 +7083,7 @@ Must be one of:
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items"></a>16.1.6.1.4.2.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of > Predicate
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items"></a>16.1.7.1.4.2.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of > Predicate
 
 |                           |                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------ |
@@ -7051,7 +7094,7 @@ Must be one of:
 
 **Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4"></a>16.1.6.1.4.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > NotPredicate`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4"></a>16.1.7.1.4.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > NotPredicate`
 
 |                           |                      |
 | ------------------------- | -------------------- |
@@ -7064,7 +7107,7 @@ Must be one of:
 | ---------------------------------------------------------------------------------------- | ------- | ------ | ---------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | + [not](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not ) | No      | object | No         | Same as [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate ) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not"></a>16.1.6.1.4.2.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 4 > not`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not"></a>16.1.7.1.4.2.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 4 > not`
 
 |                           |                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------ |
@@ -7075,7 +7118,7 @@ Must be one of:
 
 **Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_then"></a>16.1.6.1.4.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > then`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_then"></a>16.1.7.1.4.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > then`
 
 |              |          |
 | ------------ | -------- |
@@ -7084,7 +7127,7 @@ Must be one of:
 
 **Description:** Step ID to execute when the predicate evaluates true.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_else"></a>16.1.6.1.4.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > else`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_else"></a>16.1.7.1.4.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > else`
 
 |              |          |
 | ------------ | -------- |
@@ -7093,7 +7136,7 @@ Must be one of:
 
 **Description:** Step ID to execute when the predicate evaluates false.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4"></a>16.1.6.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ParallelStep`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4"></a>16.1.7.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ParallelStep`
 
 |                           |                      |
 | ------------------------- | -------------------- |
@@ -7104,13 +7147,13 @@ Must be one of:
 
 **Description:** Step kind 'parallel': a static fan-out block whose branches execute concurrently and are merged by a declared reducer.
 
-| Property                                                                        | Pattern | Type   | Deprecated | Definition         | Title/Description                                                                      |
-| ------------------------------------------------------------------------------- | ------- | ------ | ---------- | ------------------ | -------------------------------------------------------------------------------------- |
-| + [kind](#compositions_additionalProperties_steps_items_oneOf_i4_kind )         | No      | const  | No         | -                  | -                                                                                      |
-| + [branches](#compositions_additionalProperties_steps_items_oneOf_i4_branches ) | No      | array  | No         | -                  | -                                                                                      |
-| + [reduce](#compositions_additionalProperties_steps_items_oneOf_i4_reduce )     | No      | object | No         | In #/$defs/Reducer | Names how a parallel block's branch outputs are merged into a single value (RFC 0010). |
+| Property                                                                        | Pattern | Type   | Deprecated | Definition         | Title/Description                                                                                                             |
+| ------------------------------------------------------------------------------- | ------- | ------ | ---------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i4_kind )         | No      | const  | No         | -                  | -                                                                                                                             |
+| + [branches](#compositions_additionalProperties_steps_items_oneOf_i4_branches ) | No      | array  | No         | -                  | -                                                                                                                             |
+| + [reduce](#compositions_additionalProperties_steps_items_oneOf_i4_reduce )     | No      | object | No         | In #/$defs/Reducer | Names how the outputs of a parallel's branches or a foreach's iterations are merged into a single value (RFC 0010, RFC 0018). |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_kind"></a>16.1.6.1.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > kind`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_kind"></a>16.1.7.1.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > kind`
 
 |              |         |
 | ------------ | ------- |
@@ -7119,7 +7162,7 @@ Must be one of:
 
 Specific value: `"parallel"`
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_branches"></a>16.1.6.1.5.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_branches"></a>16.1.7.1.5.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches`
 
 |              |         |
 | ------------ | ------- |
@@ -7138,7 +7181,7 @@ Specific value: `"parallel"`
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | [Step](#compositions_additionalProperties_steps_items_oneOf_i4_branches_items) | A single step in a composition's step graph. The 'kind' discriminator selects the step shape (RFC 0010). |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_branches_items"></a>16.1.6.1.5.2.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches > Step
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_branches_items"></a>16.1.7.1.5.2.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > branches > Step
 
 |                           |                                                                                                 |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -7149,7 +7192,7 @@ Specific value: `"parallel"`
 
 **Description:** A single step in a composition's step graph. The 'kind' discriminator selects the step shape (RFC 0010).
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_reduce"></a>16.1.6.1.5.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_reduce"></a>16.1.7.1.5.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -7158,32 +7201,232 @@ Specific value: `"parallel"`
 | **Additional properties** | Any type allowed |
 | **Defined in**            | #/$defs/Reducer  |
 
-**Description:** Names how a parallel block's branch outputs are merged into a single value (RFC 0010).
+**Description:** Names how the outputs of a parallel's branches or a foreach's iterations are merged into a single value (RFC 0010, RFC 0018).
 
-| Property                                                                               | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [strategy](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_strategy ) | No      | string | No         | -          | v1 conventional values: 'append' (extend lists), 'replace' (last write wins), 'barrier' (collect all outputs into a named map). Free-form string; additional reducers reserved for future RFCs. |
-| + [into](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_into )         | No      | string | No         | -          | Field name under which the merged result is placed on the parallel step's output. Subsequent steps reference it as `${<parallelStepId>.output.<into>}`.                                           |
+| Property                                                                               | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [strategy](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_strategy ) | No      | string | No         | -          | v1 conventional values: 'append' (an array of the outputs, one element each), 'replace' (the output at the last position), 'barrier' (an object mapping branch id, or foreach key, to output). Outputs are merged in position order (branch order for parallel, item order for foreach), never completion order (RFC 0018). Free-form string; additional reducers reserved for future RFCs. |
+| + [into](#compositions_additionalProperties_steps_items_oneOf_i4_reduce_into )         | No      | string | No         | -          | Field name under which the merged result is placed on the parallel or foreach step's output. Subsequent steps reference it as `${<stepId>.output.<into>}`.                                                                                                                                                                                                                                    |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_reduce_strategy"></a>16.1.6.1.5.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > strategy`
-
-|              |          |
-| ------------ | -------- |
-| **Type**     | `string` |
-| **Required** | Yes      |
-
-**Description:** v1 conventional values: 'append' (extend lists), 'replace' (last write wins), 'barrier' (collect all outputs into a named map). Free-form string; additional reducers reserved for future RFCs.
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_reduce_into"></a>16.1.6.1.5.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > into`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_reduce_strategy"></a>16.1.7.1.5.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > strategy`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | Yes      |
 
-**Description:** Field name under which the merged result is placed on the parallel step's output. Subsequent steps reference it as `${<parallelStepId>.output.<into>}`.
+**Description:** v1 conventional values: 'append' (an array of the outputs, one element each), 'replace' (the output at the last position), 'barrier' (an object mapping branch id, or foreach key, to output). Outputs are merged in position order (branch order for parallel, item order for foreach), never completion order (RFC 0018). Free-form string; additional reducers reserved for future RFCs.
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i5"></a>16.1.6.1.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ExtensionStep`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i4_reduce_into"></a>16.1.7.1.5.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 4 > reduce > into`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Field name under which the merged result is placed on the parallel or foreach step's output. Subsequent steps reference it as `${<stepId>.output.<into>}`.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5"></a>16.1.7.1.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ForeachStep`
+
+|                           |                     |
+| ------------------------- | ------------------- |
+| **Type**                  | `object`            |
+| **Required**              | No                  |
+| **Additional properties** | Any type allowed    |
+| **Defined in**            | #/$defs/ForeachStep |
+
+**Description:** Step kind 'foreach': runs one inner step once per element of a list resolved at run time, and merges the outputs in item order with a declared reducer (RFC 0018).
+
+| Property                                                                          | Pattern | Type    | Deprecated | Definition                                                                        | Title/Description                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------- | ------- | ------- | ---------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i5_kind )           | No      | const   | No         | -                                                                                 | -                                                                                                                                                                                                                                        |
+| + [items](#compositions_additionalProperties_steps_items_oneOf_i5_items )         | No      | string  | No         | -                                                                                 | Reference to the list to iterate, e.g. '`${input.services}`'. Resolved once when the step starts; must resolve to an array.                                                                                                                |
+| + [as](#compositions_additionalProperties_steps_items_oneOf_i5_as )               | No      | string  | No         | -                                                                                 | Name the inner step uses to read the current element, as '`${<as>}`' or '`${<as>.field}`'. Scoped to the inner step and to 'key'.                                                                                                            |
+| - [key](#compositions_additionalProperties_steps_items_oneOf_i5_key )             | No      | string  | No         | -                                                                                 | Optional reference, evaluated per element, giving a stable identity, e.g. '`${service.name}`'. Must resolve to a non-empty string, unique within the list. The iteration's identity is '<id>[<key>]'; without a key it is '<id>[<index>]'. |
+| - [max_items](#compositions_additionalProperties_steps_items_oneOf_i5_max_items ) | No      | integer | No         | -                                                                                 | Optional static upper bound on the list's length. A longer list fails the step before any iteration starts.                                                                                                                              |
+| + [step](#compositions_additionalProperties_steps_items_oneOf_i5_step )           | No      | object  | No         | In #/$defs/ForeachInnerStep                                                       | The step a foreach runs once per element (RFC 0018). Same shape as a composition step, without 'id' or 'depends_on': its identity is derived from the enclosing foreach and the element. May not be a 'branch' or a 'foreach'.           |
+| + [reduce](#compositions_additionalProperties_steps_items_oneOf_i5_reduce )       | No      | object  | No         | Same as [reduce](#compositions_additionalProperties_steps_items_oneOf_i4_reduce ) | Names how the outputs of a parallel's branches or a foreach's iterations are merged into a single value (RFC 0010, RFC 0018).                                                                                                            |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_kind"></a>16.1.7.1.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > kind`
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+Specific value: `"foreach"`
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_items"></a>16.1.7.1.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > items`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Reference to the list to iterate, e.g. '`${input.services}`'. Resolved once when the step starts; must resolve to an array.
+
+| Restrictions                      |                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^\$\{[^}]+\}$``` [Test](https://regex101.com/?regex=%5E%5C%24%5C%7B%5B%5E%7D%5D%2B%5C%7D%24) |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_as"></a>16.1.7.1.6.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > as`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Name the inner step uses to read the current element, as '`${<as>}`' or '`${<as>.field}`'. Scoped to the inner step and to 'key'.
+
+| Restrictions                      |                                                                                                           |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[a-zA-Z_][a-zA-Z0-9_]*$``` [Test](https://regex101.com/?regex=%5E%5Ba-zA-Z_%5D%5Ba-zA-Z0-9_%5D%2A%24) |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_key"></a>16.1.7.1.6.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > key`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+**Description:** Optional reference, evaluated per element, giving a stable identity, e.g. '`${service.name}`'. Must resolve to a non-empty string, unique within the list. The iteration's identity is '<id>[<key>]'; without a key it is '<id>[<index>]'.
+
+| Restrictions                      |                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^\$\{[^}]+\}$``` [Test](https://regex101.com/?regex=%5E%5C%24%5C%7B%5B%5E%7D%5D%2B%5C%7D%24) |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_max_items"></a>16.1.7.1.6.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > max_items`
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | No        |
+
+**Description:** Optional static upper bound on the list's length. A longer list fails the step before any iteration starts.
+
+| Restrictions |        |
+| ------------ | ------ |
+| **Minimum**  | &ge; 1 |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step"></a>16.1.7.1.6.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step`
+
+|                           |                          |
+| ------------------------- | ------------------------ |
+| **Type**                  | `combining`              |
+| **Required**              | Yes                      |
+| **Additional properties** | Any type allowed         |
+| **Defined in**            | #/$defs/ForeachInnerStep |
+
+**Description:** The step a foreach runs once per element (RFC 0018). Same shape as a composition step, without 'id' or 'depends_on': its identity is derived from the enclosing foreach and the element. May not be a 'branch' or a 'foreach'.
+
+| Property                                                                                   | Pattern | Type   | Deprecated | Definition                                                                     | Title/Description                                                                                                         |
+| ------------------------------------------------------------------------------------------ | ------- | ------ | ---------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i5_step_kind )               | No      | string | No         | -                                                                              | -                                                                                                                         |
+| - [description](#compositions_additionalProperties_steps_items_oneOf_i5_step_description ) | No      | string | No         | -                                                                              | -                                                                                                                         |
+| - [modifiers](#compositions_additionalProperties_steps_items_oneOf_i5_step_modifiers )     | No      | object | No         | Same as [modifiers](#compositions_additionalProperties_steps_items_modifiers ) | Declarative annotations on a step. Semantics of 'retry' and 'eval' are runtime-defined; 'timeout' is defined by RFC 0019. |
+
+| One of(Option)                                                                          |
+| --------------------------------------------------------------------------------------- |
+| [PromptStep](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i0)     |
+| [AgentStep](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i1)      |
+| [ToolStep](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i2)       |
+| [ParallelStep](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i3)   |
+| [AwaitEventStep](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4) |
+| [ExtensionStep](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5)  |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i0"></a>16.1.7.1.6.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > PromptStep`
+
+|                           |                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                                                          |
+| **Required**              | No                                                                                                                |
+| **Additional properties** | Any type allowed                                                                                                  |
+| **Same definition as**    | [compositions_additionalProperties_steps_items_oneOf_i0](#compositions_additionalProperties_steps_items_oneOf_i0) |
+
+**Description:** Step kind 'prompt': a one-shot model invocation against a declared prompt task with an optional output schema. No tool calls.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i1"></a>16.1.7.1.6.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > AgentStep`
+
+|                           |                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                                                          |
+| **Required**              | No                                                                                                                |
+| **Additional properties** | Any type allowed                                                                                                  |
+| **Same definition as**    | [compositions_additionalProperties_steps_items_oneOf_i1](#compositions_additionalProperties_steps_items_oneOf_i1) |
+
+**Description:** Step kind 'agent': a bounded LLM-tool loop. Internal to a single composition; distinct from RFC 0007 agents.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i2"></a>16.1.7.1.6.6.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > ToolStep`
+
+|                           |                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                                                          |
+| **Required**              | No                                                                                                                |
+| **Additional properties** | Any type allowed                                                                                                  |
+| **Same definition as**    | [compositions_additionalProperties_steps_items_oneOf_i2](#compositions_additionalProperties_steps_items_oneOf_i2) |
+
+**Description:** Step kind 'tool': a deterministic tool invocation called directly by the runtime, not via an LLM tool-call decision.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i3"></a>16.1.7.1.6.6.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > ParallelStep`
+
+|                           |                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                                                          |
+| **Required**              | No                                                                                                                |
+| **Additional properties** | Any type allowed                                                                                                  |
+| **Same definition as**    | [compositions_additionalProperties_steps_items_oneOf_i4](#compositions_additionalProperties_steps_items_oneOf_i4) |
+
+**Description:** Step kind 'parallel': a static fan-out block whose branches execute concurrently and are merged by a declared reducer.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4"></a>16.1.7.1.6.6.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > AwaitEventStep`
+
+|                           |                        |
+| ------------------------- | ---------------------- |
+| **Type**                  | `object`               |
+| **Required**              | No                     |
+| **Additional properties** | Any type allowed       |
+| **Defined in**            | #/$defs/AwaitEventStep |
+
+**Description:** Step kind 'await_event': waits until a named external event is delivered to the run, and outputs its payload (RFC 0019).
+
+| Property                                                                                                  | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                                               |
+| --------------------------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_kind )                     | No      | const  | No         | -          | -                                                                                                                               |
+| + [event](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_event )                   | No      | string | No         | -          | Name of the event the step waits for.                                                                                           |
+| + [payload_schema](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_payload_schema ) | No      | string | No         | -          | Reference to a JSON Schema the event payload must conform to. A non-conforming delivery is rejected and the step keeps waiting. |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_kind"></a>16.1.7.1.6.6.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 4 > kind`
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+Specific value: `"await_event"`
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_event"></a>16.1.7.1.6.6.5.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 4 > event`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Name of the event the step waits for.
+
+| Restrictions                      |                                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[a-zA-Z_][a-zA-Z0-9_.-]*$``` [Test](https://regex101.com/?regex=%5E%5Ba-zA-Z_%5D%5Ba-zA-Z0-9_.-%5D%2A%24) |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4_payload_schema"></a>16.1.7.1.6.6.5.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 4 > payload_schema`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Reference to a JSON Schema the event payload must conform to. A non-conforming delivery is rejected and the step keeps waiting.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5"></a>16.1.7.1.6.6.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > ExtensionStep`
 
 |                           |                       |
 | ------------------------- | --------------------- |
@@ -7194,11 +7437,11 @@ Specific value: `"parallel"`
 
 **Description:** A vendor-namespaced step kind, written 'vendor.kind' (e.g. 'omnia.judge'). The namespace dot keeps extension kinds disjoint from the v1 kinds and from any future unnamespaced kind the specification defines. Fields beyond the common step fields are defined by the runtime that supports the kind, and a composition using one is portable only to runtimes that support it (RFC 0010 Level 3).
 
-| Property                                                                | Pattern | Type   | Deprecated | Definition | Title/Description |
-| ----------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| + [kind](#compositions_additionalProperties_steps_items_oneOf_i5_kind ) | No      | string | No         | -          | -                 |
+| Property                                                                              | Pattern | Type   | Deprecated | Definition | Title/Description |
+| ------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5_kind ) | No      | string | No         | -          | -                 |
 
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_kind"></a>16.1.6.1.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > kind`
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5_kind"></a>16.1.7.1.6.6.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > oneOf > item 5 > kind`
 
 |              |          |
 | ------------ | -------- |
@@ -7209,7 +7452,100 @@ Specific value: `"parallel"`
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_.-]*$``` [Test](https://regex101.com/?regex=%5E%5Ba-z%5D%5Ba-z0-9_-%5D%2A%5C.%5Ba-z%5D%5Ba-z0-9_.-%5D%2A%24) |
 
-###### <a name="compositions_additionalProperties_steps_items_id"></a>16.1.6.1.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > id`
+###### <a name="autogenerated_heading_6"></a>16.1.7.1.6.6.7. Must **not** be
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `combining`      |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+| Any of(Option)                                                                      |
+| ----------------------------------------------------------------------------------- |
+| [item 0](#compositions_additionalProperties_steps_items_oneOf_i5_step_not_anyOf_i0) |
+| [item 1](#compositions_additionalProperties_steps_items_oneOf_i5_step_not_anyOf_i1) |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_not_anyOf_i0"></a>16.1.7.1.6.6.7.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > not > anyOf > item 0`
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `object`         |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+###### <a name="autogenerated_heading_7"></a>16.1.7.1.6.6.7.1.1. The following properties are required
+* id
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_not_anyOf_i1"></a>16.1.7.1.6.6.7.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > not > anyOf > item 1`
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `object`         |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+###### <a name="autogenerated_heading_8"></a>16.1.7.1.6.6.7.2.1. The following properties are required
+* depends_on
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_kind"></a>16.1.7.1.6.6.8. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > kind`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_description"></a>16.1.7.1.6.6.9. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > description`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_step_modifiers"></a>16.1.7.1.6.6.10. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > step > modifiers`
+
+|                           |                                                                       |
+| ------------------------- | --------------------------------------------------------------------- |
+| **Type**                  | `object`                                                              |
+| **Required**              | No                                                                    |
+| **Additional properties** | Any type allowed                                                      |
+| **Same definition as**    | [modifiers](#compositions_additionalProperties_steps_items_modifiers) |
+
+**Description:** Declarative annotations on a step. Semantics of 'retry' and 'eval' are runtime-defined; 'timeout' is defined by RFC 0019.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i5_reduce"></a>16.1.7.1.6.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 5 > reduce`
+
+|                           |                                                                          |
+| ------------------------- | ------------------------------------------------------------------------ |
+| **Type**                  | `object`                                                                 |
+| **Required**              | Yes                                                                      |
+| **Additional properties** | Any type allowed                                                         |
+| **Same definition as**    | [reduce](#compositions_additionalProperties_steps_items_oneOf_i4_reduce) |
+
+**Description:** Names how the outputs of a parallel's branches or a foreach's iterations are merged into a single value (RFC 0010, RFC 0018).
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i6"></a>16.1.7.1.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > AwaitEventStep`
+
+|                           |                                                                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                                                                                      |
+| **Required**              | No                                                                                                                                            |
+| **Additional properties** | Any type allowed                                                                                                                              |
+| **Same definition as**    | [compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i4) |
+
+**Description:** Step kind 'await_event': waits until a named external event is delivered to the run, and outputs its payload (RFC 0019).
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i7"></a>16.1.7.1.8. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ExtensionStep`
+
+|                           |                                                                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                                                                                      |
+| **Required**              | No                                                                                                                                            |
+| **Additional properties** | Any type allowed                                                                                                                              |
+| **Same definition as**    | [compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5](#compositions_additionalProperties_steps_items_oneOf_i5_step_oneOf_i5) |
+
+**Description:** A vendor-namespaced step kind, written 'vendor.kind' (e.g. 'omnia.judge'). The namespace dot keeps extension kinds disjoint from the v1 kinds and from any future unnamespaced kind the specification defines. Fields beyond the common step fields are defined by the runtime that supports the kind, and a composition using one is portable only to runtimes that support it (RFC 0010 Level 3).
+
+###### <a name="compositions_additionalProperties_steps_items_id"></a>16.1.7.1.9. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > id`
 
 |              |          |
 | ------------ | -------- |
@@ -7222,23 +7558,23 @@ Specific value: `"parallel"`
 | --------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^[a-zA-Z_][a-zA-Z0-9_]*$``` [Test](https://regex101.com/?regex=%5E%5Ba-zA-Z_%5D%5Ba-zA-Z0-9_%5D%2A%24) |
 
-###### <a name="compositions_additionalProperties_steps_items_kind"></a>16.1.6.1.8. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > kind`
+###### <a name="compositions_additionalProperties_steps_items_kind"></a>16.1.7.1.10. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > kind`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | Yes      |
 
-**Description:** Step kind. v1 conventional values: 'prompt', 'agent', 'tool', 'branch', 'parallel'. Any other kind must be vendor-namespaced as 'vendor.kind' (e.g. 'omnia.judge'); an unnamespaced kind outside the v1 set is invalid, so future specification kinds cannot collide with vendor ones.
+**Description:** Step kind. Values defined by this specification: 'prompt', 'agent', 'tool', 'branch', 'parallel', 'foreach' (RFC 0018), 'await_event' (RFC 0019). Any other kind must be vendor-namespaced as 'vendor.kind' (e.g. 'omnia.judge'); an unnamespaced kind outside that set is invalid, so future specification kinds cannot collide with vendor ones.
 
-###### <a name="compositions_additionalProperties_steps_items_description"></a>16.1.6.1.9. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > description`
+###### <a name="compositions_additionalProperties_steps_items_description"></a>16.1.7.1.11. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > description`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | No       |
 
-###### <a name="compositions_additionalProperties_steps_items_depends_on"></a>16.1.6.1.10. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on`
+###### <a name="compositions_additionalProperties_steps_items_depends_on"></a>16.1.7.1.12. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on`
 
 |              |                   |
 | ------------ | ----------------- |
@@ -7259,14 +7595,14 @@ Specific value: `"parallel"`
 | ----------------------------------------------------------------------------------- | ----------- |
 | [depends_on items](#compositions_additionalProperties_steps_items_depends_on_items) | -           |
 
-###### <a name="compositions_additionalProperties_steps_items_depends_on_items"></a>16.1.6.1.10.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on > depends_on items
+###### <a name="compositions_additionalProperties_steps_items_depends_on_items"></a>16.1.7.1.12.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > depends_on > depends_on items
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | No       |
 
-###### <a name="compositions_additionalProperties_steps_items_modifiers"></a>16.1.6.1.11. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers`
+###### <a name="compositions_additionalProperties_steps_items_modifiers"></a>16.1.7.1.13. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers`
 
 |                           |                       |
 | ------------------------- | --------------------- |
@@ -7275,14 +7611,15 @@ Specific value: `"parallel"`
 | **Additional properties** | Any type allowed      |
 | **Defined in**            | #/$defs/StepModifiers |
 
-**Description:** Optional declarative modifiers (retry, eval attachment). Modifier semantics are runtime-defined.
+**Description:** Optional declarative modifiers (retry, eval attachment, timeout). Semantics of 'retry' and 'eval' are runtime-defined; 'timeout' is defined by RFC 0019.
 
-| Property                                                                   | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                                                        |
-| -------------------------------------------------------------------------- | ------- | --------------- | ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| - [retry](#compositions_additionalProperties_steps_items_modifiers_retry ) | No      | object          | No         | -          | Declares that the step may be retried. The number of attempts is runtime policy; 'retry: {}' is valid. A runtime MUST NOT retry an attempt that failed as 'budget_exhausted' (RFC 0020). |
-| - [eval](#compositions_additionalProperties_steps_items_modifiers_eval )   | No      | array of string | No         | -          | References to eval keys defined in the pack's evals object (RFC 0006). Runtimes may execute these inline or post-Send.                                                                   |
+| Property                                                                       | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------ | ------- | --------------- | ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| - [retry](#compositions_additionalProperties_steps_items_modifiers_retry )     | No      | object          | No         | -          | Declares that the step may be retried. The number of attempts is runtime policy; 'retry: {}' is valid. A runtime MUST NOT retry an attempt that failed as 'budget_exhausted' (RFC 0020).                                                                                                       |
+| - [timeout](#compositions_additionalProperties_steps_items_modifiers_timeout ) | No      | object          | No         | -          | A deadline with a declared alternative: if the step has no outcome in time, waiting included, the 'on_timeout' step runs instead (RFC 0019). Top-level steps only. A plain time limit is runtime policy (RFC 0020). A runtime that does not implement it rejects the composition at load time. |
+| - [eval](#compositions_additionalProperties_steps_items_modifiers_eval )       | No      | array of string | No         | -          | References to eval keys defined in the pack's evals object (RFC 0006). Runtimes may execute these inline or post-Send.                                                                                                                                                                         |
 
-###### <a name="compositions_additionalProperties_steps_items_modifiers_retry"></a>16.1.6.1.11.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry`
+###### <a name="compositions_additionalProperties_steps_items_modifiers_retry"></a>16.1.7.1.13.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -7296,7 +7633,7 @@ Specific value: `"parallel"`
 | ---------------------------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | - [max_attempts](#compositions_additionalProperties_steps_items_modifiers_retry_max_attempts ) | No      | integer | No         | -          | DEPRECATED as of v1.10.0, removed in v2.0.0 (RFC 0020). Resource limits are runtime policy: runtimes bound every loop and report a stop at a limit as 'budget_exhausted'. Runtimes MUST NOT use this value as a limit unless an operator setting tells them to. |
 
-###### <a name="compositions_additionalProperties_steps_items_modifiers_retry_max_attempts"></a>16.1.6.1.11.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry > max_attempts`
+###### <a name="compositions_additionalProperties_steps_items_modifiers_retry_max_attempts"></a>16.1.7.1.13.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > retry > max_attempts`
 
 |              |           |
 | ------------ | --------- |
@@ -7309,7 +7646,48 @@ Specific value: `"parallel"`
 | ------------ | ------ |
 | **Minimum**  | &ge; 1 |
 
-###### <a name="compositions_additionalProperties_steps_items_modifiers_eval"></a>16.1.6.1.11.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval`
+###### <a name="compositions_additionalProperties_steps_items_modifiers_timeout"></a>16.1.7.1.13.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > timeout`
+
+|                           |             |
+| ------------------------- | ----------- |
+| **Type**                  | `object`    |
+| **Required**              | No          |
+| **Additional properties** | Not allowed |
+
+**Description:** A deadline with a declared alternative: if the step has no outcome in time, waiting included, the 'on_timeout' step runs instead (RFC 0019). Top-level steps only. A plain time limit is runtime policy (RFC 0020). A runtime that does not implement it rejects the composition at load time.
+
+| Property                                                                                     | Pattern | Type    | Deprecated | Definition | Title/Description                                                                                                  |
+| -------------------------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| + [seconds](#compositions_additionalProperties_steps_items_modifiers_timeout_seconds )       | No      | integer | No         | -          | Time limit for the step, all retry attempts and any waiting included, measured from dispatch of the first attempt. |
+| + [on_timeout](#compositions_additionalProperties_steps_items_modifiers_timeout_on_timeout ) | No      | string  | No         | -          | ID of a step that runs only if the timeout expires (RFC 0019).                                                     |
+
+###### <a name="compositions_additionalProperties_steps_items_modifiers_timeout_seconds"></a>16.1.7.1.13.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > timeout > seconds`
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** Time limit for the step, all retry attempts and any waiting included, measured from dispatch of the first attempt.
+
+| Restrictions |        |
+| ------------ | ------ |
+| **Minimum**  | &ge; 1 |
+
+###### <a name="compositions_additionalProperties_steps_items_modifiers_timeout_on_timeout"></a>16.1.7.1.13.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > timeout > on_timeout`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** ID of a step that runs only if the timeout expires (RFC 0019).
+
+| Restrictions                      |                                                                                                           |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[a-zA-Z_][a-zA-Z0-9_]*$``` [Test](https://regex101.com/?regex=%5E%5Ba-zA-Z_%5D%5Ba-zA-Z0-9_%5D%2A%24) |
+
+###### <a name="compositions_additionalProperties_steps_items_modifiers_eval"></a>16.1.7.1.13.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval`
 
 |              |                   |
 | ------------ | ----------------- |
@@ -7330,14 +7708,14 @@ Specific value: `"parallel"`
 | --------------------------------------------------------------------------------- | ----------- |
 | [eval items](#compositions_additionalProperties_steps_items_modifiers_eval_items) | -           |
 
-###### <a name="compositions_additionalProperties_steps_items_modifiers_eval_items"></a>16.1.6.1.11.2.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval > eval items
+###### <a name="compositions_additionalProperties_steps_items_modifiers_eval_items"></a>16.1.7.1.13.3.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > modifiers > eval > eval items
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | No       |
 
-#### <a name="compositions_additionalProperties_engine"></a>16.1.7. Property `PromptPack Specification > compositions > additionalProperties > engine`
+#### <a name="compositions_additionalProperties_engine"></a>16.1.8. Property `PromptPack Specification > compositions > additionalProperties > engine`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -7351,7 +7729,7 @@ Specific value: `"parallel"`
 | --------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
 | - - additionalProperties | No      | object | No         | -          | -                 |
 
-#### <a name="compositions_additionalProperties_extensions"></a>16.1.8. Property `PromptPack Specification > compositions > additionalProperties > extensions`
+#### <a name="compositions_additionalProperties_extensions"></a>16.1.9. Property `PromptPack Specification > compositions > additionalProperties > extensions`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -7605,4 +7983,4 @@ Specific value: `"parallel"`
 | **Minimum**  | &ge; 1 |
 
 ----------------------------------------------------------------------------------------------------------------------------
-Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-02 at 16:09:12 +0000
+Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-30 at 17:44:15 +0000

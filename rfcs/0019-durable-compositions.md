@@ -1,9 +1,9 @@
 # RFC 0019: Durable Compositions
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -18,7 +18,7 @@ This RFC adds:
 | Run guarantees G1 to G4 | Steps have stable identities, outputs are recorded once, a step never runs twice at once, and a run keeps the definition it started with. | Every composition |
 | Waiting steps | A step that is waiting is pending, not failed. | Every composition |
 | `await_event` step | Waits for a named external event and outputs its payload. | Every composition |
-| `timeout` modifier | Fails a step, or runs another step instead, when it takes too long. | Every step |
+| `timeout` modifier | Runs another step instead when a step misses its deadline. | Every top-level step |
 | `durable: true` | The run survives runtime restarts (G5). | Compositions that set it |
 | Level 4 | Conformance level for runtimes that provide G5. | Runtimes |
 
@@ -54,7 +54,7 @@ RFC 0010 reserved "Durable Mode" (position-stable step IDs, `await_event`, `comp
 
 - Guarantees about step identity and execution that hold on every runtime.
 - Steps that can wait, without failing, for an event the pack declares or a decision the host imposes.
-- A per-step time limit.
+- A per-step deadline with an authored alternative.
 - A pack-level declaration that a run must survive restarts, which runtimes that cannot honour it reject.
 - Full backward compatibility for packs.
 
@@ -102,6 +102,10 @@ None of this asks anything of the author. Durable execution engines usually requ
 
 **G3. At most one live execution per identity.** A step execution is live from when it is dispatched to an executor until it ends. At most one execution of an identity MUST be live at a time. The runtime sends a **dispatch key**, derived from the run and the identity, with every dispatch, and sends the same key again whenever it re-dispatches that step execution. A dispatch whose key is already live MUST attach to the live execution rather than start a new one. A dispatch whose key has already ended MUST return the recorded outcome. Each attempt, and each run, has its own key. The runtime MUST make the key available to tool implementations the step calls. Key format and routing are runtime-defined.
 
+Every tool call in one step execution shares its dispatch key, so the runtime MUST also give each call a **call key**: derived from the dispatch key, different for each call, and the same if that call is sent again, for example after a hold. A call key MUST NOT be reused for a different call: if part of an attempt is run again, for example after a provider error, and the model makes a different call in the same place, that call gets a new key. Tool implementations MUST be able to read it. A tool that deduplicates should use the call key.
+
+A key can contain run data, such as a `foreach` item key that is a customer's email. A runtime MAY give tools a hash of either key instead, and SHOULD NOT send a raw key that contains run data to a remote tool. A plain hash hides that data only if the rest of the key, such as the run's ID, cannot be guessed.
+
 **G4. A run keeps the definition it started with.** A run MUST NOT continue under a different composition definition from the one it started with. When a pack changes under an in-flight run, a runtime either keeps the old version for that run or fails the run with an explicit error. Which one is runtime-defined.
 
 **G5. The run survives orchestrator restarts.** For a composition with `durable: true`, an orchestrator restart MUST NOT fail the run or change its result. After the restart, recorded steps are not repeated (G2), live steps are re-dispatched with the same key and so attach (G3), and waits and timeouts resume. A restart includes a crash, a redeploy or a move between replicas. It does not include loss of the runtime's own storage. Without `durable: true`, a restart may end the run.
@@ -128,7 +132,7 @@ sequenceDiagram
   E-->>O: output (recorded)
 ```
 
-A tool call that was in flight when its executor was lost may or may not have taken effect. A tool that deduplicates on the dispatch key avoids the double effect on retry. The spec cannot require that, because a pack ships tool definitions, not implementations.
+A tool call that was in flight when its executor was lost may or may not have taken effect. If the step retries, the effect can happen twice. Keys do not prevent that, because each attempt has its own. A tool that must act only once needs to recognize the work from its arguments, such as a release ID. The spec cannot require that, because a pack ships tool definitions, not implementations.
 
 ### `durable`
 
@@ -142,7 +146,6 @@ compositions:
         kind: agent
         prompt_task: builder
         input: "${input.service}"
-        termination: { tool_called: submit_build }
 ```
 
 `durable` is a boolean that defaults to `false`. It means one thing: the run must survive orchestrator restarts (G5).
@@ -165,7 +168,7 @@ A step execution can wait for something outside the run in two ways:
 Both follow the same rules:
 
 1. **A waiting step is pending, not failed.** It is live, and the run may suspend while it waits.
-2. **Only `timeout` limits a wait.** The step's `timeout` includes waiting time. A host may also expire the holds it imposes, with whatever outcome its mechanism defines, such as denying the call.
+2. **What limits a wait.** The step's `timeout` includes waiting time. A runtime MAY also limit how long a step waits; that limit is runtime policy (RFC 0020), and a step it stops fails as `budget_exhausted`. A host may expire the holds it imposes, with whatever outcome its mechanism defines, such as denying the call. Without any of these, a wait has no limit.
 3. **A wait lasts as long as the run.** It survives restarts only in a durable composition.
 4. **A runtime that cannot keep a run waiting must say no.** If it cannot keep a held call pending, it MUST refuse the call (for example, answer it as denied). It MUST NOT run the call without a decision, and MUST NOT fail the step as an ordinary error. A runtime that cannot deliver events MUST reject compositions that contain `await_event`, at load time.
 5. **Resuming does not change the result.** The step's output is one it could have produced had the answer arrived at once.
@@ -182,8 +185,6 @@ Waits until a named event is delivered to the run. The step's output is the even
   depends_on: [review]
   event: release_approved
   payload_schema: schemas/approval.json
-  modifiers:
-    timeout: { seconds: 604800 }   # one week
 ```
 
 | Field | Required | Meaning |
@@ -216,7 +217,7 @@ sequenceDiagram
   R-->>S: rejected: step already completed
 ```
 
-1. **Matching.** A delivery matches a waiting `await_event` step execution in the run whose `event` equals the delivery's event name. If several `foreach` iterations wait on the same name, the delivery MUST name the iteration (such as `approvals[api]`); one that does not matches nothing.
+1. **Matching.** A delivery matches a waiting `await_event` step execution in the run whose `event` equals the delivery's event name. If several step executions wait on the same name, whether `foreach` iterations or `parallel` branches, the delivery MUST name the step path (such as `approvals[api]`, or the branch's `id`); one that does not matches nothing.
 2. **Validation.** A payload that fails `payload_schema` is rejected, and the step keeps waiting.
 3. **Acceptance.** An accepted payload is recorded as the step's output (G2), and the step completes.
 4. **Repeats.** A delivery with the ID of one already accepted for that step execution is answered "accepted" and does nothing else, so senders can retry safely.
@@ -226,20 +227,16 @@ Rejecting early deliveries keeps results independent of timing. See [Alternative
 
 ### `timeout` Modifier
 
-Limits how long a step may take, including waiting. Valid on any step in any composition.
+Sets a deadline for a step, waiting included, and names the step to run if it is missed. Valid on any top-level step in any composition.
+
+`on_timeout` is required because the deadline is there to change what the pipeline does. A limit that only stops a step is a spend cap, which is runtime policy ([RFC 0020](./0020-runtime-resource-policy.md)).
 
 | Field | Required | Meaning |
 |---|---|---|
 | `seconds` | Yes | Positive integer, counted from dispatch of the step's first attempt. |
-| `on_timeout` | No | ID of a step to run instead. If absent, the step fails. |
+| `on_timeout` | Yes | ID of a step to run instead. |
 
 ```yaml
-- id: scan
-  kind: tool
-  tool: security_scan
-  modifiers:
-    timeout: { seconds: 3600 }                         # fail on expiry
-
 - id: approval
   kind: await_event
   event: release_approved
@@ -262,10 +259,10 @@ flowchart LR
 
 1. **One clock per step.** It covers every `retry` attempt; a retry does not reset it.
 2. **Expiry.** If the step has no recorded outcome when time runs out, it is recorded as timed out and any live execution is abandoned. Cancelling that execution is best-effort. If it finishes later, its output is discarded (G2).
-3. **Without `on_timeout`,** the step fails. A runtime SHOULD report a timeout distinctly from other errors.
-4. **With `on_timeout`,** the named step is a **timeout handler**. It runs only when the timeout expires and is otherwise skipped, like a `branch` target not taken. On expiry the timed-out step has no output, and the handler is ready; the expiry satisfies the handler's dependency on the timed-out step. Other dependents of the timed-out step treat it as skipped. A step that runs after either path lists both in `depends_on`.
-5. **Restarts.** In a durable composition the clock keeps running across restarts. A timeout that expired while the orchestrator was down applies when it returns.
-6. **`foreach`.** A `timeout` on the `foreach` step limits the whole fan-out. A `timeout` on its inner step limits each iteration.
+3. **The handler.** The step named by `on_timeout` is a **timeout handler**. It runs only when the timeout expires and is otherwise skipped, like a `branch` target not taken. On expiry the timed-out step has no output, and the handler is ready; the expiry satisfies the handler's dependency on the timed-out step. Other dependents of the timed-out step treat it as skipped. A step that runs after either path lists both in `depends_on`. A runtime SHOULD record a timeout distinctly from other outcomes.
+4. **Restarts.** In a durable composition the clock keeps running across restarts. A timeout that expired while the orchestrator was down applies when it returns.
+5. **`foreach` and `parallel`.** A `timeout` on the step covers the whole fan-out. It is not allowed on an inner step or a branch, which has nothing to route to.
+6. **Runtime limits.** A step stopped by a runtime limit before its `timeout` expires fails as `budget_exhausted`. The handler does not run.
 
 ### Schema Changes
 
@@ -313,7 +310,7 @@ flowchart LR
   "timeout": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["seconds"],
+    "required": ["seconds", "on_timeout"],
     "properties": {
       "seconds": {
         "type": "integer",
@@ -323,7 +320,7 @@ flowchart LR
       "on_timeout": {
         "type": "string",
         "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
-        "description": "ID of a step that runs only if the timeout expires. Absent means the step fails on expiry (RFC 0019)."
+        "description": "ID of a step that runs only if the timeout expires (RFC 0019)."
       }
     }
   }
@@ -343,7 +340,7 @@ The `StepModifiers` description changes from "Semantics are runtime-defined" to 
 ### Validation Rules
 
 1. `on_timeout` MUST name a step that appears later in the same composition's `steps[]`.
-2. `on_timeout` is allowed only on top-level steps. Inside a `parallel` branch or `foreach` there is nothing to route to.
+2. `timeout` is allowed only on top-level steps. Inside a `parallel` branch or `foreach` there is nothing to route to.
 3. A step named by `on_timeout` MUST NOT also be a `branch` target, or the `on_timeout` of another step.
 4. A step named by `on_timeout` MUST NOT reference the timed-out step's output.
 5. `payload_schema` MUST resolve, like any schema reference.
@@ -398,10 +395,8 @@ compositions:
           prompt_task: builder
           input: "${service}"
           output_schema: schemas/build-report.json
-          termination: { tool_called: submit_build }
           modifiers:
             retry: {}
-            timeout: { seconds: 5400 }
         reduce: { strategy: append, into: reports }
 
       - id: review
@@ -412,12 +407,10 @@ compositions:
             kind: agent
             prompt_task: critic
             input: "${builds.output.reports}"
-            termination: { max_steps: 40 }
           - id: challenger
             kind: agent
             prompt_task: challenger
             input: "${builds.output.reports}"
-            termination: { max_steps: 40 }
         reduce: { strategy: barrier, into: verdicts }
 
       - id: approval
@@ -425,8 +418,6 @@ compositions:
         depends_on: [review]
         event: release_approved
         payload_schema: schemas/approval.json
-        modifiers:
-          timeout: { seconds: 604800 }
 
       - id: merge
         kind: agent
@@ -436,20 +427,18 @@ compositions:
           verdicts: "${review.output.verdicts}"
           approver: "${approval.output.approver}"
         termination: { tool_called: open_pr }
-        modifiers:
-          timeout: { seconds: 172800 }
 ```
 
 - **Fan-out.** Every `builds[...]` is dispatched before the run suspends.
 - **Orchestrator restart.** If eighteen of twenty builds are recorded, they are not rebuilt. The two live builds are re-dispatched with the same keys and attach.
 - **Lost builder.** If the worker running `builds[db]` dies, attempt 1 fails as interrupted and `retry` starts attempt 2. Without `retry`, `builds` fails.
-- **Declared wait.** `approval` waits up to a week, across restarts. Early or invalid deliveries are rejected.
-- **Host wait.** If host policy holds `open_pr` for approval, `merge` waits, bounded by its two-day `timeout`.
+- **Declared wait.** `approval` waits across restarts, until the event arrives or the operator's limit on waiting is reached. Early or invalid deliveries are rejected.
+- **Host wait.** If host policy holds `open_pr` for approval, `merge` waits in the same way.
 - **A runtime below Level 4** rejects this pack at load time because of `durable: true`.
 
 ### Example 2: Escalate Instead of Failing
 
-Wait a day for approval. If none comes, notify an escalation channel and wait two more days.
+Wait a day for approval. If none comes, notify an escalation channel and wait for a second approver.
 
 ```yaml
 - id: approval
@@ -469,8 +458,6 @@ Wait a day for approval. If none comes, notify an escalation channel and wait tw
   depends_on: [escalate]
   event: release_approved_escalated
   payload_schema: schemas/approval.json
-  modifiers:
-    timeout: { seconds: 172800 }
 
 - id: merge
   kind: agent
@@ -506,8 +493,9 @@ Each `service_approved` delivery names its iteration, such as `approvals[api]`. 
 
 - **G5 cannot be tested by spec fixtures.** A fixture cannot crash a runtime, so Level 4 conformance rests on each runtime's own crash tests.
 - **A lost executor fails the step unless the author set `retry`.** That is deliberate, because a lost attempt's side effects are unknown.
-- **An in-flight tool call can still take effect twice** if its executor is lost and the step retries, unless the tool deduplicates on the dispatch key.
-- **Host waits are invisible in the pack.** `timeout` bounds them, but reading the pack does not show where a run may wait.
+- **An in-flight tool call can still take effect twice** if its executor is lost and the step retries, unless the tool recognizes the repeated work from its arguments.
+- **Host waits are invisible in the pack.** `timeout` can bound them, but reading the pack does not show where a run may wait.
+- **A pack cannot say "fail after a week" on its own.** It names a step to run, or leaves the limit to the operator.
 - **G4 costs something for long runs.** A runtime keeps old pack versions until their runs finish, or fails those runs on upgrade.
 - **Level 2 runtimes gain obligations.** They must attach re-dispatches, let steps wait, and not reload packs into running runs.
 - **Senders must retry early events.** Easy for a UI or script; awkward for fire-and-forget integrations.
@@ -541,7 +529,7 @@ Hold deliveries that arrive before their step waits, and hand them over when it 
 
 ### Alternative 5: `timeout` only in durable compositions
 
-**Rejected:** a time limit on a slow tool call is just as useful in a short composition.
+**Rejected:** falling back from a slow tool call is just as useful in a short composition.
 
 ### Alternative 6: Make every composition durable
 
@@ -567,6 +555,12 @@ Reject `durable: true` by default, but let an operator enable non-durable execut
 
 **Rejected:** an opt-in available for tests is also available in production, and the pack cannot tell the difference. The failure it allows is a day-long run that silently vanishes on a restart. `durable: true` only means something if every runtime that accepts the pack honours it.
 
+### Alternative 11: `timeout` without `on_timeout`
+
+Let a pack set a limit that simply fails the step, on any step, including `foreach` inner steps.
+
+**Rejected:** how long a step should be allowed to run depends on the model, the deployment and the load, so it is a spend cap in the sense of RFC 0020. A deadline with an authored alternative is different: it changes what the pipeline does. `on_timeout` can become optional later without breaking a pack; making it required later could not.
+
 ## Adoption Strategy
 
 ### Backward Compatibility
@@ -591,15 +585,15 @@ Runtimes:
 
 1. **Should `seconds` have a maximum?** No limit is proposed.
 2. **Keyed event names in `foreach`.** Should `event` accept a reference, such as `"${service.name}.approved"`, instead of deliveries naming the iteration?
-3. **Tools that declare deduplication.** If a tool could declare that it deduplicates on the dispatch key, a runtime could re-run a lost attempt that only called such tools without spending a retry. That would be a tool-level field for a separate RFC.
+3. **Tools that declare deduplication.** If a tool could declare that it deduplicates on the call key, a runtime could re-run a lost attempt that only called such tools without spending a retry. That would be a tool-level field for a separate RFC.
 
 ## Implementation Plan
 
 1. **Spec (the implementation PR, after RFC 0018's)**
-   - [ ] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in the schema, with a minor version bump.
-   - [ ] Cross-language fixtures for the new shapes.
-   - [ ] Behavioural fixtures (below).
-   - [ ] Spec docs, and the RFC 0010 and RFC 0013 updates.
+   - [x] `Composition.durable`, `AwaitEventStep` and `StepModifiers.timeout` in the schema, with a minor version bump.
+   - [x] Cross-language fixtures for the new shapes.
+   - [x] Behavioural fixtures (below), added after v1.11.0.
+   - [x] Spec docs, and the RFC 0010 and RFC 0013 updates.
 2. **Reference runtime (informational)**
    - [ ] Executors can report "not finished yet", and the engine dispatches every ready step before suspending.
    - [ ] Composition steps wait on held tool calls instead of failing.
@@ -611,44 +605,35 @@ Runtimes:
 ### Validation Tests
 
 - **Valid:** Examples 1 to 3; `timeout` in a non-durable composition; `await_event` in a non-durable composition.
-- **Invalid:** `await_event` without `payload_schema`; `timeout` without `seconds`; `seconds: 0`; `timeout` with an unknown field; `durable: "yes"`.
-- **Validator:** `on_timeout` naming an earlier step; `on_timeout` in a `parallel` branch; a step that is both an `on_timeout` and a `branch` target; a handler reading the timed-out step's output; a warning for `await_event` without `durable`.
+- **Invalid:** `await_event` without `payload_schema`; `timeout` without `seconds`; `timeout` without `on_timeout`; `seconds: 0`; `timeout` with an unknown field; `durable: "yes"`.
+- **Validator:** `on_timeout` naming an earlier step; `timeout` in a `parallel` branch or a `foreach` inner step; a step that is both an `on_timeout` and a `branch` target; a handler reading the timed-out step's output; a warning for `await_event` without `durable`.
 
 ### Behavioural Conformance Fixtures
 
-These use the RFC 0018 fixture format, plus scripted events, holds and executor loss. Each scripted item names the step it applies to, so fixtures do not depend on timing. Shared fixtures use compositions without `durable: true` (here, Example 1 with `durable` removed), so any Level 2 runtime can run them.
+The fixtures are in [`conformance/durable-compositions/`](https://github.com/AltairaLabs/promptpack-spec/tree/main/conformance/durable-compositions). They use the RFC 0018 format, extended with scripted events, holds, executor loss and a fake clock; [`conformance/README.md`](https://github.com/AltairaLabs/promptpack-spec/blob/main/conformance/README.md) defines it. Each scripted item names the step it applies to, so fixtures do not depend on timing. Every fixture except the `durable: true` rejection uses a composition without `durable: true`, so any Level 2 runtime can run it.
 
 ```yaml
-composition: release
-input: { services: [{ name: api }] }
-outputs:
-  "builds[api]": { service: api, ok: true }
-  critic: { pass: true }
-  challenger: { pass: true }
-  merge: { pr: 123 }
+description: A payload that fails payload_schema is rejected, and the step keeps waiting.
+pack: pack-events.yaml
+composition: approval
+input: { change: c1 }
+outputs: { review: reviewed, merge: merged }
 events:
   - when_waiting: approval
     event: release_approved
     delivery_id: d1
-    payload: { approver: 42 }            # fails schemas/approval.json (approver: string)
+    payload: { approver: 42 }
     expect: rejected
   - when_waiting: approval
     event: release_approved
     delivery_id: d2
-    payload: { approver: "sam" }
+    payload: { approver: sam }
     expect: accepted
-  - after: approval
-    event: release_approved
-    delivery_id: d2                      # the same delivery, retried
-    payload: { approver: "sam" }
-    expect: accepted
-holds:
-  - step: merge                          # the host holds a call that merge makes
-    decide_after_seconds: 3600
-    decision: approved
 expect:
-  step_output:
-    approval: { approver: "sam" }
+  status: succeeded
+  started: [review, approval, merge]
+  step_output: { review: reviewed, approval: { approver: sam }, merge: merged }
+  step_input: { merge: sam }
 ```
 
 | Fixture | Expectation |
@@ -658,22 +643,29 @@ expect:
 | Same delivery ID after acceptance | Accepted, no further effect |
 | Different delivery after acceptance | Rejected |
 | Delivery before the step waits | Rejected |
+| Delivery with another event name | Rejected, step keeps waiting |
+| Delivery after the step timed out | Rejected |
 | `foreach` of `await_event`, delivery naming no iteration | Rejected |
+| Two `parallel` branches waiting on one event name, delivery naming no branch | Rejected |
 | `foreach` of `await_event`, deliveries in reverse order | All accepted; `barrier` output keyed correctly |
 | Host hold, approved | Step waits, then completes; not recorded as failed |
-| Host hold longer than the step's `timeout` | Step times out |
+| Host hold longer than the step's `timeout` | Step times out; handler runs |
+| Wait longer than the runtime's limit on waiting | Step fails as `budget_exhausted`; handler does not run |
 | Host hold the runtime cannot keep | Call refused; step does not fail as an ordinary error |
 | Executor lost, no `retry` | Attempt 1 interrupted; step fails |
 | Executor lost, `retry: {}` | Attempt 1 interrupted; attempt 2 runs with a new key |
 | Re-dispatch of a live execution | Attaches; step runs once |
-| `timeout` expires, no `on_timeout` | Step fails with a timeout error |
-| `timeout` expires, with `on_timeout` | Handler runs; dependents of the timed-out step skipped; join runs |
-| `timeout` does not expire, with `on_timeout` | Handler skipped |
+| `timeout` expires | Handler runs; dependents of the timed-out step skipped; join runs |
+| `timeout` does not expire | Handler skipped |
 | `timeout` with `retry`, every attempt slow | One expiry for the step |
 | Ready steps at suspension | Every `builds[*]` dispatched before the run reports waiting |
+| Two steps ready at once, the first held | Both dispatched before the run reports waiting |
+| A `parallel` branch that depends on a held step outside it | Starts only after that step completes; its sibling branch does not wait |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
 | Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
+| Call key | Distinct per tool call in an attempt, the same if the call is sent again, never reused for a different call, passed to the tool |
 | `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |
+| `await_event` or `timeout` on a runtime without it | Rejected at load; no step runs |
 
 Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes one is runtime-defined.
 
@@ -685,9 +677,9 @@ Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes 
 
 ## Documentation Impact
 
-- [ ] Schema guide section as listed under [Specification Impact](#specification-impact), including what the spec does not promise (a tool call cut off in a lost attempt)
-- [ ] `await_event` delivery rules from the sender's side
-- [ ] Level 4, noting that levels are not cumulative
+- [x] Schema guide section as listed under [Specification Impact](#specification-impact), including what the spec does not promise (a tool call cut off in a lost attempt)
+- [x] `await_event` delivery rules from the sender's side
+- [x] Level 4, noting that levels are not cumulative
 - [ ] Schema reference regenerated
 
 ## Future Considerations
@@ -709,6 +701,12 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-01:** Rewritten for clarity and length. No change in substance.
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
+- **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. `on_timeout` is required and `timeout` is top-level only, because a plain time limit is runtime policy (RFC 0020); runtimes may limit waits. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
+- **2026-12-28:** Behavioural conformance fixtures added in `conformance/durable-compositions/`. No change to the design.
+- **2026-12-30:** Each tool call gets its own call key, because calls in one attempt share the dispatch key and a tool deduplicating on it could skip a different call. Corrected the claim that deduplicating on the dispatch key prevents a double effect on retry: each attempt has its own key.
+- **2026-12-30:** A call key is never reused for a different call, so a key made only from the call's position is not enough.
+- **2026-12-30:** A runtime may give tools a hash of a key, and should not send raw keys that contain run data to remote tools.
 
 ## References
 

@@ -1,0 +1,75 @@
+id: release-pipeline
+name: Release Pipeline
+version: 1.0.0
+template_engine: { version: v1, syntax: "{{variable}}" }
+
+prompts:
+  builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run],
+                system_template: "Build the service you are given, then reply with a JSON build report." }
+  critic:     { id: critic, name: Critic, version: 1.0.0,
+                system_template: "Find problems in the build reports you are given." }
+  challenger: { id: challenger, name: Challenger, version: 1.0.0,
+                system_template: "Argue against releasing the builds in the reports you are given." }
+  merger:
+    id: merger
+    name: Merger
+    version: 1.0.0
+    tools: [open_pr]
+    variables:
+      - { name: verdicts, type: object, required: true }
+      - { name: approver, type: string, required: true }
+    system_template: |
+      Open the release pull request.
+      Reviews: {{verdicts}}
+      Approved by: {{approver}}
+
+tools:
+  build_run:    { name: build_run, description: "Build and test a service." }
+  open_pr:      { name: open_pr, description: "Open a pull request." }
+
+workflow:
+  version: 1
+  entry: release
+  states:
+    release: { orchestration: composition, composition: release, terminal: true }
+
+compositions:
+  release:
+    version: 1
+    durable: true                       # the approval can outlast a deploy
+    input_schema: schemas/release.json  # { services: [{ name, repo }] }
+    steps:
+      - id: builds
+        kind: foreach
+        items: "${input.services}"
+        as: service
+        key: "${service.name}"
+        max_items: 32
+        step:
+          kind: agent
+          prompt_task: builder
+          input: "${service}"
+          output_schema: schemas/build-report.json
+          modifiers:
+            retry: {}
+        reduce: { strategy: append, into: reports }
+
+      - id: review
+        kind: parallel
+        branches:
+          - { id: critic, kind: agent, prompt_task: critic, input: "${builds.output.reports}" }
+          - { id: challenger, kind: agent, prompt_task: challenger, input: "${builds.output.reports}" }
+        reduce: { strategy: barrier, into: verdicts }
+
+      - id: approval
+        kind: await_event
+        event: release_approved
+        payload_schema: schemas/approval.json
+
+      - id: merge
+        kind: agent
+        prompt_task: merger
+        input:
+          verdicts: "${review.output.verdicts}"
+          approver: "${approval.output.approver}"
+        termination: { tool_called: open_pr }

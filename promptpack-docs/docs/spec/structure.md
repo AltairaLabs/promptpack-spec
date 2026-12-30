@@ -477,17 +477,21 @@ Two amendments make this work, both fully backward compatible:
 - **`orchestration` gains a `composition` value** alongside `internal` / `external` / `hybrid`. Selecting it delegates the state's *entire* orchestration to the referenced composition — work and transitions both. It is exclusive: don't mix `composition` with the other modes on the same state.
 - **`prompt_task` becomes optional.** It's still required for `internal` / `external` / `hybrid` (and the default `internal`); a `composition`-mode state omits it and sets `composition` instead.
 
-A composition is a directed **acyclic** graph of typed steps. v1 defines five step kinds:
+A composition is a directed **acyclic** graph of typed steps. The specification defines seven step kinds:
 
 - **`prompt`** — a one-shot model call against a `prompt_task`, with an optional `output_schema`. No tool calls.
-- **`agent`** — a *bounded LLM-tool loop* over a scoped `tools` list. Ends when the model calls the `termination.tool_called` tool, or, with no `termination`, when it responds without tool calls. The runtime bounds the loop.
+- **`agent`** — a *bounded LLM-tool loop* over the step's `tools` list, or its prompt's if it has none. Ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. From v1.12.0, an [exit gate](./schema-guide#exit-gates-v1120) can require a tool check, such as passing tests, before it ends. The runtime bounds the loop.
 - **`tool`** — a deterministic tool invocation called directly by the runtime (not via an LLM tool-call decision).
 - **`branch`** — picks `then`/`else` based on a constrained `predicate` (no expression language).
 - **`parallel`** — a static fan-out of **≥2 branches** merged by a declared `reduce` strategy (`append` / `replace` / `barrier`).
+- **`foreach`** *(v1.11.0+)* — runs one inner step per element of a list resolved at run time, and merges the outputs in item order.
+- **`await_event`** *(v1.11.0+)* — waits for a named external event, such as a person's approval, and outputs its payload.
 
 A runtime may support further kinds, written `vendor.kind` (`omnia.judge`). The dot is required from v1.8: it keeps vendor kinds clear of any kind a future version of the specification defines, and a composition using one is portable only to runtimes that support it.
 
-Steps wire together with reference bindings — `${input.X}` reads the composition's structured input; `${stepId.output.X}` reads a prior step's output. Optional per-step `modifiers` add `retry` (max attempts) and `eval` (attach pack-level eval keys). Compositions are reached *only* through a workflow state, so a purely procedural ("Function-mode") pack is simply a one-state terminal workflow whose state is in composition mode — the workflow state machine remains the universal orchestration primitive.
+Steps wire together with reference bindings — `${input.X}` reads the composition's structured input; `${stepId.output.X}` reads a prior step's output. From v1.12.0, an `input` written as an object fills the variables the step's prompt declares, and a string is the user message; see [How a step uses its prompt](./schema-guide#how-a-step-uses-its-prompt-v1120). Optional per-step `modifiers` add `retry` (the step may be retried), `eval` (attach pack-level eval keys) and, from v1.11.0, `timeout` (a deadline, and the step to run if it is missed). Compositions are reached *only* through a workflow state, so a purely procedural ("Function-mode") pack is simply a one-state terminal workflow whose state is in composition mode — the workflow state machine remains the universal orchestration primitive.
+
+A composition may also set `durable: true` *(v1.11.0+)*: its runs must survive runtime restarts, and a runtime that cannot guarantee that rejects the pack. See [Run guarantees](./schema-guide#run-guarantees-v1110).
 
 See the [Compositions schema reference](./schema-guide#compositions-v15), the [worked example](./examples#procedural-document-analyzer-with-composition-v15), and [How to Add a Composition](/docs/guides/add-composition) for the full vocabulary.
 

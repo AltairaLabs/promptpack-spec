@@ -24,7 +24,7 @@ const RFC_INDEX_PATH = path.join(__dirname, '../docs/rfcs/index.md');
 const REPO_URL = 'https://github.com/AltairaLabs/promptpack-spec';
 const DISCUSSION_CATEGORY = 'rfc-comments';
 
-// Hand-maintained mapping of RFC number → spec version that implemented it.
+// Hand-maintained mapping of RFC number → spec version that shipped its schema.
 // Update when a new RFC ships in a spec release.
 const RFC_SPEC_VERSION = {
   1: 'v1.0',
@@ -44,7 +44,11 @@ const RFC_SPEC_VERSION = {
   15: 'v1.7.0',
   16: 'v1.8.0',
   17: 'v1.9.0',
+  18: 'v1.11.0',
+  19: 'v1.11.0',
   20: 'v1.10.0',
+  21: 'v1.12.0',
+  23: 'v1.12.0',
 };
 
 /**
@@ -103,9 +107,10 @@ function extractMetadata(filename, content) {
   const updated = updatedMatch ? updatedMatch[1] : '—';
 
   // An RFC may name its own discussion thread. Once one exists, everyone should
-  // land in it rather than opening a second.
-  const discussionMatch = content.match(/[-*]\s*\*\*Discussion[:]?\*\*[:\s]*(\S+)/i);
-  const discussion = discussionMatch ? discussionMatch[1].trim() : null;
+  // land in it rather than opening a second. Only a numbered thread counts:
+  // most RFCs hold a link to the whole category, or a note that none is open.
+  const discussionMatch = content.match(/^[-*]\s*\*\*Discussion:?\*\*.*?(https:\/\/github\.com\/[^\s)]+\/discussions\/\d+)/im);
+  const discussion = discussionMatch ? discussionMatch[1] : null;
 
   return { position, title, description, status, created, updated, discussion, hasTitleHeading: Boolean(titleFromHeading) };
 }
@@ -278,6 +283,7 @@ function updateRfcIndex(rfcEntries) {
   // Also refresh the At-a-Glance counts
   const total = sorted.length;
   const implemented = sorted.filter(e => /implemented/i.test(e.status)).length;
+  const accepted = sorted.filter(e => /accepted/i.test(e.status)).length;
   const draft = sorted.filter(e => /draft/i.test(e.status)).length;
   const review = sorted.filter(e => /review/i.test(e.status)).length;
   const rejected = sorted.filter(e => /rejected/i.test(e.status)).length;
@@ -286,6 +292,7 @@ function updateRfcIndex(rfcEntries) {
     `| | Count |\n|---|---|\n` +
     `| Total RFCs | ${total} |\n` +
     `| Implemented | ${implemented} |\n` +
+    `| Accepted | ${accepted} |\n` +
     `| Draft | ${draft} |\n` +
     `| In Review | ${review} |\n` +
     `| Rejected | ${rejected} |\n` +

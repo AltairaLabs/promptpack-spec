@@ -107,7 +107,7 @@ npm start
 ### Current Version (v1.1)
 
 ```markdown
-<span className="ppVersionBadge ppVersionBadge--current">v1.1 · current</span>
+<span class="ppVersionBadge ppVersionBadge--current">v1.1 · current</span>
 
 :::note[Version Information]
 This documentation covers **v1.1** of the PromptPack specification.
@@ -118,7 +118,7 @@ Looking for the previous version? [View v1.0 docs →](./v1.0/overview)
 ### Archived Version (v1.0)
 
 ```markdown
-<span className="ppVersionBadge ppVersionBadge--archived">v1.0 · stable</span>
+<span class="ppVersionBadge ppVersionBadge--archived">v1.0 · stable</span>
 
 :::caution[Archived Version]
 This is the **v1.0** documentation. For the latest features, see [v1.1 docs →](../overview)

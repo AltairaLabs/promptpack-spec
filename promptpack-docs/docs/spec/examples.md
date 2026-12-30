@@ -1406,21 +1406,21 @@ Document-analysis flows are a fixed sequence of deterministic steps — classify
       "id": "doc_classifier",
       "name": "Document Classifier",
       "version": "1.0.0",
-      "system_template": "Classify the document into its type. Return JSON: { \"type\": \"research_paper\" | \"general\" }.\n\nDocument:\n{{input}}",
+      "system_template": "Classify the document you are given into its type. Return JSON: { \"type\": \"research_paper\" | \"general\" }.",
       "parameters": { "temperature": 0.0 }
     },
     "research_paper_extractor": {
       "id": "research_paper_extractor",
       "name": "Research Paper Extractor",
       "version": "1.0.0",
-      "system_template": "Extract title, authors, abstract, and key findings from this research paper.\n\n{{input}}",
+      "system_template": "Extract title, authors, abstract, and key findings from the research paper you are given.",
       "parameters": { "temperature": 0.2 }
     },
     "general_doc_extractor": {
       "id": "general_doc_extractor",
       "name": "General Document Extractor",
       "version": "1.0.0",
-      "system_template": "Extract a summary and the main entities from this document.\n\n{{input}}",
+      "system_template": "Extract a summary and the main entities from the document you are given.",
       "parameters": { "temperature": 0.2 }
     }
   },
@@ -1488,7 +1488,7 @@ Document-analysis flows are a fixed sequence of deterministic steps — classify
 
 **Explicit Flow**: The `classify → route → extract_*` shape is visible in the pack. A `branch` step picks the successor with a constrained predicate (`${classify.output.type}` equals `"research_paper"`) — no expression language, no hidden routing logic.
 
-**Reference Bindings**: Steps wire together with `${input.X}` (the composition's structured input) and `${stepId.output.X}` (a prior step's output). The `route` branch reads `${classify.output.type}` from the classifier's output.
+**Reference Bindings**: Steps pass the document to their prompts as the user message, because `input` is a string. Steps wire together with `${input.X}` (the composition's structured input) and `${stepId.output.X}` (a prior step's output). The `route` branch reads `${classify.output.type}` from the classifier's output.
 
 **`prompt_task` Stays Optional**: The composition-mode state omits `prompt_task` entirely — it's only required for `internal` / `external` / `hybrid` states. Every other pack in this catalog is unaffected.
 
@@ -1708,13 +1708,13 @@ prompts:
     name: Classify request
     version: 1.0.0
     provider: triage
-    system_template: "Customer message: {{input}}"
+    system_template: "Classify the customer's message."
   refund_reply:
     id: refund_reply
     name: Refund reply
     version: 1.0.0
     provider: drafter
-    system_template: "Write a two-sentence refund confirmation for: {{input}}"
+    system_template: "Write a two-sentence refund confirmation for the customer's message."
   support_agent:
     id: support_agent
     name: Support agent
@@ -1780,6 +1780,97 @@ workflow:
 
 See [Provider references](./schema-guide#provider-references-v190) and [RFC-0017](/docs/rfcs/provider-references) for the full design.
 
+## Durable Release Pipeline *(v1.11.0+)*
+
+A release names anywhere from one to thirty-two services. Each is built and tested, two reviewers look at the results, a person signs off, and an agent opens the pull request. The builds take tens of minutes and the sign-off can take days.
+
+```yaml
+id: release-pipeline
+name: Release Pipeline
+version: 1.0.0
+template_engine: { version: v1, syntax: "{{variable}}" }
+
+prompts:
+  builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run],
+                system_template: "Build the service you are given, then reply with a JSON build report." }
+  critic:     { id: critic, name: Critic, version: 1.0.0,
+                system_template: "Find problems in the build reports you are given." }
+  challenger: { id: challenger, name: Challenger, version: 1.0.0,
+                system_template: "Argue against releasing the builds in the reports you are given." }
+  merger:
+    id: merger
+    name: Merger
+    version: 1.0.0
+    tools: [open_pr]
+    variables:
+      - { name: verdicts, type: object, required: true }
+      - { name: approver, type: string, required: true }
+    system_template: |
+      Open the release pull request.
+      Reviews: {{verdicts}}
+      Approved by: {{approver}}
+
+tools:
+  build_run:    { name: build_run, description: "Build and test a service." }
+  open_pr:      { name: open_pr, description: "Open a pull request." }
+
+workflow:
+  version: 1
+  entry: release
+  states:
+    release: { orchestration: composition, composition: release, terminal: true }
+
+compositions:
+  release:
+    version: 1
+    durable: true                       # the approval can outlast a deploy
+    input_schema: schemas/release.json  # { services: [{ name, repo }] }
+    steps:
+      - id: builds
+        kind: foreach
+        items: "${input.services}"
+        as: service
+        key: "${service.name}"
+        max_items: 32
+        step:
+          kind: agent
+          prompt_task: builder
+          input: "${service}"
+          output_schema: schemas/build-report.json
+          modifiers:
+            retry: {}
+        reduce: { strategy: append, into: reports }
+
+      - id: review
+        kind: parallel
+        branches:
+          - { id: critic, kind: agent, prompt_task: critic, input: "${builds.output.reports}" }
+          - { id: challenger, kind: agent, prompt_task: challenger, input: "${builds.output.reports}" }
+        reduce: { strategy: barrier, into: verdicts }
+
+      - id: approval
+        kind: await_event
+        event: release_approved
+        payload_schema: schemas/approval.json
+
+      - id: merge
+        kind: agent
+        prompt_task: merger
+        input:
+          verdicts: "${review.output.verdicts}"
+          approver: "${approval.output.approver}"
+        termination: { tool_called: open_pr }
+```
+
+- **Fan-out.** With services `api` and `web`, the iterations are `builds[api]` and `builds[web]`. `${builds.output.reports}` is always in that order, whichever finishes first.
+- **Restart.** If the runtime restarts during the wait, finished builds are not repeated and `approval` is still waiting.
+- **Lost worker.** If the worker running one build dies, that attempt fails as interrupted and `retry` allows another.
+- **Approval.** The payload must fit `schemas/approval.json`; anything else is rejected and the step keeps waiting. How long it may wait is runtime policy; to act on a missed deadline, add a [`timeout`](./architecture-patterns#waiting-for-people-v1110).
+- **Prompt inputs.** `merge` passes an object, so `verdicts` and `approver` fill the variables `merger` declares. The other steps pass a string, which is sent as the user message. See [How a step uses its prompt](./schema-guide#how-a-step-uses-its-prompt-v1120).
+- **Unsupported runtimes.** A runtime that cannot survive restarts rejects this pack at load time.
+
+See [Run guarantees](./schema-guide#run-guarantees-v1110) and [Waiting and events](./schema-guide#waiting-and-events-v1110).
+
 ## Why These Examples Matter
 
 Each example shows how PromptPacks solve real business problems:
@@ -1795,5 +1886,6 @@ Each example shows how PromptPacks solve real business problems:
 9. **Procedural Composition**: Compositions express fixed step graphs (classify → branch → extract, or parallel fan-out → synthesize) declaratively — procedural flows become inspectable and portable instead of hidden inside a mega-prompt or abused event transitions
 10. **Portable Requirements**: `requires.providers` declares a pack's model-provider needs once, runtime-agnostically — so deployers get coverage checks, auto-binding, and test/deploy parity instead of rediscovering needs by hand and failing late
 11. **Right Model per Call**: provider references let each prompt or composition step name the requirement that runs it, so classification, templated replies and open-ended reasoning each run on a model suited to them
+12. **Long-Running Work**: `foreach`, `await_event` and `durable: true` express pipelines that fan out over their input and wait days for a person, without hiding either outside the pack
 
 PromptPacks transform conversational AI from experimental prototypes into production-ready business solutions.
