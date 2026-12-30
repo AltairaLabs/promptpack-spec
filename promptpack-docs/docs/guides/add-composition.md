@@ -165,6 +165,28 @@ See [Fan out over a list](#fan-out-over-a-list-with-foreach-v111).
 
 See [Wait for an approval](#step-7-optional-wait-for-an-approval-v111).
 
+### `team` — several agents, one goal *(v1.12+)*
+
+A team splits the work as it goes, through a shared board. Use it when you can't tell in advance how the work divides; otherwise prefer `parallel` or `foreach`.
+
+```json
+{
+  "id": "find_cause",
+  "kind": "team",
+  "goal": "${input.incident}",
+  "roles": ["investigator", "database_specialist"],
+  "start": ["investigator"],
+  "output_schema": "schemas/cause.json",
+  "gate": {
+    "tool": "reproduce_fault",
+    "args": { "steps": "${candidate.reproduction}" },
+    "pass": { "path": "${gate.output.reproduced}", "op": "equals", "value": true }
+  }
+}
+```
+
+The first member in `start` leads: only it can add members, assign tasks and propose the result, unless you set `"organize": "self"`. Write each role's prompt to use the board, for example "claim a task with `team__claim` before you start". See [Teams](/docs/spec/schema-guide#teams-v1120).
+
 ### Step input bindings
 
 Steps wire together with `${...}` references — a strict subset of the template-variable system, with **no expressions**:
@@ -377,6 +399,7 @@ A document analyzer that classifies and routes to a type-specific extractor:
 - [ ] No deprecated limits: `termination.max_steps`, `retry.max_attempts` *(v1.10+)*
 - [ ] Every placeholder in a step's prompt has a declared variable, and every required variable gets a value *(v1.12+)*
 - [ ] Each `gate` names a tool in `tools` and has a `pass`, and no step or `as` name is `gate` or `candidate` *(v1.12+)*
+- [ ] Each `team` step's `roles` are prompt keys with a `description`, its `start` roles are in `roles`, and it has a `gate` *(v1.12+)*
 - [ ] Each `parallel` step has ≥2 branches and a `reduce`
 - [ ] Each `branch` predicate uses the constrained shape (no free-form expressions)
 - [ ] A `foreach` with `barrier` has a `key`, and its `as` name is not a step ID *(v1.11+)*

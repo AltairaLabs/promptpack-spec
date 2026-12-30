@@ -477,7 +477,7 @@ Two amendments make this work, both fully backward compatible:
 - **`orchestration` gains a `composition` value** alongside `internal` / `external` / `hybrid`. Selecting it delegates the state's *entire* orchestration to the referenced composition — work and transitions both. It is exclusive: don't mix `composition` with the other modes on the same state.
 - **`prompt_task` becomes optional.** It's still required for `internal` / `external` / `hybrid` (and the default `internal`); a `composition`-mode state omits it and sets `composition` instead.
 
-A composition is a directed **acyclic** graph of typed steps. The specification defines seven step kinds:
+A composition is a directed **acyclic** graph of typed steps. The specification defines eight step kinds:
 
 - **`prompt`** — a one-shot model call against a `prompt_task`, with an optional `output_schema`. No tool calls.
 - **`agent`** — a *bounded LLM-tool loop* over the step's `tools` list, or its prompt's if it has none. Ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. From v1.12.0, an [exit gate](./schema-guide#exit-gates-v1120) can require a tool check, such as passing tests, before it ends. The runtime bounds the loop.
@@ -486,6 +486,7 @@ A composition is a directed **acyclic** graph of typed steps. The specification 
 - **`parallel`** — a static fan-out of **≥2 branches** merged by a declared `reduce` strategy (`append` / `replace` / `barrier`).
 - **`foreach`** *(v1.11.0+)* — runs one inner step per element of a list resolved at run time, and merges the outputs in item order.
 - **`await_event`** *(v1.11.0+)* — waits for a named external event, such as a person's approval, and outputs its payload.
+- **`team`** *(v1.12.0+)* — gives a goal to several agents, which split the work through a shared board. See [Teams](./schema-guide#teams-v1120).
 
 A runtime may support further kinds, written `vendor.kind` (`omnia.judge`). The dot is required from v1.8: it keeps vendor kinds clear of any kind a future version of the specification defines, and a composition using one is portable only to runtimes that support it.
 

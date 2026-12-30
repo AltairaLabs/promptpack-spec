@@ -880,7 +880,7 @@ A single node in the step graph. The `kind` discriminator selects the step shape
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | string | **Yes** | Stable identifier, unique within the composition (including across nested `parallel.branches`). Pattern: `^[a-zA-Z_][a-zA-Z0-9_]*$`. Used for output references, eval attachment, and trace records. |
-| `kind` | string | **Yes** | Step kind: `"prompt"`, `"agent"`, `"tool"`, `"branch"`, `"parallel"`, or, from v1.11.0, `"foreach"` and `"await_event"`. Any other kind must be vendor-namespaced as `vendor.kind` (e.g. `"omnia.judge"`); any other unnamespaced kind is invalid. Fields beyond the common ones are defined by the runtime that supports the kind. *(namespacing enforced from v1.8)* |
+| `kind` | string | **Yes** | Step kind: `"prompt"`, `"agent"`, `"tool"`, `"branch"`, `"parallel"`, from v1.11.0, `"foreach"` and `"await_event"`, or, from v1.12.0, `"team"`. Any other kind must be vendor-namespaced as `vendor.kind` (e.g. `"omnia.judge"`); any other unnamespaced kind is invalid. Fields beyond the common ones are defined by the runtime that supports the kind. *(namespacing enforced from v1.8)* |
 | `description` | string | No | Human-readable description. |
 | `depends_on` | string[] | No | Explicit predecessor step IDs. If omitted, the step sequentially follows the prior step in `steps[]`. Required to declare a join point after a `branch` or `parallel`. |
 | `modifiers` | [StepModifiers](#stepmodifiers) | No | Declarative modifiers (retry, eval attachment, timeout). |
@@ -993,6 +993,34 @@ Waits until a named external event is delivered to the run. Its output is the ev
 | `payload_schema` | string | **Yes** | Reference to a JSON Schema the payload must conform to. |
 
 See [Waiting and events](#waiting-and-events-v1110) for how a delivery is matched. A runtime that cannot deliver events MUST reject the pack at load time. Validators SHOULD warn when a composition without `durable: true` contains one.
+
+#### TeamStep (`kind: "team"`) *(v1.12.0+)*
+
+Gives a goal to several agents, which split the work among themselves through a shared board ([RFC-0022](/docs/rfcs/team-step)). To the rest of the composition it is one step with one output. See [Teams](#teams-v1120) for how it behaves.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `kind` | string | **Yes** | Constant `"team"`. |
+| `goal` | [StepInput](#stepinput) | **Yes** | What the team must achieve. Every member receives it. An object [fills the variables](#how-a-step-uses-its-prompt-v1120) of each role's prompt. |
+| `roles` | string[] | **Yes** | Prompt keys. Every member runs one of them. |
+| `start` | string[] | **Yes** | Roles present at the beginning, one member per entry. A role may appear more than once. |
+| `organize` | string | No | `lead` (default) or `self`. Who may add members, assign tasks and propose the result. The lead is the member started for the first entry in `start`. |
+| `output_schema` | string | **Yes** | Reference to a JSON Schema for the step's output. |
+| `gate` | [ExitGate](#exit-gates-v1120) | No | A check that the proposed output must pass. Validators warn when it is missing. |
+
+```yaml
+- id: fix
+  kind: team
+  goal: "${triage.output.report}"
+  roles: [builder, investigator]
+  start: [builder]                 # the lead
+  output_schema: schemas/fix-result.json
+  gate:
+    tool: run_tests
+    pass: { path: "${gate.output.failed}", op: equals, value: 0 }
+```
+
+A `team` may be a `parallel` branch or the inner step of a `foreach`. A runtime that executes compositions but not `team` MUST reject the pack at load time.
 
 ### Predicate
 
@@ -1168,6 +1196,50 @@ Text in the system prompt carries more weight with the model than text in the us
 **Tools.** An `agent` step with a `tools` list gets exactly those tools. Without one it gets its prompt's `tools`, and with `tools: []` it gets none. The prompt's `tool_policy`, including its `blocklist`, applies in every case. Software that rewrites packs MUST keep `tools: []`, because dropping it would give the step its prompt's tools.
 
 Validators SHOULD warn when a prompt used by a step has a placeholder with no declared variable (`{{artifacts.<name>}}` is exempt), and when a step lists a tool on its prompt's `blocklist`.
+
+### Teams *(v1.12.0+)*
+
+How a [`team` step](#teamstep-kind-team-v1120) behaves. [RFC-0022](/docs/rfcs/team-step) has the full rules.
+
+**Members.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the team tools below. The runtime gives each member its ID. Replying without a tool call pauses a member; it does not end anything.
+
+**The board.** Members share an ordered record of posts:
+
+| Type | Holds |
+|---|---|
+| `fact` | Something observed. MUST cite evidence: a tool call that ran in this step, a file or an external source. |
+| `finding` | A conclusion. MUST cite at least one post. |
+| `task` | Work to do. At most one member holds it at a time. |
+| `question` | Something a member wants to know. |
+| `notice` | A change to the team or to a post. Written only by the runtime or its host. |
+
+An author can correct or withdraw its own posts, and the runtime tells the authors of posts that relied on them.
+
+**Team tools.** The names are fixed, so prompts can mention them. The prefix `team__` is reserved.
+
+| Tool | Does | Who |
+|---|---|---|
+| `team__post`, `team__read`, `team__search` | Adds, reads or finds posts | Every member |
+| `team__revise` | Corrects or withdraws the member's own post | Every member |
+| `team__claim`, `team__close` | Takes an open task; marks a held task done or dropped | Every member; the holder |
+| `team__wait` | Pauses the member until something wakes it | Every member |
+| `team__assign`, `team__add`, `team__retire` | Gives out a task; starts or ends a member | The lead, or every member with `organize: self` |
+| `team__finish` | Proposes the step's output, in the argument `output` | The lead, or every member with `organize: self` |
+
+**Ending.** A proposal must conform to `output_schema`, then pass the `gate` if there is one. If the gate does not pass, its output goes back to the member that proposed. The step fails if a runtime limit on the whole team is reached (`budget_exhausted`), or if every member is paused and nothing can wake one.
+
+**Waiting and restarts.** When a host holds a member's call, only that member waits. In a composition with `durable: true`, a restart must not lose posts, tasks, members, held calls or what the team has spent.
+
+**Security.** The runtime enforces these rules, and none of them relies on optional tool metadata:
+
+- Only current members can use the board. An agent that a member calls as a tool is not a member. Each `parallel` branch, `foreach` iteration and retry has its own board.
+- The user who started the run may read the board. The host identifies that user and decides how to show it.
+- A post grants nothing: a member has only its own prompt's tools, whatever a post asks. Posts never enter system instructions, and each carries an author and type set by the runtime.
+- Later steps see only the step's output.
+
+:::caution[What these rules do not prevent]
+A hostile post can still persuade a member to misuse a tool it has. Treat the step as able to use the tools of every role in `roles`. The gate checks only the result, so put work with a lasting effect in a later step.
+:::
 
 ### Run guarantees *(v1.11.0+)*
 

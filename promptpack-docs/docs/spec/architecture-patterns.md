@@ -261,6 +261,10 @@ Steps in one composition need not share a model. A ticket-handling composition c
 
 Are the branches written in the pack, or derived from the input? Use `parallel` for a fixed set of different pieces of work, such as four extractors over one document. Use `foreach` for the same work over a list, such as one builder per service. For several pieces of work per element, make the `foreach` inner step a `parallel`. Both merge in a fixed order, so results never depend on scheduling.
 
+### Choosing `agent` or `team` *(v1.12.0+)*
+
+Start with one `agent` step. Use a [`team`](./schema-guide#teams-v1120) when the work splits, but how it splits only becomes clear along the way, such as finding a fault whose first clues decide where to look next. If the pieces are known in advance, `parallel` and `foreach` are cheaper and easier to test. A team can cost far more than one agent and do no better, so compare the two on the same total budget, and give the team a `gate`.
+
 ### Waiting for people *(v1.11.0+)*
 
 A release pipeline builds each service, reviews the results, waits for a sign-off, then merges:
@@ -347,6 +351,7 @@ v1.4 packs are valid v1.5 packs unchanged. Composition is opt-in: a state only b
 | Durable compositions (`durable`, `await_event`, `timeout`) | v1.11 | Composition, Governance (`acts_with_approval`) |
 | Step prompt binding (object `input` fills `variables`; `AgentStep.tools` replaces `Prompt.tools`) | v1.12 | Composition, Prompts (variables, tools, `tool_policy`) |
 | Exit gates (`termination.gate`) | v1.12 | Composition, Tools |
+| Teams (`team`) | v1.12 | Composition, Prompts (roles, variables, tools), Exit gates |
 
 ## Next Steps
 

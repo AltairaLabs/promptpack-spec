@@ -116,6 +116,7 @@ PromptKit is the reference toolkit — multi-provider testing, red-team scenario
 - **Provider Requirements** — Declare the model providers a pack needs to run (`requires.providers`) for coverage checks, auto-binding, and test/deploy parity
 - **Provider References** — Name which declared provider runs each prompt or composition step (`provider`), so classification, templated replies and open-ended reasoning each run on a suitable model
 - **Fan-Out and Durable Compositions** — Run a step per list element (`foreach`), wait for people (`await_event`), take another path on a missed deadline (`timeout`), and require runs to survive restarts (`durable`)
+- **Exit Gates and Teams** — Make an agent pass a check before it finishes (`gate`), or give a goal to several agents that share a board (`team`)
 - **Governance Declarations** — Record what an agent is for, what it must not be used for, how far it acts without a human, who is accountable, and what each tool can affect (`metadata.governance`, `Tool.action_scope`) — plus the obligations those trigger, the controls that discharge them, recurring reviews, and independence requirements for reviewing agents
 - **Multimodal Content** — Text, images, audio, and structured content in prompt templates
 - **Portable & Provider-Agnostic** — Works across OpenAI, Anthropic, Google, and local models
@@ -499,6 +500,27 @@ An `agent` step normally ends when the model says it is done. An exit gate makes
 If the check fails, the tool's output goes back to the model and the loop continues, within the runtime's limits.
 
 See [RFC-0021: Agent Step Exit Gates](https://promptpack.org/docs/rfcs/agent-exit-gates).
+
+## Teams *(v1.12.0)*
+
+A `team` step gives a goal to several agents, which split the work through a shared board of facts, findings and tasks:
+
+```yaml
+- id: find_cause
+  kind: team
+  goal: "${input.incident}"
+  roles: [investigator, database_specialist]
+  start: [investigator]              # the lead: adds members, proposes the result
+  output_schema: schemas/cause.json
+  gate:
+    tool: reproduce_fault
+    args: { steps: "${candidate.reproduction}" }
+    pass: { path: "${gate.output.reproduced}", op: equals, value: true }
+```
+
+Only team members can use the board, a post never grants a tool, and later steps see only the output.
+
+See [RFC-0022: `team` Composition Step](https://promptpack.org/docs/rfcs/team-step).
 
 ## Documentation
 
