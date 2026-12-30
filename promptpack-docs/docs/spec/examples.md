@@ -1406,21 +1406,21 @@ Document-analysis flows are a fixed sequence of deterministic steps — classify
       "id": "doc_classifier",
       "name": "Document Classifier",
       "version": "1.0.0",
-      "system_template": "Classify the document into its type. Return JSON: { \"type\": \"research_paper\" | \"general\" }.\n\nDocument:\n{{input}}",
+      "system_template": "Classify the document you are given into its type. Return JSON: { \"type\": \"research_paper\" | \"general\" }.",
       "parameters": { "temperature": 0.0 }
     },
     "research_paper_extractor": {
       "id": "research_paper_extractor",
       "name": "Research Paper Extractor",
       "version": "1.0.0",
-      "system_template": "Extract title, authors, abstract, and key findings from this research paper.\n\n{{input}}",
+      "system_template": "Extract title, authors, abstract, and key findings from the research paper you are given.",
       "parameters": { "temperature": 0.2 }
     },
     "general_doc_extractor": {
       "id": "general_doc_extractor",
       "name": "General Document Extractor",
       "version": "1.0.0",
-      "system_template": "Extract a summary and the main entities from this document.\n\n{{input}}",
+      "system_template": "Extract a summary and the main entities from the document you are given.",
       "parameters": { "temperature": 0.2 }
     }
   },
@@ -1488,7 +1488,7 @@ Document-analysis flows are a fixed sequence of deterministic steps — classify
 
 **Explicit Flow**: The `classify → route → extract_*` shape is visible in the pack. A `branch` step picks the successor with a constrained predicate (`${classify.output.type}` equals `"research_paper"`) — no expression language, no hidden routing logic.
 
-**Reference Bindings**: Steps wire together with `${input.X}` (the composition's structured input) and `${stepId.output.X}` (a prior step's output). The `route` branch reads `${classify.output.type}` from the classifier's output.
+**Reference Bindings**: Steps pass the document to their prompts as the user message, because `input` is a string. Steps wire together with `${input.X}` (the composition's structured input) and `${stepId.output.X}` (a prior step's output). The `route` branch reads `${classify.output.type}` from the classifier's output.
 
 **`prompt_task` Stays Optional**: The composition-mode state omits `prompt_task` entirely — it's only required for `internal` / `external` / `hybrid` states. Every other pack in this catalog is unaffected.
 
@@ -1708,13 +1708,13 @@ prompts:
     name: Classify request
     version: 1.0.0
     provider: triage
-    system_template: "Customer message: {{input}}"
+    system_template: "Classify the customer's message."
   refund_reply:
     id: refund_reply
     name: Refund reply
     version: 1.0.0
     provider: drafter
-    system_template: "Write a two-sentence refund confirmation for: {{input}}"
+    system_template: "Write a two-sentence refund confirmation for the customer's message."
   support_agent:
     id: support_agent
     name: Support agent
@@ -1792,13 +1792,23 @@ template_engine: { version: v1, syntax: "{{variable}}" }
 
 prompts:
   builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run],
-                system_template: "Build this service, then reply with a JSON build report: {{input}}" }
+                system_template: "Build the service you are given, then reply with a JSON build report." }
   critic:     { id: critic, name: Critic, version: 1.0.0,
-                system_template: "Find problems in these build reports: {{input}}" }
+                system_template: "Find problems in the build reports you are given." }
   challenger: { id: challenger, name: Challenger, version: 1.0.0,
-                system_template: "Argue against releasing these builds: {{input}}" }
-  merger:     { id: merger, name: Merger, version: 1.0.0, tools: [open_pr],
-                system_template: "Open the release pull request: {{input}}" }
+                system_template: "Argue against releasing the builds in the reports you are given." }
+  merger:
+    id: merger
+    name: Merger
+    version: 1.0.0
+    tools: [open_pr]
+    variables:
+      - { name: verdicts, type: object, required: true }
+      - { name: approver, type: string, required: true }
+    system_template: |
+      Open the release pull request.
+      Reviews: {{verdicts}}
+      Approved by: {{approver}}
 
 tools:
   build_run:    { name: build_run, description: "Build and test a service." }
@@ -1856,6 +1866,7 @@ compositions:
 - **Restart.** If the runtime restarts during the wait, finished builds are not repeated and `approval` is still waiting.
 - **Lost worker.** If the worker running one build dies, that attempt fails as interrupted and `retry` allows another.
 - **Approval.** The payload must fit `schemas/approval.json`; anything else is rejected and the step keeps waiting. How long it may wait is runtime policy; to act on a missed deadline, add a [`timeout`](./architecture-patterns#waiting-for-people-v1110).
+- **Prompt inputs.** `merge` passes an object, so `verdicts` and `approver` fill the variables `merger` declares. The other steps pass a string, which is sent as the user message. See [How a step uses its prompt](./schema-guide#how-a-step-uses-its-prompt-v1120).
 - **Unsupported runtimes.** A runtime that cannot survive restarts rejects this pack at load time.
 
 See [Run guarantees](./schema-guide#run-guarantees-v1110) and [Waiting and events](./schema-guide#waiting-and-events-v1110).

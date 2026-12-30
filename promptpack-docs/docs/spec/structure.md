@@ -480,7 +480,7 @@ Two amendments make this work, both fully backward compatible:
 A composition is a directed **acyclic** graph of typed steps. The specification defines seven step kinds:
 
 - **`prompt`** — a one-shot model call against a `prompt_task`, with an optional `output_schema`. No tool calls.
-- **`agent`** — a *bounded LLM-tool loop* over a scoped `tools` list. Ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. The runtime bounds the loop.
+- **`agent`** — a *bounded LLM-tool loop* over the step's `tools` list, or its prompt's if it has none. Ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. The runtime bounds the loop.
 - **`tool`** — a deterministic tool invocation called directly by the runtime (not via an LLM tool-call decision).
 - **`branch`** — picks `then`/`else` based on a constrained `predicate` (no expression language).
 - **`parallel`** — a static fan-out of **≥2 branches** merged by a declared `reduce` strategy (`append` / `replace` / `barrier`).
@@ -489,7 +489,7 @@ A composition is a directed **acyclic** graph of typed steps. The specification 
 
 A runtime may support further kinds, written `vendor.kind` (`omnia.judge`). The dot is required from v1.8: it keeps vendor kinds clear of any kind a future version of the specification defines, and a composition using one is portable only to runtimes that support it.
 
-Steps wire together with reference bindings — `${input.X}` reads the composition's structured input; `${stepId.output.X}` reads a prior step's output. Optional per-step `modifiers` add `retry` (the step may be retried), `eval` (attach pack-level eval keys) and, from v1.11.0, `timeout` (a deadline, and the step to run if it is missed). Compositions are reached *only* through a workflow state, so a purely procedural ("Function-mode") pack is simply a one-state terminal workflow whose state is in composition mode — the workflow state machine remains the universal orchestration primitive.
+Steps wire together with reference bindings — `${input.X}` reads the composition's structured input; `${stepId.output.X}` reads a prior step's output. From v1.12.0, an `input` written as an object fills the variables the step's prompt declares, and a string is the user message; see [How a step uses its prompt](./schema-guide#how-a-step-uses-its-prompt-v1120). Optional per-step `modifiers` add `retry` (the step may be retried), `eval` (attach pack-level eval keys) and, from v1.11.0, `timeout` (a deadline, and the step to run if it is missed). Compositions are reached *only* through a workflow state, so a purely procedural ("Function-mode") pack is simply a one-state terminal workflow whose state is in composition mode — the workflow state machine remains the universal orchestration primitive.
 
 A composition may also set `durable: true` *(v1.11.0+)*: its runs must survive runtime restarts, and a runtime that cannot guarantee that rejects the pack. See [Run guarantees](./schema-guide#run-guarantees-v1110).
 

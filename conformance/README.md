@@ -8,6 +8,7 @@ This directory holds the cases and their format. It has no runner: each runtime 
 |---|---|
 | [`foreach/`](./foreach) | [RFC 0018](../rfcs/0018-foreach.md): `foreach`, and merge order for `parallel` |
 | [`durable-compositions/`](./durable-compositions) | [RFC 0019](../rfcs/0019-durable-compositions.md): events, holds, `timeout`, lost executions and dispatch keys |
+| [`step-prompts/`](./step-prompts) | [RFC 0023](../rfcs/0023-step-prompt-binding.md): how a step's `input` and `tools` reach its prompt |
 
 ## Format
 
@@ -41,6 +42,7 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 | `expect.attempts` | No | Recorded outcome of each attempt, in order: `succeeded`, `failed` or `interrupted` |
 | `expect.calls` | No | Times the scripted tool call actually ran, over all attempts |
 | `expect.dispatch_keys` | No | Number of distinct dispatch keys sent |
+| `expect.model_calls` | No | What the step's first model call was given, by step identity: `system`, `user` and `tools`. `null` if the model must not be called |
 | `expect.dispatched_before_suspend` | No | Step executions dispatched before the run first suspends |
 
 Step executions are named by step path, without an attempt number. Only steps that do work (`prompt`, `agent`, `tool`) or wait (`await_event`) are named, not the `foreach` or `parallel` around them.
@@ -68,6 +70,14 @@ Step executions are named by step path, without an attempt number. Only steps th
 10. **`events`:** make the deliveries in order. `when_waiting` means once every step execution it names is waiting. `during` means while that step execution runs; keep it running until the delivery is answered.
 11. **Dispatch keys:** whenever a scripted call runs, also check that the tool implementation could read the key of the attempt that made it, and a call key that no other call in the run has.
 12. **`step_output`:** if your runtime returns only the composition's output, you may set the composition's `output` to the step being checked.
+13. **`model_calls`:** prepare the step's model call as you would in production, and replace only the model, which returns the scripted output. Do not replace the whole step. Compare these parts of the first call:
+    - `system` is the rendered `system_template`, without anything your runtime adds to it.
+    - `user` is the message that comes from the step's `input`. `null` means `input` added none; ignore any message your runtime sends to start the turn.
+    - `tools` are the pack tools offered, in any order. Ignore tools your runtime adds.
+    - Where `system` or `user` is not a string, parse the text you sent as JSON and compare the values.
+
+    Where the fixture says `null` for the whole call, the model must not be called, even though an output is scripted.
+14. **Rewritten packs:** if your runtime or its tooling writes packs, also run the `step-prompts/` fixtures on a copy of the pack that it has loaded and written out. The results must be the same.
 
 Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 

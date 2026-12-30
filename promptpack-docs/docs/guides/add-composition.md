@@ -93,7 +93,7 @@ A composition is a directed acyclic graph of typed steps. The specification defi
 
 ### `agent` — LLM-tool loop
 
-An agent step runs an LLM with a scoped tool registry. It ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. The runtime bounds the loop and reports a stop at its limit as `budget_exhausted` ([RFC-0020](/docs/rfcs/runtime-resource-policy)).
+An agent step runs an LLM with the tools in its `tools` list, or its prompt's `tools` if it has no list *(v1.12+)*. It ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. The runtime bounds the loop and reports a stop at its limit as `budget_exhausted` ([RFC-0020](/docs/rfcs/runtime-resource-policy)).
 
 ```json
 {
@@ -151,6 +151,21 @@ Steps wire together with `${...}` references — a strict subset of the template
 
 - `${input.X}` — the composition's structured input.
 - `${stepId.output.X}` — a prior step's structured output.
+
+How `input` is written decides where it goes *(v1.12+)*. A string is the user message:
+
+```json
+{ "id": "classify", "kind": "prompt", "prompt_task": "doc_classifier", "input": "${input.text}" }
+```
+
+An object fills the variables its prompt declares. Keys the prompt does not declare are sent as JSON in the user message:
+
+```json
+{ "id": "summarize", "kind": "prompt", "prompt_task": "summarizer",
+  "input": { "language": "${input.language}", "document": "${input.text}" } }
+```
+
+If `summarizer` declares only `language`, that value replaces `{{language}}` in its template and `document` goes in the user message. Keep text you do not control in the user message. See [How a step uses its prompt](/docs/spec/schema-guide#how-a-step-uses-its-prompt-v1120).
 
 ## Step 4: Gate Flow with Predicates
 
@@ -291,17 +306,17 @@ A document analyzer that classifies and routes to a type-specific extractor:
   "prompts": {
     "doc_classifier": {
       "id": "doc_classifier", "name": "Classifier", "version": "1.0.0",
-      "system_template": "Classify the document. Return JSON: { \"type\": \"research_paper\" | \"general\" }.\n\n{{input}}",
+      "system_template": "Classify the document. Return JSON: { \"type\": \"research_paper\" | \"general\" }.",
       "parameters": { "temperature": 0.0 }
     },
     "research_paper_extractor": {
       "id": "research_paper_extractor", "name": "Paper Extractor", "version": "1.0.0",
-      "system_template": "Extract title, authors, abstract, findings.\n\n{{input}}",
+      "system_template": "Extract title, authors, abstract, findings.",
       "parameters": { "temperature": 0.2 }
     },
     "general_doc_extractor": {
       "id": "general_doc_extractor", "name": "General Extractor", "version": "1.0.0",
-      "system_template": "Extract a summary and main entities.\n\n{{input}}",
+      "system_template": "Extract a summary and main entities.",
       "parameters": { "temperature": 0.2 }
     }
   },
@@ -340,6 +355,7 @@ A document analyzer that classifies and routes to a type-specific extractor:
 - [ ] Every `prompt_task`, `tool`, `eval`, and `then`/`else`/`depends_on` reference resolves
 - [ ] Every `${...}` path resolves to `input` or a prior step's `output`
 - [ ] No deprecated limits: `termination.max_steps`, `retry.max_attempts` *(v1.10+)*
+- [ ] Every placeholder in a step's prompt has a declared variable, and every required variable gets a value *(v1.12+)*
 - [ ] Each `parallel` step has ≥2 branches and a `reduce`
 - [ ] Each `branch` predicate uses the constrained shape (no free-form expressions)
 - [ ] A `foreach` with `barrier` has a `key`, and its `as` name is not a step ID *(v1.11+)*

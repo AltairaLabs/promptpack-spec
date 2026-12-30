@@ -1,0 +1,1 @@
+{"id": "p", "name": "P", "version": "1.0.0", "template_engine": {"version": "v1", "syntax": "{{variable}}"}, "prompts": {"worker": {"id": "worker", "name": "Worker", "version": "1.0.0", "system_template": "Work."}}, "compositions": {"c": {"version": 1, "steps": [{"id": "work", "kind": "agent", "prompt_task": "worker", "tools": "deploy"}]}}}
