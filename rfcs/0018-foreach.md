@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-12-28
+- **Updated:** 2026-12-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -564,6 +564,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 - **2026-12-28:** Added the behavioural conformance fixtures, and cases for an empty key, a `parallel` inner step and element binding. No change to the design.
 - **2026-12-28:** Implemented. PromptKit supports `foreach` ([PromptKit#3226](https://github.com/AltairaLabs/PromptKit/pull/3226)) and passes all 21 conformance fixtures.
 - **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
+- **2026-12-30:** Spec v1.12.0. [RFC 0022](./0022-team-step.md) lets the inner step be a `team`. Each iteration has its own team and board.
 
 ## References
 

@@ -423,9 +423,9 @@ None.
 ## Implementation Plan
 
 1. **Spec (after RFCs 0018, 0019, 0021 and 0023 ship)**
-   - [ ] `TeamStep` in the schema, with a minor version bump.
-   - [ ] Cross-language and behavioral fixtures.
-   - [ ] Spec docs, and the RFC 0010 and RFC 0018 updates.
+   - [x] `TeamStep` in the schema, with a minor version bump.
+   - [x] Cross-language and behavioral fixtures. Those listed as not covered in `conformance/README.md` need a runtime's own tests.
+   - [x] Spec docs, and the RFC 0010 and RFC 0018 updates.
 2. **Reference runtime (informational)**
    - [ ] An in-memory board and team step.
    - [ ] A conformance suite for hosts that supply their own board.
@@ -504,6 +504,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Revised after an implementation review by PromptKit. Listed what survives a restart, and what happens to a member it cuts off. Limits count the whole team, with RFC 0020's overrun allowed per running member. Defined which tool calls count as evidence. Every member an open task could wake is woken before a team counts as stalled. Call keys are unique across members. Fixtures script operations, and `team__finish` takes `output`.
 - **2026-12-30:** Added [Security](#security). The board is closed to agents outside the team, and the user who started the run may read it. `organize` defaults to `lead`.
 - **2026-12-30:** Accepted. The host, not the runtime, identifies the user who may read the board.
+- **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 
 ## References
 

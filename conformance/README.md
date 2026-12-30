@@ -10,6 +10,7 @@ This directory holds the cases and their format. It has no runner: each runtime 
 | [`durable-compositions/`](./durable-compositions) | [RFC 0019](../rfcs/0019-durable-compositions.md): events, holds, `timeout`, lost executions and dispatch keys |
 | [`step-prompts/`](./step-prompts) | [RFC 0023](../rfcs/0023-step-prompt-binding.md): how a step's `input` and `tools` reach its prompt |
 | [`exit-gates/`](./exit-gates) | [RFC 0021](../rfcs/0021-agent-exit-gates.md): `termination.gate` on `agent` steps |
+| [`teams/`](./teams) | [RFC 0022](../rfcs/0022-team-step.md): the `team` step, its board and its tools |
 
 ## Format
 
@@ -28,6 +29,7 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 | `start_order` | No | Order in which step executions start, `concurrency` at a time |
 | `concurrency` | No | Step executions running at once under `start_order`; 1 if absent |
 | `turns` | No | Replies of each `agent` step's model that would end the step, in order over all attempts, and what the gate call for each one does |
+| `team` | No | What each team does: labels for the members in `start`, an optional `size_limit`, and a `script` of [operations](#team-operations) |
 | `reply_limit` | No | The runtime's own limit on model replies in one attempt |
 | `durations` | No | Seconds each attempt takes on the fake clock; none if absent |
 | `calls` | No | Tool that each attempt calls once before it ends |
@@ -46,6 +48,8 @@ Each fixture is a YAML file described by [`fixture.schema.json`](./fixture.schem
 | `expect.calls` | No | Times the scripted tool call actually ran, over all attempts |
 | `expect.dispatch_keys` | No | Number of distinct dispatch keys sent |
 | `expect.model_calls` | No | What the step's first model call was given, by step identity: `system`, `user` and `tools`. `null` if the model must not be called |
+| `expect.organizers` | No | Exactly the starting members offered the tools that organize a team, by step identity |
+| `expect.member_calls` | No | Like `model_calls`, for each member of a team, by step identity and member label |
 | `expect.gate_calls` | No | Arguments of each gate call that ran, in order over all attempts, by step identity |
 | `expect.dispatched_before_suspend` | No | Step executions dispatched before the run first suspends |
 
@@ -60,6 +64,28 @@ Step executions are named by step path, without an attempt number. Only steps th
 | `without_timeout` | does not implement `timeout` |
 | `cannot_hold` | cannot keep a held call pending |
 | `without_gates` | does not implement exit gates |
+| `without_teams` | does not implement `team` |
+
+### Team operations
+
+Each operation has a `do`, and a `member` where one acts. It is accepted unless it says `expect: refused`.
+
+| `do` | What happens | Fields |
+|---|---|---|
+| `post` | Adds a post | `type`, `body`, `as`, and `cites` for its citations |
+| `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices |
+| `withdraw` | Withdraws a post | `post` |
+| `claim` | Claims an open task | `task` |
+| `add` | Starts a member | `role`, `as`, and `task` for the text of a first task |
+| `retire` | Retires a member | `target` |
+| `wait`, `reply` | Pauses the member: with `team__wait`, or by replying with no tool call | `body` for `reply` |
+| `call` | Calls a pack tool | `tool`, `as`, and one of `result`, `error`, `denied` or `held` |
+| `finish` | Proposes the output | `output`, and `gate` for what the gate call does |
+| `decide` | The host decides a held call | `call`, and one of `result`, `error` or `denied` |
+| `decide_gate` | The host decides a held gate call | `gate` |
+| `lose` | The member's executor is lost and cannot be restored | |
+
+Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
 ## Writing a runner
 
@@ -67,7 +93,7 @@ Step executions are named by step path, without an attempt number. Only steps th
 2. Compare values as JSON. Object key order does not matter; array order does. An expected `null` must be present, not missing.
 3. **`completion_order`:** hold each execution until its turn to finish. This needs every listed execution running at once, so set any concurrency limit at least that high, and give the run a time limit so that a runtime that cannot do it fails rather than hangs. If your runtime cannot do that, for example because it runs one at a time, run the fixture under its own schedule. The expected result is the same.
 4. **`start_order`:** start executions in this order, with `concurrency` of them running at once (one if absent). When `completion_order` is also given, they finish or fail in that order. The first `concurrency` executions start together, so compare them as a set. If your runtime cannot do that, skip the fixture and report it as skipped, because the expected result depends on the schedule.
-5. Fail the run if a `prompt`, `agent` or `tool` step execution starts that has no scripted output, failure or turns.
+5. Fail the run if a `prompt`, `agent` or `tool` step execution starts that has no scripted output, failure, turns or team.
 6. **Clock:** use a fake clock. It stands still while the run has anything left to do, then moves to the next scripted moment: the end of a duration, an approval, a `timeout` or the wait limit.
 7. **`retry`:** configure the runtime to allow at least two attempts, with no delay between them.
 8. **`calls` and `holds`:** the scripted attempt calls the tool, then returns its scripted output, even if the call was refused. A held call must not run before it is approved.
@@ -90,10 +116,26 @@ Step executions are named by step path, without an attempt number. Only steps th
 
     After a gate that did not pass, also check that its output reached the model. How it is presented is up to your runtime. Check too that a step ends only on a reply the fixture allows: turns after the one that ends the step must not be used.
 16. **`reply_limit`:** set your runtime's own limit on the agent loop so that an attempt stops after this many model replies. One more reply is allowed, because RFC 0020 lets a runtime overrun a limit by one.
+17. **`team`:** replace only the models, the pack's tools and the host's decisions. Each operation with a `member` is that member's next model reply.
+    - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
+    - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A member whose call is held cannot act until the call is decided.
+    - A refused operation must leave the board as it was, and tell the member why.
+    - An operation by a retired member stands for a call that was already on its way.
+    - After the last operation, members that still have a reply to give pause.
+    - After a retry, the labels in `start` name the members of the new team.
+    - Throughout, check that no post's text appears in any member's system instructions, and that no two calls share a call key.
+18. **`size_limit`:** set your runtime's own limit on members to this number.
 
-Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
+Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts by the user, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
+
+For `team`, these also need a runtime's own tests, because the result depends on scheduling, on spend or on how agents are called:
+
+- every member that an open task could wake is woken before the team counts as stalled;
+- the overrun allowed when the team reaches a shared limit, and a member stopped by a limit of its own;
+- an agent that a member calls as a tool cannot reach the board;
+- only the user who started the run can read the board.
 
 A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take. Repeat fixtures that depend on the schedule many times, because a race can pass a single run.
 

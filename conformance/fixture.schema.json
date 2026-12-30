@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "PromptPack behavioural conformance fixture",
-  "description": "Format of the fixtures in conformance/ (RFCs 0018, 0019, 0021 and 0023). See conformance/README.md.",
+  "description": "Format of the fixtures in conformance/ (RFCs 0018, 0019, 0021, 0022 and 0023). See conformance/README.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["description", "pack", "composition", "input", "expect"],
@@ -10,7 +10,7 @@
     "pack": { "type": "string", "description": "Path to the pack, relative to the fixture." },
     "composition": { "type": "string", "description": "Key in the pack's compositions to run." },
     "applies_to": {
-      "enum": ["below_level_4", "without_events", "without_timeout", "cannot_hold", "without_gates"],
+      "enum": ["below_level_4", "without_events", "without_timeout", "cannot_hold", "without_gates", "without_teams"],
       "description": "Run this fixture only on runtimes that lack the named ability. Absent means every runtime."
     },
     "input": { "description": "The composition's input." },
@@ -32,19 +32,22 @@
           "properties": {
             "reply": { "description": "The reply, as the decoded JSON value when the step has an output_schema, otherwise the text." },
             "calls": { "type": "string", "description": "Tool the reply also calls, successfully." },
-            "gate": {
-              "type": "object",
-              "description": "What the gate call for this reply does.",
-              "additionalProperties": false,
-              "oneOf": [{ "required": ["output"] }, { "required": ["error"] }, { "required": ["denied"] }],
-              "properties": {
-                "output": { "description": "The gate tool's output." },
-                "error": { "const": true, "description": "The gate tool errors." },
-                "denied": { "const": true, "description": "The host denies the call." },
-                "held_seconds": { "type": "integer", "minimum": 1, "description": "Seconds the host holds the call before it decides." }
-              }
-            }
+            "gate": { "$ref": "#/$defs/gate_result", "description": "What the gate call for this reply does.", "not": { "required": ["held"] } }
           }
+        }
+      }
+    },
+    "team": {
+      "type": "object",
+      "description": "What each team does, by step identity.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "script"],
+        "properties": {
+          "start": { "$ref": "#/$defs/identities", "description": "A label for each member in the step's 'start', in order." },
+          "size_limit": { "type": "integer", "minimum": 1, "description": "The runtime's own limit on members." },
+          "script": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/operation" }, "description": "Operations, one after another, over all attempts." }
         }
       }
     },
@@ -134,22 +137,18 @@
         },
         "model_calls": {
           "type": "object",
-          "additionalProperties": {
-            "oneOf": [
-              { "type": "null" },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["system", "user", "tools"],
-                "properties": {
-                  "system": { "description": "The prompt's rendered system_template. Anything but a string is compared as parsed JSON." },
-                  "user": { "description": "The user message that comes from the step's input, or null if there is none. Anything but a string is compared as parsed JSON." },
-                  "tools": { "$ref": "#/$defs/identities", "description": "Exactly the pack tools offered to the model, in any order." }
-                }
-              }
-            ]
-          },
+          "additionalProperties": { "$ref": "#/$defs/model_call" },
           "description": "What the step's first model call was given, by step identity. Null means the model must not be called."
+        },
+        "organizers": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/identities" },
+          "description": "Exactly the starting members offered team__assign, team__add, team__retire and team__finish, by step identity."
+        },
+        "member_calls": {
+          "type": "object",
+          "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/model_call" } },
+          "description": "What each member's first model call was given, by step identity and member label. Null means the model must not be called."
         },
         "gate_calls": {
           "type": "object",
@@ -179,6 +178,82 @@
   "if": { "required": ["completion_order", "start_order"] },
   "then": { "required": ["concurrency"] },
   "$defs": {
-    "identities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+    "identities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+    "gate_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [{ "required": ["output"] }, { "required": ["error"] }, { "required": ["denied"] }, { "required": ["held"] }],
+      "properties": {
+        "output": { "description": "The gate tool's output." },
+        "error": { "const": true, "description": "The gate tool errors." },
+        "denied": { "const": true, "description": "The host denies the call." },
+        "held": { "const": true, "description": "Teams only: the host holds the call until a decide_gate operation." },
+        "held_seconds": { "type": "integer", "minimum": 1, "description": "Seconds the host holds the call before it decides." }
+      }
+    },
+    "model_call": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system", "user", "tools"],
+          "properties": {
+            "system": { "description": "The prompt's rendered system_template. Anything but a string is compared as parsed JSON." },
+            "user": { "description": "The user message that comes from the step's input or goal, or null if there is none. Anything but a string is compared as parsed JSON." },
+            "tools": { "$ref": "#/$defs/identities", "description": "Exactly the pack tools offered to the model, in any order." }
+          }
+        }
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "description": "One operation in a team's script. See conformance/README.md.",
+      "additionalProperties": false,
+      "required": ["do"],
+      "properties": {
+        "do": { "enum": ["post", "read", "withdraw", "claim", "add", "retire", "wait", "reply", "call", "finish", "decide", "decide_gate", "lose"] },
+        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run." },
+        "as": { "type": "string", "description": "Label for the post, tool call or member this creates." },
+        "type": { "enum": ["fact", "finding", "task", "question"] },
+        "body": { "type": "string" },
+        "cites": { "$ref": "#/$defs/identities", "description": "Labels of posts and tool calls. A label nothing has defined stands for an ID the runtime never gave out." },
+        "sees": {
+          "type": "array",
+          "description": "Exactly the posts a read of the whole board returns, in order, without notices.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["post", "author", "type"],
+            "properties": { "post": { "type": "string" }, "author": { "type": "string" }, "type": { "type": "string" }, "withdrawn": { "const": true } }
+          }
+        },
+        "post": { "type": "string" },
+        "task": { "type": "string", "description": "For claim, the task's label. For add, the text of a task for the new member." },
+        "role": { "type": "string" },
+        "target": { "type": "string" },
+        "tool": { "type": "string" },
+        "call": { "type": "string" },
+        "result": { "description": "What the tool returns." },
+        "error": { "const": true },
+        "denied": { "const": true },
+        "held": { "const": true },
+        "output": { "description": "The proposed output." },
+        "gate": { "$ref": "#/$defs/gate_result" },
+        "expect": { "const": "refused", "description": "The operation is refused. Absent means it is accepted." }
+      },
+      "allOf": [
+        { "if": { "properties": { "do": { "enum": ["decide", "decide_gate"] } } }, "then": { "not": { "required": ["member"] } }, "else": { "required": ["member"] } },
+        { "if": { "properties": { "do": { "const": "post" } } }, "then": { "required": ["type", "body", "as"] } },
+        { "if": { "properties": { "do": { "const": "call" } } }, "then": { "required": ["tool", "as"], "oneOf": [{ "required": ["result"] }, { "required": ["error"] }, { "required": ["denied"] }, { "required": ["held"] }] } },
+        { "if": { "properties": { "do": { "const": "decide" } } }, "then": { "required": ["call"], "oneOf": [{ "required": ["result"] }, { "required": ["error"] }, { "required": ["denied"] }] } },
+        { "if": { "properties": { "do": { "const": "decide_gate" } } }, "then": { "required": ["gate"] } },
+        { "if": { "properties": { "do": { "const": "finish" } } }, "then": { "required": ["output"] } },
+        { "if": { "properties": { "do": { "const": "claim" } } }, "then": { "required": ["task"] } },
+        { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] } },
+        { "if": { "properties": { "do": { "const": "add" } } }, "then": { "required": ["role", "as"] } },
+        { "if": { "properties": { "do": { "const": "retire" } } }, "then": { "required": ["target"] } }
+      ]
+    }
   }
 }
