@@ -69,7 +69,6 @@ A `foreach` step has four parts:
     prompt_task: builder
     input: "${service}"
     output_schema: build_report
-    termination: { tool_called: submit_build }
   reduce: { strategy: append, into: reports }
 ```
 
@@ -328,9 +327,8 @@ compositions:
           kind: agent
           prompt_task: builder
           input: "${service}"
-          tools: [repo_checkout, build_run, submit_build]
+          tools: [repo_checkout, build_run]
           output_schema: schemas/build-report.json
-          termination: { tool_called: submit_build }
           modifiers:
             retry: {}
         reduce: { strategy: append, into: reports }
@@ -565,6 +563,7 @@ A per-element sequence of steps, once RFC 0010's reserved `subflow` kind is defi
 - **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. Validation rule 5 spells out that step IDs include `parallel` branch IDs. Examples no longer use `max_steps` and `max_attempts`, which RFC 0020 deprecated. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
 - **2026-12-28:** Added the behavioural conformance fixtures, and cases for an empty key, a `parallel` inner step and element binding. No change to the design.
 - **2026-12-28:** Implemented. PromptKit supports `foreach` ([PromptKit#3226](https://github.com/AltairaLabs/PromptKit/pull/3226)) and passes all 21 conformance fixtures.
+- **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
 
 ## References
 

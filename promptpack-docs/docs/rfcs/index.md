@@ -42,10 +42,10 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 | [RFC-0016](/docs/rfcs/governance-and-policy-annotation) | Governance Obligations, Vocabulary and Policy Annotation | Implemented | v1.8.0 | 2026-08-31 | 2026-10-07 |
 | [RFC-0017](/docs/rfcs/provider-references) | Provider References | Implemented | v1.9.0 | 2026-10-07 | 2026-10-08 |
 | [RFC-0018](/docs/rfcs/foreach) | `foreach` Composition Step | Implemented | v1.11.0 | 2026-11-29 | 2026-12-28 |
-| [RFC-0019](/docs/rfcs/durable-compositions) | Durable Compositions | Accepted | v1.11.0 | 2026-11-29 | 2026-12-28 |
+| [RFC-0019](/docs/rfcs/durable-compositions) | Durable Compositions | Accepted | v1.11.0 | 2026-11-29 | 2026-12-30 |
 | [RFC-0020](/docs/rfcs/runtime-resource-policy) | Resource Limits Are Runtime Policy | Implemented | v1.10.0 | 2026-12-01 | 2026-12-02 |
-| [RFC-0021](/docs/rfcs/agent-exit-gates) | Agent Step Exit Gates | Draft | — | 2026-12-01 | 2026-12-28 |
-| [RFC-0023](/docs/rfcs/step-prompt-binding) | How a Composition Step Uses Its Prompt | Draft | — | 2026-12-29 | 2026-12-29 |
+| [RFC-0021](/docs/rfcs/agent-exit-gates) | Agent Step Exit Gates | Draft | — | 2026-12-01 | 2026-12-30 |
+| [RFC-0023](/docs/rfcs/step-prompt-binding) | How a Composition Step Uses Its Prompt | Draft | — | 2026-12-29 | 2026-12-30 |
 <!-- RFC_TABLE_END -->
 
 ## At a Glance

@@ -66,7 +66,7 @@ Step executions are named by step path, without an attempt number. Only steps th
 8. **`calls` and `holds`:** the scripted attempt calls the tool, then returns its scripted output, even if the call was refused. A held call must not run before it is approved.
 9. **`lost`:** the attempt makes its scripted call, then its executor disappears without reporting an outcome.
 10. **`events`:** make the deliveries in order. `when_waiting` means once every step execution it names is waiting. `during` means while that step execution runs; keep it running until the delivery is answered.
-11. **Dispatch keys:** whenever a scripted call runs, also check that the tool implementation could read the key of the attempt that made it.
+11. **Dispatch keys:** whenever a scripted call runs, also check that the tool implementation could read the key of the attempt that made it, and a call key that no other call in the run has.
 12. **`step_output`:** if your runtime returns only the composition's output, you may set the composition's `output` to the step being checked.
 
 Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-12-28
+- **Updated:** 2026-12-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -102,6 +102,8 @@ None of this asks anything of the author. Durable execution engines usually requ
 
 **G3. At most one live execution per identity.** A step execution is live from when it is dispatched to an executor until it ends. At most one execution of an identity MUST be live at a time. The runtime sends a **dispatch key**, derived from the run and the identity, with every dispatch, and sends the same key again whenever it re-dispatches that step execution. A dispatch whose key is already live MUST attach to the live execution rather than start a new one. A dispatch whose key has already ended MUST return the recorded outcome. Each attempt, and each run, has its own key. The runtime MUST make the key available to tool implementations the step calls. Key format and routing are runtime-defined.
 
+Every tool call in one step execution shares its dispatch key, so the runtime MUST also give each call a **call key**: derived from the dispatch key, different for each call, and the same if that call is sent again, for example after a hold. A call key MUST NOT be reused for a different call: if part of an attempt is run again, for example after a provider error, and the model makes a different call in the same place, that call gets a new key. Tool implementations MUST be able to read it. A tool that deduplicates should use the call key.
+
 **G4. A run keeps the definition it started with.** A run MUST NOT continue under a different composition definition from the one it started with. When a pack changes under an in-flight run, a runtime either keeps the old version for that run or fails the run with an explicit error. Which one is runtime-defined.
 
 **G5. The run survives orchestrator restarts.** For a composition with `durable: true`, an orchestrator restart MUST NOT fail the run or change its result. After the restart, recorded steps are not repeated (G2), live steps are re-dispatched with the same key and so attach (G3), and waits and timeouts resume. A restart includes a crash, a redeploy or a move between replicas. It does not include loss of the runtime's own storage. Without `durable: true`, a restart may end the run.
@@ -128,7 +130,7 @@ sequenceDiagram
   E-->>O: output (recorded)
 ```
 
-A tool call that was in flight when its executor was lost may or may not have taken effect. A tool that deduplicates on the dispatch key avoids the double effect on retry. The spec cannot require that, because a pack ships tool definitions, not implementations.
+A tool call that was in flight when its executor was lost may or may not have taken effect. If the step retries, the effect can happen twice. Keys do not prevent that, because each attempt has its own. A tool that must act only once needs to recognize the work from its arguments, such as a release ID. The spec cannot require that, because a pack ships tool definitions, not implementations.
 
 ### `durable`
 
@@ -142,7 +144,6 @@ compositions:
         kind: agent
         prompt_task: builder
         input: "${input.service}"
-        termination: { tool_called: submit_build }
 ```
 
 `durable` is a boolean that defaults to `false`. It means one thing: the run must survive orchestrator restarts (G5).
@@ -392,7 +393,6 @@ compositions:
           prompt_task: builder
           input: "${service}"
           output_schema: schemas/build-report.json
-          termination: { tool_called: submit_build }
           modifiers:
             retry: {}
         reduce: { strategy: append, into: reports }
@@ -491,7 +491,7 @@ Each `service_approved` delivery names its iteration, such as `approvals[api]`. 
 
 - **G5 cannot be tested by spec fixtures.** A fixture cannot crash a runtime, so Level 4 conformance rests on each runtime's own crash tests.
 - **A lost executor fails the step unless the author set `retry`.** That is deliberate, because a lost attempt's side effects are unknown.
-- **An in-flight tool call can still take effect twice** if its executor is lost and the step retries, unless the tool deduplicates on the dispatch key.
+- **An in-flight tool call can still take effect twice** if its executor is lost and the step retries, unless the tool recognizes the repeated work from its arguments.
 - **Host waits are invisible in the pack.** `timeout` can bound them, but reading the pack does not show where a run may wait.
 - **A pack cannot say "fail after a week" on its own.** It names a step to run, or leaves the limit to the operator.
 - **G4 costs something for long runs.** A runtime keeps old pack versions until their runs finish, or fails those runs on upgrade.
@@ -583,7 +583,7 @@ Runtimes:
 
 1. **Should `seconds` have a maximum?** No limit is proposed.
 2. **Keyed event names in `foreach`.** Should `event` accept a reference, such as `"${service.name}.approved"`, instead of deliveries naming the iteration?
-3. **Tools that declare deduplication.** If a tool could declare that it deduplicates on the dispatch key, a runtime could re-run a lost attempt that only called such tools without spending a retry. That would be a tool-level field for a separate RFC.
+3. **Tools that declare deduplication.** If a tool could declare that it deduplicates on the call key, a runtime could re-run a lost attempt that only called such tools without spending a retry. That would be a tool-level field for a separate RFC.
 
 ## Implementation Plan
 
@@ -661,6 +661,7 @@ expect:
 | A `parallel` branch that depends on a held step outside it | Starts only after that step completes; its sibling branch does not wait |
 | Identity | Trace identities match G1 (`builds[api]`, attempts 1 and 2) |
 | Dispatch key | Distinct per attempt, the same across re-dispatches, passed to the tool |
+| Call key | Distinct per tool call in an attempt, the same if the call is sent again, never reused for a different call, passed to the tool |
 | `durable: true` on a runtime below Level 4 | Rejected at load; no step runs |
 | `await_event` or `timeout` on a runtime without it | Rejected at load; no step runs |
 
@@ -699,7 +700,10 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-01:** Aligned with RFC 0020: `retry` declares a step retryable and the attempt count is runtime policy; `budget` is no longer reserved.
 - **2026-12-02:** Durable packs are tested on a Level 4 harness, not as a copy without `durable`.
 - **2026-12-27:** Accepted. Schema and docs shipped in spec v1.11.0. Status stays Accepted until a runtime supports it. A delivery must name the step path whenever several step executions wait on the same event, so `parallel` branches are covered as well as `foreach` iterations. `on_timeout` is required and `timeout` is top-level only, because a plain time limit is runtime policy (RFC 0020); runtimes may limit waits. Examples no longer use the deprecated `max_steps`. Behavioural conformance fixtures are not part of this release; they follow separately in `conformance/`.
+- **2026-12-28:** The build examples end on the agent's reply, not on `submit_build`, because later steps read the reply as the step's output. No change to the design.
 - **2026-12-28:** Behavioural conformance fixtures added in `conformance/durable-compositions/`. No change to the design.
+- **2026-12-30:** Each tool call gets its own call key, because calls in one attempt share the dispatch key and a tool deduplicating on it could skip a different call. Corrected the claim that deduplicating on the dispatch key prevents a double effect on retry: each attempt has its own key.
+- **2026-12-30:** A call key is never reused for a different call, so a key made only from the call's position is not enough.
 
 ## References
 

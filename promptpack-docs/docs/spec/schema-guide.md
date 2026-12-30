@@ -907,7 +907,7 @@ A **bounded LLM-tool loop** (distinct in name only from RFC 0007 `agents`).
 |-------|------|----------|-------------|
 | `kind` | string | **Yes** | Constant `"agent"`. |
 | `prompt_task` | string | **Yes** | Reference to a key in the pack's `prompts` object. |
-| `termination` | [TerminationPredicate](#terminationpredicate) | No | The condition under which the loop exits. Absent, or `{}`, the step ends when the model responds without tool calls. Optional since v1.10.0; the runtime bounds the loop. |
+| `termination` | [TerminationPredicate](#terminationpredicate) | No | An additional condition under which the loop exits. With or without it, the step ends when the model responds without tool calls. Optional since v1.10.0; the runtime bounds the loop. |
 | `input` | [StepInput](#stepinput) | No | Input binding. |
 | `provider` | string | No | Key of the [provider requirement](#provider-references-v190) that runs this step, overriding the `prompt_task`'s `provider`. *(v1.9.0+)* |
 | `tools` | string[] | No | Subset of the pack's tools available to this step — a per-step scoped tool registry. Each must resolve to a key in `tools`. |
@@ -969,7 +969,6 @@ Runs one inner step once per element of a list resolved at run time, and merges 
     kind: agent
     prompt_task: builder
     input: "${service}"
-    termination: { tool_called: submit_build }
     modifiers: { retry: {} }
   reduce: { strategy: append, into: reports }
 ```
@@ -1062,12 +1061,12 @@ Declarative annotations on a step. Semantics of `retry` and `eval` are runtime-d
 
 ### TerminationPredicate
 
-The optional exit condition for an `agent` step. `{}` is the same as no `termination`.
+An optional further way for an `agent` step to end. A response without tool calls always ends the step. `{}` is the same as no `termination`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `max_steps` | integer | No | **Deprecated in v1.10.0, removed in v2.0.0** (RFC 0020). Formerly the maximum loop iterations. |
-| `tool_called` | string | No | Tool name; the agent terminates when the LLM successfully invokes this tool. |
+| `tool_called` | string | No | Tool name; the step also ends when the model successfully calls this tool. |
 
 ### StepInput
 
@@ -1094,7 +1093,7 @@ What a runtime guarantees about a composition run ([RFC-0019](/docs/rfcs/durable
 |---|-----------|------------|
 | G1 | **Identity is position-stable.** A step execution is identified by its step path plus attempt number, never by scheduling, time or process. | Every composition |
 | G2 | **Recorded outputs are final.** A step execution that has ended does not run again in that run, and reads of its output always return the recorded value. | Every composition |
-| G3 | **At most one live execution per identity.** Every dispatch carries a dispatch key. Sending the same key again attaches to the live execution, or returns the recorded outcome. Tools the step calls can read the key. | Every composition |
+| G3 | **At most one live execution per identity.** Every dispatch carries a dispatch key. Sending the same key again attaches to the live execution, or returns the recorded outcome. Tools the step calls can read the key, and a separate call key that is different for each call. | Every composition |
 | G4 | **A run keeps the definition it started with.** If the pack changes, the runtime keeps the old version for that run or fails it with an explicit error. | Every composition |
 | G5 | **The run survives orchestrator restarts.** Recorded steps are not repeated, live steps are re-attached, and waits and timeouts resume. | `durable: true` only |
 
@@ -1105,7 +1104,7 @@ What a runtime guarantees about a composition run ([RFC-0019](/docs/rfcs/durable
 **Suspension.** A runtime may suspend a run between steps, but only after dispatching every step that is ready to run.
 
 :::caution[What is not promised]
-A tool call in flight when its executor is lost may or may not have taken effect. If the step retries, the effect can happen twice unless the tool deduplicates on the dispatch key.
+A tool call in flight when its executor is lost may or may not have taken effect. If the step retries, the effect can happen twice. Keys do not prevent this, because each attempt has its own: a tool that must act only once has to recognize the work from its arguments.
 :::
 
 ### Waiting and events *(v1.11.0+)*
