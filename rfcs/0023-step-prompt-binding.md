@@ -174,10 +174,10 @@ None.
 ## Implementation Plan
 
 1. **Spec (the implementation PR)**
-   - [ ] Schema descriptions, with a minor version bump.
-   - [ ] Spec docs, the RFC 0010 line and the `{{input}}` examples.
+   - [x] Schema descriptions, with a minor version bump.
+   - [x] Spec docs, the RFC 0010 line and the `{{input}}` examples.
 2. **Conformance**
-   - [ ] Fixtures in `conformance/`. The format needs a way to state the rendered prompt, the user message and the tools offered.
+   - [x] Fixtures in `conformance/step-prompts/`. `expect.model_calls` states the rendered prompt, the user message and the tools offered.
 
 ## Testing Strategy
 
@@ -201,6 +201,7 @@ None.
 - **2026-12-29:** Initial draft.
 - **2026-12-30:** An empty string is a value. `tools: []` must survive a rewrite of the pack. Updated what PromptKit does.
 - **2026-12-30:** Accepted. No change to the design. The schema descriptions, docs and examples follow in the implementation PR.
+- **2026-12-30:** Schema descriptions, docs, examples and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 
 ## References
 

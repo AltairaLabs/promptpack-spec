@@ -345,6 +345,7 @@ v1.4 packs are valid v1.5 packs unchanged. Composition is opt-in: a state only b
 | Provider references (`Prompt.provider`, `PromptStep.provider`, `AgentStep.provider`) | v1.9 | Provider Requirements (keys), Workflow and Agents (inherit via the prompt), Composition (per-step override) |
 | Fan-out over a list (`foreach`) | v1.11 | Composition, Evals (on the merged output) |
 | Durable compositions (`durable`, `await_event`, `timeout`) | v1.11 | Composition, Governance (`acts_with_approval`) |
+| Step prompt binding (object `input` fills `variables`; `AgentStep.tools` replaces `Prompt.tools`) | v1.12 | Composition, Prompts (variables, tools, `tool_policy`) |
 
 ## Next Steps
 

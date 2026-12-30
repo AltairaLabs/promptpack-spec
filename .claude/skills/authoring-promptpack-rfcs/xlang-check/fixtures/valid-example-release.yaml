@@ -5,13 +5,23 @@ template_engine: { version: v1, syntax: "{{variable}}" }
 
 prompts:
   builder:    { id: builder, name: Builder, version: 1.0.0, tools: [build_run],
-                system_template: "Build this service, then reply with a JSON build report: {{input}}" }
+                system_template: "Build the service you are given, then reply with a JSON build report." }
   critic:     { id: critic, name: Critic, version: 1.0.0,
-                system_template: "Find problems in these build reports: {{input}}" }
+                system_template: "Find problems in the build reports you are given." }
   challenger: { id: challenger, name: Challenger, version: 1.0.0,
-                system_template: "Argue against releasing these builds: {{input}}" }
-  merger:     { id: merger, name: Merger, version: 1.0.0, tools: [open_pr],
-                system_template: "Open the release pull request: {{input}}" }
+                system_template: "Argue against releasing the builds in the reports you are given." }
+  merger:
+    id: merger
+    name: Merger
+    version: 1.0.0
+    tools: [open_pr]
+    variables:
+      - { name: verdicts, type: object, required: true }
+      - { name: approver, type: string, required: true }
+    system_template: |
+      Open the release pull request.
+      Reviews: {{verdicts}}
+      Approved by: {{approver}}
 
 tools:
   build_run:    { name: build_run, description: "Build and test a service." }

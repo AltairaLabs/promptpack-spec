@@ -90,7 +90,7 @@ A single prompt configuration within a pack. Each prompt represents a specific t
 | `system_template` | string | **Yes** | The system prompt template. Use template syntax (e.g., `{{variable}}`) for variable substitution. |
 | `description` | string | No | Detailed description of the prompt's purpose and behavior. |
 | `variables` | [Variable](#variable)[] | No | Variable definitions for template placeholders. |
-| `tools` | string[] | No | List of tool names this prompt can use. Tools must be defined in the pack-level `tools` map. |
+| `tools` | string[] | No | List of tool names this prompt can use, unless a composition step [gives its own list](#how-a-step-uses-its-prompt-v1120). Tools must be defined in the pack-level `tools` map. |
 | `tool_policy` | [ToolPolicy](#tool-policy) | No | Policy governing how tools can be used. |
 | `pipeline` | [PipelineConfig](#pipeline-config) | No | Pipeline configuration defining processing stages and middleware. |
 | `parameters` | [Parameters](#parameters) | No | LLM generation parameters (temperature, max_tokens, etc.). |
@@ -895,7 +895,7 @@ A one-shot model invocation against a prompt task. No tool calls.
 |-------|------|----------|-------------|
 | `kind` | string | **Yes** | Constant `"prompt"`. |
 | `prompt_task` | string | **Yes** | Reference to a key in the pack's `prompts` object. |
-| `input` | [StepInput](#stepinput) | No | Input binding resolved against the composition input and prior step outputs. |
+| `input` | [StepInput](#stepinput) | No | Input binding resolved against the composition input and prior step outputs. An object [fills the prompt's variables](#how-a-step-uses-its-prompt-v1120). |
 | `provider` | string | No | Key of the [provider requirement](#provider-references-v190) that runs this step, overriding the `prompt_task`'s `provider`. *(v1.9.0+)* |
 | `output_schema` | string | No | Reference to a JSON Schema for the expected output shape. |
 
@@ -908,9 +908,9 @@ A **bounded LLM-tool loop** (distinct in name only from RFC 0007 `agents`).
 | `kind` | string | **Yes** | Constant `"agent"`. |
 | `prompt_task` | string | **Yes** | Reference to a key in the pack's `prompts` object. |
 | `termination` | [TerminationPredicate](#terminationpredicate) | No | An additional condition under which the loop exits. With or without it, the step ends when the model responds without tool calls. Optional since v1.10.0; the runtime bounds the loop. |
-| `input` | [StepInput](#stepinput) | No | Input binding. |
+| `input` | [StepInput](#stepinput) | No | Input binding. An object [fills the prompt's variables](#how-a-step-uses-its-prompt-v1120). |
 | `provider` | string | No | Key of the [provider requirement](#provider-references-v190) that runs this step, overriding the `prompt_task`'s `provider`. *(v1.9.0+)* |
-| `tools` | string[] | No | Subset of the pack's tools available to this step — a per-step scoped tool registry. Each must resolve to a key in `tools`. |
+| `tools` | string[] | No | Exactly the tools this step gets, [whether or not its prompt lists them](#how-a-step-uses-its-prompt-v1120). Absent means the prompt's `tools`; `[]` means none. Each must resolve to a key in the pack's `tools`. |
 | `output_schema` | string | No | Reference to a JSON Schema for the expected output shape. |
 
 #### ToolStep (`kind: "tool"`)
@@ -1085,6 +1085,49 @@ References resolve against:
 
 This is a strict subset of the RFC 0003 template-variable system — no expressions, arithmetic, or function calls.
 
+### How a step uses its prompt *(v1.12.0+)*
+
+These rules connect a `prompt` or `agent` step to the prompt its `prompt_task` names ([RFC-0023](/docs/rfcs/step-prompt-binding)). They also apply to `parallel` branches and to the inner step of a `foreach`.
+
+| `input` in the pack | What the model gets |
+|---|---|
+| Object key that names a variable the prompt declares | The value fills that variable in `system_template`. |
+| Any other object key | Sent with the other such keys as one JSON object in the user message. If there are none, `input` adds no user message. |
+| String | The user message, even if the reference resolves to an object. |
+
+- A value from `input` replaces the variable's `binding` or `default`.
+- A string is inserted as is. Any other value is inserted as JSON.
+- The value must fit the variable's `type` and `validation`, and every required variable needs a value. Otherwise the step fails before the model is called. An empty string is a value; use `validation` to reject it.
+- `{{input}}` has no special meaning. It needs a declared variable called `input`, like any other placeholder.
+
+```yaml
+prompts:
+  merger:
+    id: merger
+    name: Merger
+    version: 1.0.0
+    variables:
+      - { name: approver, type: string, required: true }
+    system_template: "Open the release pull request. Approved by: {{approver}}"
+
+# in a composition:
+- id: merge
+  kind: agent
+  prompt_task: merger
+  tools: [open_pr]                                # merger does not list open_pr; the step still gets it
+  input:
+    approver: "${approval.output.approver}"       # fills {{approver}}
+    verdicts: "${review.output.verdicts}"         # not declared, so it goes in the user message
+```
+
+:::caution[Untrusted text]
+Text in the system prompt carries more weight with the model than text in the user message. Send text you do not control, such as a customer's email, as the user message.
+:::
+
+**Tools.** An `agent` step with a `tools` list gets exactly those tools. Without one it gets its prompt's `tools`, and with `tools: []` it gets none. The prompt's `tool_policy`, including its `blocklist`, applies in every case. Software that rewrites packs MUST keep `tools: []`, because dropping it would give the step its prompt's tools.
+
+Validators SHOULD warn when a prompt used by a step has a placeholder with no declared variable (`{{artifacts.<name>}}` is exempt), and when a step lists a tool on its prompt's `blocklist`.
+
 ### Run guarantees *(v1.11.0+)*
 
 What a runtime guarantees about a composition run ([RFC-0019](/docs/rfcs/durable-compositions)). How it does so is its own business.
@@ -1198,9 +1241,9 @@ Everything else inherits from the prompt it runs. A workflow state, an in-proces
   },
   "prompts": {
     "classify_request": { "id": "classify_request", "name": "Classify request", "version": "1.0.0",
-                          "provider": "triage", "system_template": "Customer message: {{input}}" },
+                          "provider": "triage", "system_template": "Classify the customer's message." },
     "refund_reply": { "id": "refund_reply", "name": "Refund reply", "version": "1.0.0",
-                      "provider": "drafter", "system_template": "Write a refund confirmation for: {{input}}" }
+                      "provider": "drafter", "system_template": "Write a refund confirmation for the customer's message." }
   }
 }
 ```

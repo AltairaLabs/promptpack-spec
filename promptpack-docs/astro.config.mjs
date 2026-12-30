@@ -121,6 +121,7 @@ export default defineConfig({
               label: 'Archive',
               collapsed: true,
               items: [
+                archive('v1.11.0'),
                 archive('v1.10.0'),
                 archive('v1.9.0'),
                 archive('v1.8.1'),

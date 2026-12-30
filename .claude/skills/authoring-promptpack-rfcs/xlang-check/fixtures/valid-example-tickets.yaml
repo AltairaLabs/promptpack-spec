@@ -31,13 +31,13 @@ prompts:
     name: Classify request
     version: 1.0.0
     provider: triage
-    system_template: "Customer message: {{input}}"
+    system_template: "Classify the customer's message."
   refund_reply:
     id: refund_reply
     name: Refund reply
     version: 1.0.0
     provider: drafter
-    system_template: "Write a two-sentence refund confirmation for: {{input}}"
+    system_template: "Write a two-sentence refund confirmation for the customer's message."
   support_agent:
     id: support_agent
     name: Support agent

@@ -1,6 +1,6 @@
 # PromptPack Specification
 
-[![Spec Version](https://img.shields.io/badge/Spec-v1.11.0-blue)](https://promptpack.org/docs/spec/overview)
+[![Spec Version](https://img.shields.io/badge/Spec-v1.12.0-blue)](https://promptpack.org/docs/spec/overview)
 [![Documentation](https://img.shields.io/badge/Documentation-promptpack.org-green)](https://promptpack.org)
 [![GitHub Pages](https://github.com/altairalabs/promptpack-spec/actions/workflows/deploy.yml/badge.svg)](https://github.com/altairalabs/promptpack-spec/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -405,9 +405,9 @@ requires:
 
 prompts:
   classify_request: { id: classify_request, name: Classify, version: 1.0.0, provider: triage,
-                      system_template: "Customer message: {{input}}" }
+                      system_template: "Classify the customer's message." }
   refund_reply:     { id: refund_reply, name: Refund reply, version: 1.0.0, provider: drafter,
-                      system_template: "Write a refund confirmation for: {{input}}" }
+                      system_template: "Write a refund confirmation for the customer's message." }
   support_agent:    { id: support_agent, name: Support agent, version: 1.0.0,
                       system_template: "You are a support agent." }   # no provider → default
 ```
@@ -462,6 +462,24 @@ Results merge in item order, never completion order, and that rule now covers `p
 
 See [RFC-0018: `foreach` Composition Step](https://promptpack.org/docs/rfcs/foreach) and [RFC-0019: Durable Compositions](https://promptpack.org/docs/rfcs/durable-compositions).
 
+## Step Inputs and Tools *(v1.12.0)*
+
+v1.12.0 defines how a composition step uses the prompt it names. An `input` written as an object fills the variables that prompt declares, and an `agent` step's own `tools` list decides which tools it gets:
+
+```yaml
+- id: merge
+  kind: agent
+  prompt_task: merger                          # declares the variable: approver
+  tools: [open_pr]                             # exactly these; no list means merger's tools
+  input:
+    approver: "${approval.output.approver}"    # fills {{approver}}
+    verdicts: "${review.output.verdicts}"      # not declared: sent in the user message
+```
+
+A string `input` is always the user message.
+
+See [RFC-0023: How a Composition Step Uses Its Prompt](https://promptpack.org/docs/rfcs/step-prompt-binding).
+
 ## Documentation
 
 - [Specification](https://promptpack.org/docs/spec/overview) — Complete PromptPack spec
@@ -472,13 +490,13 @@ See [RFC-0018: `foreach` Composition Step](https://promptpack.org/docs/rfcs/fore
 ### JSON Schema
 
 - **Latest:** [`https://promptpack.org/schema/latest/promptpack.schema.json`](https://promptpack.org/schema/latest/promptpack.schema.json)
-- **Versioned:** `https://promptpack.org/schema/v1.11.0/promptpack.schema.json`
+- **Versioned:** `https://promptpack.org/schema/v1.12.0/promptpack.schema.json`
 
 ## Ecosystem
 
 | Component | Status | Links |
 |-----------|--------|-------|
-| **Core Specification** | v1.11.0 Stable | [Spec](https://promptpack.org/docs/spec/overview) |
+| **Core Specification** | v1.12.0 Stable | [Spec](https://promptpack.org/docs/spec/overview) |
 | **PromptKit** | Stable | [CLI, validation, SDK](https://promptpack.org/docs/ecosystem/promptkit-runtime) |
 | **PromptArena** | Stable | [Multi-provider testing, CI/CD](https://promptpack.org/docs/ecosystem/arena-testing) |
 | **LangChain.js** | Available | [`@promptpack/langchain`](https://github.com/AltairaLabs/promptpack-langchainjs) |
