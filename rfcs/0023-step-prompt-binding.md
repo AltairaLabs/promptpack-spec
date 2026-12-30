@@ -1,6 +1,6 @@
 # RFC 0023: How a Composition Step Uses Its Prompt
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-29
 - **Updated:** 2026-12-30
@@ -200,6 +200,7 @@ None.
 
 - **2026-12-29:** Initial draft.
 - **2026-12-30:** An empty string is a value. `tools: []` must survive a rewrite of the pack. Updated what PromptKit does.
+- **2026-12-30:** Accepted. No change to the design. The schema descriptions, docs and examples follow in the implementation PR.
 
 ## References
 
