@@ -1,6 +1,6 @@
 # RFC 0022: `team` Composition Step
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-26
 - **Updated:** 2026-12-30
@@ -102,7 +102,7 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
    - An agent that a member calls as a tool is not a member. It gets no team tools and no access to the board.
    - Each `parallel` branch, `foreach` iteration and `retry` has its own board, which starts empty.
    - Later steps see only the step's output.
-6. **The user.** The user who started the run may read the board. A host MAY also let that user post. The runtime marks such a post as the user's, and it follows the same rules as any other post. A run that no user started has no such reader. What operators can see in logs and audit records is host policy.
+6. **The user.** The user who started the run may read the board. The host identifies that user and decides how to show them the board, because a runtime may not know who they are. If the host cannot tell, no user gets access. A host MAY also let that user post. The runtime marks such a post as the user's, and it follows the same rules as any other post. A run that no user started has no such reader. What operators can see in logs and audit records is host policy.
 7. **Refusals.** A post that breaks a rule is refused, with a reason the member can act on. It is not an error of the step.
 
 ### Posts Are Data
@@ -172,7 +172,7 @@ A team's route is not repeatable: members, posts and their order can differ betw
 
 In a composition with `durable: true`, the team resumes after an orchestrator restart; it is not started again. The restart MUST NOT lose:
 
-- accepted posts, and which member holds each task;
+- accepted posts, including the user's, and which member holds each task;
 - the list of members, and events that have not yet been delivered to them;
 - the record of tool calls that posts can cite;
 - held calls, and a proposal whose gate is running or held;
@@ -199,7 +199,7 @@ The rules below do not rely on tool metadata such as `action_scope`, which is op
 They leave these risks:
 
 - **Persuasion.** A member can be talked into misusing a tool it does have. Hosts and authors should treat the step as able to use the tools of every role in `roles`, whichever member reads the hostile text.
-- **Leaks through tools.** A member can pass on what it read on the board through its own tools, including to an agent it calls.
+- **Leaks through tools.** A member can pass on what it read on the board through its own tools, including to an agent it calls. An agent that several members call may carry what one told it to another.
 - **The gate checks only the result.** Members can act before it runs. Work with a lasting effect belongs in a later step.
 - **The candidate is untrusted.** A gate tool that runs or opens it should do so in isolation.
 - **The goal can reach system prompts.** An object `goal` fills prompt variables. Send text you do not control as a string, or under a key that no role declares.
@@ -455,7 +455,7 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | `team__add` with an undeclared role | Refused |
 | No `organize`, second member's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
 | A member calls another agent as a tool | That agent is offered no team tools and cannot reach the board |
-| A retired member tries to read or post | Refused |
+| A retired member's call to read, post or claim arrives late | Refused |
 | Two `foreach` iterations, each with a team | Neither can read the other's posts |
 | The user posts | Delivered with the user as author; grants nothing |
 | Proposal that fails the gate, then one that passes | The proposer gets the gate's output; the step ends with the second |
@@ -503,6 +503,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Aligned with RFCs 0019, 0021 and 0023. `goal` fills role prompts' variables as a step's `input` does. Defined held and denied calls. Stated why a team's output comes from `team__finish` when an `agent` step's never comes from tool arguments. Example 2's gate has the required `pass`. Example 3 no longer has a `timeout`, which RFC 0019 allows only with `on_timeout`.
 - **2026-12-30:** Revised after an implementation review by PromptKit. Listed what survives a restart, and what happens to a member it cuts off. Limits count the whole team, with RFC 0020's overrun allowed per running member. Defined which tool calls count as evidence. Every member an open task could wake is woken before a team counts as stalled. Call keys are unique across members. Fixtures script operations, and `team__finish` takes `output`.
 - **2026-12-30:** Added [Security](#security). The board is closed to agents outside the team, and the user who started the run may read it. `organize` defaults to `lead`.
+- **2026-12-30:** Accepted. The host, not the runtime, identifies the user who may read the board.
 
 ## References
 
