@@ -104,6 +104,8 @@ None of this asks anything of the author. Durable execution engines usually requ
 
 Every tool call in one step execution shares its dispatch key, so the runtime MUST also give each call a **call key**: derived from the dispatch key, different for each call, and the same if that call is sent again, for example after a hold. A call key MUST NOT be reused for a different call: if part of an attempt is run again, for example after a provider error, and the model makes a different call in the same place, that call gets a new key. Tool implementations MUST be able to read it. A tool that deduplicates should use the call key.
 
+A key can contain run data, such as a `foreach` item key that is a customer's email. A runtime MAY give tools a hash of either key instead, and SHOULD NOT send a raw key that contains run data to a remote tool. A plain hash hides that data only if the rest of the key, such as the run's ID, cannot be guessed.
+
 **G4. A run keeps the definition it started with.** A run MUST NOT continue under a different composition definition from the one it started with. When a pack changes under an in-flight run, a runtime either keeps the old version for that run or fails the run with an explicit error. Which one is runtime-defined.
 
 **G5. The run survives orchestrator restarts.** For a composition with `durable: true`, an orchestrator restart MUST NOT fail the run or change its result. After the restart, recorded steps are not repeated (G2), live steps are re-dispatched with the same key and so attach (G3), and waits and timeouts resume. A restart includes a crash, a redeploy or a move between replicas. It does not include loss of the runtime's own storage. Without `durable: true`, a restart may end the run.
@@ -704,6 +706,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-28:** Behavioural conformance fixtures added in `conformance/durable-compositions/`. No change to the design.
 - **2026-12-30:** Each tool call gets its own call key, because calls in one attempt share the dispatch key and a tool deduplicating on it could skip a different call. Corrected the claim that deduplicating on the dispatch key prevents a double effect on retry: each attempt has its own key.
 - **2026-12-30:** A call key is never reused for a different call, so a key made only from the call's position is not enough.
+- **2026-12-30:** A runtime may give tools a hash of a key, and should not send raw keys that contain run data to remote tools.
 
 ## References
 
