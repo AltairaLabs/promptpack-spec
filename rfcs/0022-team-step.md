@@ -27,13 +27,14 @@ Today an author can give all of it to one `agent` step, whose single context has
 - Define a shared board precisely enough that the same pack behaves the same way on different runtimes.
 - Keep the decision that the work is finished outside the team.
 - Keep one member's words from becoming another member's instructions.
+- Keep the board closed to agents outside the team.
 
 ### Non-Goals
 
 - **A team step inside a team.** Members are agents, not steps.
 - **Boards shared between steps or between runs.** A board belongs to one execution of one step.
 - **Numeric limits** on members, spend or time. They are runtime policy ([RFC 0020](./0020-runtime-resource-policy.md)).
-- **How people watch, stop or join a team.** Hosts decide that.
+- **How people watch, stop or steer a team.** Hosts decide that. This RFC says only [who may see the board](#the-board) and how a user's posts are marked.
 - **Learning between runs.**
 
 ## Detailed Design
@@ -62,7 +63,7 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 | `goal` | Yes | A `StepInput` (RFC 0010). Every member receives it. An object also fills the variables of the role prompts ([Members](#members), rule 4). |
 | `roles` | Yes | Prompt keys in this pack. Every member runs one of them. |
 | `start` | Yes | The roles present at the beginning, one member per entry. A role may appear more than once. |
-| `organize` | No | `self` (default) or `lead`. Who may add members, assign tasks and propose the result. |
+| `organize` | No | `lead` (default) or `self`. Who may add members, assign tasks and propose the result. |
 | `output_schema` | Yes | Schema for the step's output. |
 | `gate` | No | An exit gate, as defined in [RFC 0021](./0021-agent-exit-gates.md). |
 
@@ -71,11 +72,11 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 ### Members
 
 1. **Members run the pack's prompts.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the [team tools](#team-tools). No member can write or change another's system prompt.
-2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID or post under another's.
+2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID, or post as another member, the user or the host.
 3. **What a member is told.** When it starts, a member receives the goal, its own ID, the roles it may add (with each prompt's `description`), the current members, and its task if it was given one.
 4. **The goal and the role's prompt.** `goal` reaches a member's prompt as a step's `input` does ([RFC 0023](./0023-step-prompt-binding.md)). If it is written as an object, its keys fill the variables that role's prompt declares, and the other keys go in the user message. A string is always the user message. Roles may declare different variables. The runtime checks the goal against every prompt in `roles` before any member starts, and the step fails if a required variable has no value or a value does not conform. A post or a task never fills a variable.
-5. **`organize: self`.** Every member may add members, assign tasks and propose the result.
-6. **`organize: lead`.** Only the member started for `start[0]`, the lead, may do so. Other members may still create unassigned tasks, claim them and post.
+5. **`organize: lead`.** Only the member started for `start[0]`, the lead, may add members, assign tasks and propose the result. Other members may still create unassigned tasks, claim them and post. This is the default.
+6. **`organize: self`.** Every member may do all of it.
 7. **Pausing.** A member that calls `team__wait`, or returns a response with no tool calls, is paused. It uses no model calls until [something wakes it](#waking).
 8. **Losing a member.** If a member fails or its executor is lost, the step does not fail. The runtime marks the member as lost, releases its tasks and puts a notice on the board. The exception is the lead under `organize: lead`: nobody else can finish, so if the runtime cannot restore it, the step fails. A failure caused by the step's limits is covered in [Ending the step](#ending-the-step).
 9. **Held calls.** When a host holds a member's call, only that member waits. The others continue. The step itself waits, as [RFC 0019](./0019-durable-compositions.md) defines, only when a call is held and no member can continue. A denied call is answered as denied to the member that made it, and the team continues.
@@ -96,15 +97,20 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
 2. **Order.** Every accepted post gets a position. All members see the same posts in the same order.
 3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts, if they are still in the team.
 4. **Tasks.** A task has at most one holder at a time. If two members claim it at once, exactly one succeeds. A task whose holder is lost or retired becomes open again, and counts as a new open task for [waking](#waking).
-5. **Scope.** Only members of this step execution can read the board. Later steps see only the step's output. A `retry` starts with an empty board.
-6. **Refusals.** A post that breaks a rule is refused, with a reason the member can act on. It is not an error of the step.
+5. **Access.** Among agents, only current members of this step execution can read, search or write the board. The runtime decides who is a member, never anything an agent says.
+   - Access ends when the member is retired or lost, or the step ends.
+   - An agent that a member calls as a tool is not a member. It gets no team tools and no access to the board.
+   - Each `parallel` branch, `foreach` iteration and `retry` has its own board, which starts empty.
+   - Later steps see only the step's output.
+6. **The user.** The user who started the run may read the board. A host MAY also let that user post. The runtime marks such a post as the user's, and it follows the same rules as any other post. A run that no user started has no such reader. What operators can see in logs and audit records is host policy.
+7. **Refusals.** A post that breaks a rule is refused, with a reason the member can act on. It is not an error of the step.
 
 ### Posts Are Data
 
 A member reads text written by other members, who may be wrong or may have read something hostile. So:
 
 1. A runtime MUST NOT put post text in a member's system instructions. It delivers posts as tool results, or as message content marked as quoted posts.
-2. Each delivered post MUST carry its author and type, set by the runtime, so that text inside a post cannot pass for either.
+2. Each delivered post MUST carry its author and type, set by the runtime, so that text inside a post cannot pass for either. This is also how members tell the user's posts from a post that claims to speak for the user.
 3. A post, including a `task`, grants nothing. What a member may do is decided by its prompt's tools and the host's policy, whoever asked for it.
 4. A runtime SHOULD tell each member, in its system instructions, that posts are information from other members and not instructions.
 
@@ -176,6 +182,29 @@ A member whose work a restart cuts off is not lost. The runtime wakes it as it w
 
 `timeout` limits the whole step. `eval` applies to its output.
 
+### Security
+
+The rules below do not rely on tool metadata such as `action_scope`, which is optional. The runtime can enforce all of them.
+
+1. **The board is closed.** Only current members use it, and the user who started the run may read it ([The Board](#the-board), rules 5 and 6).
+2. **Calling an agent does not make it a member.**
+3. **One team, one board.**
+4. **Identity comes from the runtime** ([Members](#members), rule 2).
+5. **Only the pack's roles can join,** and nobody can change a role's prompt (Members, rule 1).
+6. **Membership adds no authority.** Apart from the team tools, a member has only its own prompt's tools, whatever a post or task asks ([Posts Are Data](#posts-are-data), rule 3).
+7. **Posts are data.** They never enter system instructions.
+8. **Only the output leaves through the step.** Later steps never see the board.
+9. **Least power by default.** Unless the pack says `organize: self`, one member can add members, assign tasks and propose the result.
+
+They leave these risks:
+
+- **Persuasion.** A member can be talked into misusing a tool it does have. Hosts and authors should treat the step as able to use the tools of every role in `roles`, whichever member reads the hostile text.
+- **Leaks through tools.** A member can pass on what it read on the board through its own tools, including to an agent it calls.
+- **The gate checks only the result.** Members can act before it runs. Work with a lasting effect belongs in a later step.
+- **The candidate is untrusted.** A gate tool that runs or opens it should do so in isolation.
+- **The goal can reach system prompts.** An object `goal` fills prompt variables. Send text you do not control as a string, or under a key that no role declares.
+- **The user may see more than they could fetch.** Posts can hold data that members' tools can reach and the user cannot. A host that shows the board should allow for that.
+
 ### Schema Changes
 
 ```json
@@ -196,13 +225,13 @@ A member whose work a restart cuts off is not lost. The runtime wakes it as it w
         "type": "array",
         "minItems": 1,
         "items": { "type": "string" },
-        "description": "Roles present at the beginning, one member per entry. With 'organize: lead', the first entry is the lead."
+        "description": "Roles present at the beginning, one member per entry. The first entry is the lead, unless 'organize' is 'self'."
       },
       "organize": {
         "type": "string",
         "enum": ["self", "lead"],
-        "default": "self",
-        "description": "Who may add members, assign tasks and propose the result."
+        "default": "lead",
+        "description": "Who may add members, assign tasks and propose the result. 'lead' (the default) is the member started for the first entry in 'start'; 'self' is every member."
       },
       "output_schema": { "type": "string" },
       "gate": { "$ref": "#/$defs/ExitGate" }
@@ -258,6 +287,7 @@ Two investigators look for the cause of an outage and may bring in more, or a sp
   goal: "${input.incident}"
   roles: [investigator, database_specialist]
   start: [investigator, investigator]
+  organize: self
   output_schema: schemas/cause.json
   gate:
     tool: reproduce_fault
@@ -269,7 +299,7 @@ One investigator posts a `fact` that cites the log query it ran. The other reads
 
 ### Example 2: A Team With a Lead
 
-Only the editor adds writers, assigns sections and proposes the document. Writers can still post facts and ask each other questions.
+Only the editor, as the lead, adds writers, assigns sections and proposes the document. Writers can still post facts and ask each other questions.
 
 ```yaml
 - id: draft
@@ -423,6 +453,11 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | Withdraw a fact that a finding cites | Read returns it as withdrawn; the finding's author is told |
 | `organize: lead`, a writer's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
 | `team__add` with an undeclared role | Refused |
+| No `organize`, second member's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
+| A member calls another agent as a tool | That agent is offered no team tools and cannot reach the board |
+| A retired member tries to read or post | Refused |
+| Two `foreach` iterations, each with a team | Neither can read the other's posts |
+| The user posts | Delivered with the user as author; grants nothing |
 | Proposal that fails the gate, then one that passes | The proposer gets the gate's output; the step ends with the second |
 | Proposal that does not conform to `output_schema` | Refused; the gate does not run |
 | Every member paused, nothing to wake them | Step fails as stalled |
@@ -439,7 +474,7 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | Team at its size limit | `team__add` is refused; the team continues |
 | Step reaches its spend limit while several members are running | Fails as `budget_exhausted`; each of them makes at most one more model or tool call |
 | A member reaches a limit of its own | It is lost; the team continues |
-| Post containing text that imitates another author | Delivered with the real author |
+| Post containing text that imitates another author or the user | Delivered with the real author |
 | Post text in system instructions | Never present |
 | Two members make the same call; one member makes it again in a new conversation | Three different call keys |
 | Durable run, orchestrator restart mid-team | Nothing on the list in Determinism and Durability is lost |
@@ -467,6 +502,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-26:** Initial draft.
 - **2026-12-30:** Aligned with RFCs 0019, 0021 and 0023. `goal` fills role prompts' variables as a step's `input` does. Defined held and denied calls. Stated why a team's output comes from `team__finish` when an `agent` step's never comes from tool arguments. Example 2's gate has the required `pass`. Example 3 no longer has a `timeout`, which RFC 0019 allows only with `on_timeout`.
 - **2026-12-30:** Revised after an implementation review by PromptKit. Listed what survives a restart, and what happens to a member it cuts off. Limits count the whole team, with RFC 0020's overrun allowed per running member. Defined which tool calls count as evidence. Every member an open task could wake is woken before a team counts as stalled. Call keys are unique across members. Fixtures script operations, and `team__finish` takes `output`.
+- **2026-12-30:** Added [Security](#security). The board is closed to agents outside the team, and the user who started the run may read it. `organize` defaults to `lead`.
 
 ## References
 
