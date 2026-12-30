@@ -35,11 +35,11 @@ A step names a prompt with `prompt_task`, but the spec does not say how the two 
 These rules apply to `prompt` and `agent` steps, including `parallel` branches and the inner step of a `foreach`. References in `input` are resolved first.
 
 1. **Object input fills variables.** If `input` is written as an object in the pack, each top-level key that names a variable declared by the step's prompt gives that variable its value.
-2. **The rest is the user message.** Keys that name no declared variable are sent together as one JSON object in the user message. If there are none, `input` adds no user message, and how the runtime starts the model's turn is runtime-defined.
+2. **The rest is the user message.** Keys that name no declared variable are sent together as one JSON object in the user message. If there are none, `input` adds no user message, and how the runtime starts the model's turn is runtime-defined. Some models refuse a request with no user message, so a runtime may need to send a short opening message of its own.
 3. **String input is the user message.** This holds even if the reference resolves to an object. Which variables a step fills is therefore visible in the pack, and never depends on the keys in run-time data.
 4. **The step wins.** A value from `input` replaces one the runtime would otherwise supply, such as a `binding` or a `default`.
 5. **RFC 0003 still applies.** Values are checked against the variable's `type` and `validation`. If a value does not conform, or a required variable has no value, the step fails before the model is called. An empty string is a value, so it satisfies `required`. A prompt that needs text can reject it with `validation`.
-6. **Rendering.** A string is inserted as is. Any other value is inserted as JSON.
+6. **Rendering.** A string is inserted as is. Any other value is inserted as JSON. A runtime MUST NOT fill placeholders inside an inserted value: otherwise run-time data containing `{{name}}` could read the prompt's other variables.
 
 `{{input}}` has no special meaning. It is a placeholder like any other, and needs a declared variable called `input`.
 
@@ -186,6 +186,7 @@ None.
 | Object input, every key declared | Template filled; no user message from `input` |
 | Object input, some keys declared | Declared keys in the template; the rest in the user message |
 | String input resolving to an object with a matching key | User message; the variable is not filled |
+| A value contains another variable's placeholder | Inserted as is, not filled |
 | Key matches a variable that has a `default` | The step's value is used |
 | Required variable not filled, or value of the wrong type | Step fails; the model is not called |
 | Required variable filled with an empty string | The step runs, unless `validation` rejects it |
@@ -202,6 +203,7 @@ None.
 - **2026-12-30:** An empty string is a value. `tools: []` must survive a rewrite of the pack. Updated what PromptKit does.
 - **2026-12-30:** Accepted. No change to the design. The schema descriptions, docs and examples follow in the implementation PR.
 - **2026-12-30:** Schema descriptions, docs, examples and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
+- **2026-12-30:** From the first implementation, in PromptKit: placeholders inside an inserted value are never filled, and a runtime may need to send an opening message when `input` adds none.
 
 ## References
 

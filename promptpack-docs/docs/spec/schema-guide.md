@@ -1133,11 +1133,11 @@ These rules connect a `prompt` or `agent` step to the prompt its `prompt_task` n
 | `input` in the pack | What the model gets |
 |---|---|
 | Object key that names a variable the prompt declares | The value fills that variable in `system_template`. |
-| Any other object key | Sent with the other such keys as one JSON object in the user message. If there are none, `input` adds no user message. |
+| Any other object key | Sent with the other such keys as one JSON object in the user message. If there are none, `input` adds no user message, and the runtime may send a short opening message of its own. |
 | String | The user message, even if the reference resolves to an object. |
 
 - A value from `input` replaces the variable's `binding` or `default`.
-- A string is inserted as is. Any other value is inserted as JSON.
+- A string is inserted as is. Any other value is inserted as JSON. Placeholders inside an inserted value are not filled.
 - The value must fit the variable's `type` and `validation`, and every required variable needs a value. Otherwise the step fails before the model is called. An empty string is a value; use `validation` to reject it.
 - `{{input}}` has no special meaning. It needs a declared variable called `input`, like any other placeholder.
 

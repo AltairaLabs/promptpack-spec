@@ -338,6 +338,25 @@ title: "PromptPack Specification"
           - [16.1.7.1.2.6. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination`](#compositions_additionalProperties_steps_items_oneOf_i1_termination)
             - [16.1.7.1.2.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > max_steps`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps)
             - [16.1.7.1.2.6.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > tool_called`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called)
+            - [16.1.7.1.2.6.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate)
+              - [16.1.7.1.2.6.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > tool`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_tool)
+              - [16.1.7.1.2.6.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > args`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_args)
+              - [16.1.7.1.2.6.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass)
+                - [16.1.7.1.2.6.3.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > ComparePredicate`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0)
+                  - [16.1.7.1.2.6.3.3.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 0 > path`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_path)
+                  - [16.1.7.1.2.6.3.3.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 0 > op`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_op)
+                  - [16.1.7.1.2.6.3.3.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 0 > value`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_value)
+                - [16.1.7.1.2.6.3.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > ExistsPredicate`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1)
+                  - [16.1.7.1.2.6.3.3.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 1 > path`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1_path)
+                  - [16.1.7.1.2.6.3.3.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 1 > exists`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1_exists)
+                - [16.1.7.1.2.6.3.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > AllOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2)
+                  - [16.1.7.1.2.6.3.3.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 2 > all_of`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2_all_of)
+                    - [16.1.7.1.2.6.3.3.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 2 > all_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2_all_of_items)
+                - [16.1.7.1.2.6.3.3.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > AnyOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3)
+                  - [16.1.7.1.2.6.3.3.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 3 > any_of`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3_any_of)
+                    - [16.1.7.1.2.6.3.3.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 3 > any_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3_any_of_items)
+                - [16.1.7.1.2.6.3.3.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > NotPredicate`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i4)
+                  - [16.1.7.1.2.6.3.3.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 4 > not`](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i4_not)
           - [16.1.7.1.2.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > output_schema`](#compositions_additionalProperties_steps_items_oneOf_i1_output_schema)
         - [16.1.7.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ToolStep`](#compositions_additionalProperties_steps_items_oneOf_i2)
           - [16.1.7.1.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 2 > kind`](#compositions_additionalProperties_steps_items_oneOf_i2_kind)
@@ -346,21 +365,6 @@ title: "PromptPack Specification"
         - [16.1.7.1.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > BranchStep`](#compositions_additionalProperties_steps_items_oneOf_i3)
           - [16.1.7.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > kind`](#compositions_additionalProperties_steps_items_oneOf_i3_kind)
           - [16.1.7.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate)
-            - [16.1.7.1.4.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ComparePredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0)
-              - [16.1.7.1.4.2.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > path`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path)
-              - [16.1.7.1.4.2.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > op`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op)
-              - [16.1.7.1.4.2.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > value`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value)
-            - [16.1.7.1.4.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ExistsPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1)
-              - [16.1.7.1.4.2.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > path`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path)
-              - [16.1.7.1.4.2.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > exists`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists)
-            - [16.1.7.1.4.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AllOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2)
-              - [16.1.7.1.4.2.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of)
-                - [16.1.7.1.4.2.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items)
-            - [16.1.7.1.4.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AnyOfPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3)
-              - [16.1.7.1.4.2.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of)
-                - [16.1.7.1.4.2.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of > Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items)
-            - [16.1.7.1.4.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > NotPredicate`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4)
-              - [16.1.7.1.4.2.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 4 > not`](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not)
           - [16.1.7.1.4.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > then`](#compositions_additionalProperties_steps_items_oneOf_i3_then)
           - [16.1.7.1.4.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > else`](#compositions_additionalProperties_steps_items_oneOf_i3_else)
         - [16.1.7.1.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > ParallelStep`](#compositions_additionalProperties_steps_items_oneOf_i4)
@@ -438,7 +442,7 @@ title: "PromptPack Specification"
 | **Required**              | No          |
 | **Additional properties** | Not allowed |
 
-**Description:** Schema for packaging, testing, and running multi-prompt conversational systems with multimodal, workflow, agent, agent-loop, skills, and composition support. Agents may be backed by a workflow state (AgentDef.state) to expose stateful, looping behavior. Workflow states may use 'composition' orchestration to run a declarative step graph (RFC 0010), which may fan out over a list with 'foreach' (RFC 0018), wait for external events, limit step time and require runs to survive restarts (RFC 0019). A pack may declare the model providers it needs to run via the optional 'requires.providers' block (RFC 0012). Packs may declare governance facts (metadata.governance) and per-tool action scope (Tool.action_scope) so consequence is recorded alongside capability. Workflow states may declare who holds the next turn via 'control' (RFC 0014). Validator.fail_on_violation is deprecated — validators always enforce (RFC 0015). Governance may record the obligations a declaration triggers and the controls that discharge them, recurring reviews, and independence requirements; policy decision points carry an opaque 'extensions' slot (RFC 0016). Prompts and composition prompt/agent steps may name the provider requirement that runs them via 'provider' (RFC 0017). Resource limits are runtime policy: WorkflowBudget, tool_policy.max_rounds, tool_policy.max_tool_calls_per_turn, TerminationPredicate.max_steps and retry.max_attempts are deprecated, and agent-step 'termination' is optional (RFC 0020). A composition step's object input fills its prompt's declared variables, and an agent step's own tools list replaces its prompt's (RFC 0023).
+**Description:** Schema for packaging, testing, and running multi-prompt conversational systems with multimodal, workflow, agent, agent-loop, skills, and composition support. Agents may be backed by a workflow state (AgentDef.state) to expose stateful, looping behavior. Workflow states may use 'composition' orchestration to run a declarative step graph (RFC 0010), which may fan out over a list with 'foreach' (RFC 0018), wait for external events, limit step time and require runs to survive restarts (RFC 0019). A pack may declare the model providers it needs to run via the optional 'requires.providers' block (RFC 0012). Packs may declare governance facts (metadata.governance) and per-tool action scope (Tool.action_scope) so consequence is recorded alongside capability. Workflow states may declare who holds the next turn via 'control' (RFC 0014). Validator.fail_on_violation is deprecated — validators always enforce (RFC 0015). Governance may record the obligations a declaration triggers and the controls that discharge them, recurring reviews, and independence requirements; policy decision points carry an opaque 'extensions' slot (RFC 0016). Prompts and composition prompt/agent steps may name the provider requirement that runs them via 'provider' (RFC 0017). Resource limits are runtime policy: WorkflowBudget, tool_policy.max_rounds, tool_policy.max_tool_calls_per_turn, TerminationPredicate.max_steps and retry.max_attempts are deprecated, and agent-step 'termination' is optional (RFC 0020). A composition step's object input fills its prompt's declared variables, and an agent step's own tools list replaces its prompt's (RFC 0023). An agent step's termination may carry a 'gate', a tool check that must pass before the step ends (RFC 0021).
 
 **Examples:**
 
@@ -6800,10 +6804,11 @@ Specific value: `"agent"`
 
 **Description:** Optional condition under which the loop exits. Absent, or '{}', the step ends when the model returns a response with no tool calls. The runtime bounds the loop (RFC 0020).
 
-| Property                                                                                          | Pattern | Type    | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| - [max_steps](#compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps )     | No      | integer | No         | -          | DEPRECATED as of v1.10.0, removed in v2.0.0 (RFC 0020). Resource limits are runtime policy: runtimes bound every loop and report a stop at a limit as 'budget_exhausted'. Runtimes MUST NOT use this value as a limit unless an operator setting tells them to. |
-| - [tool_called](#compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called ) | No      | string  | No         | -          | Tool name; agent terminates when the LLM successfully invokes this tool.                                                                                                                                                                                        |
+| Property                                                                                          | Pattern | Type    | Deprecated | Definition          | Title/Description                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------- | ------- | ------- | ---------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| - [max_steps](#compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps )     | No      | integer | No         | -                   | DEPRECATED as of v1.10.0, removed in v2.0.0 (RFC 0020). Resource limits are runtime policy: runtimes bound every loop and report a stop at a limit as 'budget_exhausted'. Runtimes MUST NOT use this value as a limit unless an operator setting tells them to. |
+| - [tool_called](#compositions_additionalProperties_steps_items_oneOf_i1_termination_tool_called ) | No      | string  | No         | -                   | Tool name; agent terminates when the LLM successfully invokes this tool. With a gate, the step ends only if the gate then passes (RFC 0021).                                                                                                                    |
+| - [gate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate )               | No      | object  | No         | In #/$defs/ExitGate | Optional deterministic check that must pass before the step ends (RFC 0021). A runtime that does not implement gates MUST reject the composition at load time.                                                                                                  |
 
 ###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_max_steps"></a>16.1.7.1.2.6.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > max_steps`
 
@@ -6825,7 +6830,255 @@ Specific value: `"agent"`
 | **Type**     | `string` |
 | **Required** | No       |
 
-**Description:** Tool name; agent terminates when the LLM successfully invokes this tool.
+**Description:** Tool name; agent terminates when the LLM successfully invokes this tool. With a gate, the step ends only if the gate then passes (RFC 0021).
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate"></a>16.1.7.1.2.6.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate`
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `object`         |
+| **Required**              | No               |
+| **Additional properties** | Not allowed      |
+| **Defined in**            | #/$defs/ExitGate |
+
+**Description:** Optional deterministic check that must pass before the step ends (RFC 0021). A runtime that does not implement gates MUST reject the composition at load time.
+
+| Property                                                                                 | Pattern | Type   | Deprecated | Definition           | Title/Description                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------- | ------- | ------ | ---------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [tool](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_tool ) | No      | string | No         | -                    | Key in the pack's tools. The runtime calls it directly, and does not offer it to the model unless the step also gets it as a tool.                                                  |
+| - [args](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_args ) | No      | object | No         | -                    | Argument bindings, as in a tool step. May also reference '`${candidate}`', the output the step would have if it ended now, and, when the step has an output_schema, '`${candidate.X}`'. |
+| + [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass ) | No      | object | No         | In #/$defs/Predicate | The step ends only when this is true. May also reference '`${gate.output.X}`', the gate tool's output, and '`${candidate.X}`'.                                                          |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_tool"></a>16.1.7.1.2.6.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > tool`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Key in the pack's tools. The runtime calls it directly, and does not offer it to the model unless the step also gets it as a tool.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_args"></a>16.1.7.1.2.6.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > args`
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `object`         |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+**Description:** Argument bindings, as in a tool step. May also reference '`${candidate}`', the output the step would have if it ended now, and, when the step has an output_schema, '`${candidate.X}`'.
+
+| Property                                                                                                  | Pattern | Type   | Deprecated | Definition | Title/Description |
+| --------------------------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| - - additionalProperties | No      | object | No         | -          | -                 |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass"></a>16.1.7.1.2.6.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass`
+
+|                           |                   |
+| ------------------------- | ----------------- |
+| **Type**                  | `combining`       |
+| **Required**              | Yes               |
+| **Additional properties** | Any type allowed  |
+| **Defined in**            | #/$defs/Predicate |
+
+**Description:** The step ends only when this is true. May also reference '`${gate.output.X}`', the gate tool's output, and '`${candidate.X}`'.
+
+| One of(Option)                                                                                             |
+| ---------------------------------------------------------------------------------------------------------- |
+| [ComparePredicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0) |
+| [ExistsPredicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1)  |
+| [AllOfPredicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2)   |
+| [AnyOfPredicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3)   |
+| [NotPredicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i4)     |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0"></a>16.1.7.1.2.6.3.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > ComparePredicate`
+
+|                           |                          |
+| ------------------------- | ------------------------ |
+| **Type**                  | `object`                 |
+| **Required**              | No                       |
+| **Additional properties** | Any type allowed         |
+| **Defined in**            | #/$defs/ComparePredicate |
+
+| Property                                                                                                 | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                             |
+| -------------------------------------------------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| + [path](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_path )   | No      | string           | No         | -          | Reference to a value via dot-notation against the composition's input and step outputs. Example: '`${classify.output.intent}`'. |
+| + [op](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_op )       | No      | enum (of string) | No         | -          | -                                                                                                                             |
+| + [value](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_value ) | No      | object           | No         | -          | Literal comparison value (string, number, boolean, or array for in/not_in).                                                   |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_path"></a>16.1.7.1.2.6.3.3.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 0 > path`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Reference to a value via dot-notation against the composition's input and step outputs. Example: '`${classify.output.intent}`'.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_op"></a>16.1.7.1.2.6.3.3.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 0 > op`
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+Must be one of:
+* "equals"
+* "not_equals"
+* "in"
+* "not_in"
+* "less_than"
+* "less_than_or_equals"
+* "greater_than"
+* "greater_than_or_equals"
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i0_value"></a>16.1.7.1.2.6.3.3.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 0 > value`
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `object`         |
+| **Required**              | Yes              |
+| **Additional properties** | Any type allowed |
+
+**Description:** Literal comparison value (string, number, boolean, or array for in/not_in).
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1"></a>16.1.7.1.2.6.3.3.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > ExistsPredicate`
+
+|                           |                         |
+| ------------------------- | ----------------------- |
+| **Type**                  | `object`                |
+| **Required**              | No                      |
+| **Additional properties** | Any type allowed        |
+| **Defined in**            | #/$defs/ExistsPredicate |
+
+| Property                                                                                                   | Pattern | Type    | Deprecated | Definition | Title/Description |
+| ---------------------------------------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------- |
+| + [path](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1_path )     | No      | string  | No         | -          | -                 |
+| + [exists](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1_exists ) | No      | boolean | No         | -          | -                 |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1_path"></a>16.1.7.1.2.6.3.3.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 1 > path`
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i1_exists"></a>16.1.7.1.2.6.3.3.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 1 > exists`
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `boolean` |
+| **Required** | Yes       |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2"></a>16.1.7.1.2.6.3.3.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > AllOfPredicate`
+
+|                           |                        |
+| ------------------------- | ---------------------- |
+| **Type**                  | `object`               |
+| **Required**              | No                     |
+| **Additional properties** | Any type allowed       |
+| **Defined in**            | #/$defs/AllOfPredicate |
+
+| Property                                                                                                   | Pattern | Type  | Deprecated | Definition | Title/Description |
+| ---------------------------------------------------------------------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
+| + [all_of](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2_all_of ) | No      | array | No         | -          | -                 |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2_all_of"></a>16.1.7.1.2.6.3.3.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 2 > all_of`
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `array` |
+| **Required** | Yes     |
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | N/A                |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                                                                                  | Description                                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [Predicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2_all_of_items) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i2_all_of_items"></a>16.1.7.1.2.6.3.3.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 2 > all_of > Predicate
+
+|                           |                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| **Type**                  | `combining`                                                                           |
+| **Required**              | No                                                                                    |
+| **Additional properties** | Any type allowed                                                                      |
+| **Same definition as**    | [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass) |
+
+**Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3"></a>16.1.7.1.2.6.3.3.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > AnyOfPredicate`
+
+|                           |                        |
+| ------------------------- | ---------------------- |
+| **Type**                  | `object`               |
+| **Required**              | No                     |
+| **Additional properties** | Any type allowed       |
+| **Defined in**            | #/$defs/AnyOfPredicate |
+
+| Property                                                                                                   | Pattern | Type  | Deprecated | Definition | Title/Description |
+| ---------------------------------------------------------------------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
+| + [any_of](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3_any_of ) | No      | array | No         | -          | -                 |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3_any_of"></a>16.1.7.1.2.6.3.3.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 3 > any_of`
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `array` |
+| **Required** | Yes     |
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | N/A                |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                                                                                  | Description                                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [Predicate](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3_any_of_items) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i3_any_of_items"></a>16.1.7.1.2.6.3.3.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 3 > any_of > Predicate
+
+|                           |                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| **Type**                  | `combining`                                                                           |
+| **Required**              | No                                                                                    |
+| **Additional properties** | Any type allowed                                                                      |
+| **Same definition as**    | [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass) |
+
+**Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i4"></a>16.1.7.1.2.6.3.3.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > NotPredicate`
+
+|                           |                      |
+| ------------------------- | -------------------- |
+| **Type**                  | `object`             |
+| **Required**              | No                   |
+| **Additional properties** | Any type allowed     |
+| **Defined in**            | #/$defs/NotPredicate |
+
+| Property                                                                                             | Pattern | Type   | Deprecated | Definition                                                                                     | Title/Description                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| + [not](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i4_not ) | No      | object | No         | Same as [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass ) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
+
+###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass_oneOf_i4_not"></a>16.1.7.1.2.6.3.3.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > termination > gate > pass > oneOf > item 4 > not`
+
+|                           |                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| **Type**                  | `combining`                                                                           |
+| **Required**              | Yes                                                                                   |
+| **Additional properties** | Any type allowed                                                                      |
+| **Same definition as**    | [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass) |
+
+**Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
 
 ###### <a name="compositions_additionalProperties_steps_items_oneOf_i1_output_schema"></a>16.1.7.1.2.7. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 1 > output_schema`
 
@@ -6894,12 +7147,12 @@ Specific value: `"tool"`
 
 **Description:** Step kind 'branch': a conditional that picks a successor step based on a constrained predicate.
 
-| Property                                                                          | Pattern | Type   | Deprecated | Definition           | Title/Description                                                                   |
-| --------------------------------------------------------------------------------- | ------- | ------ | ---------- | -------------------- | ----------------------------------------------------------------------------------- |
-| + [kind](#compositions_additionalProperties_steps_items_oneOf_i3_kind )           | No      | const  | No         | -                    | -                                                                                   |
-| + [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate ) | No      | object | No         | In #/$defs/Predicate | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
-| + [then](#compositions_additionalProperties_steps_items_oneOf_i3_then )           | No      | string | No         | -                    | Step ID to execute when the predicate evaluates true.                               |
-| - [else](#compositions_additionalProperties_steps_items_oneOf_i3_else )           | No      | string | No         | -                    | Step ID to execute when the predicate evaluates false.                              |
+| Property                                                                          | Pattern | Type   | Deprecated | Definition                                                                                     | Title/Description                                                                   |
+| --------------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| + [kind](#compositions_additionalProperties_steps_items_oneOf_i3_kind )           | No      | const  | No         | -                                                                                              | -                                                                                   |
+| + [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate ) | No      | object | No         | Same as [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass ) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
+| + [then](#compositions_additionalProperties_steps_items_oneOf_i3_then )           | No      | string | No         | -                                                                                              | Step ID to execute when the predicate evaluates true.                               |
+| - [else](#compositions_additionalProperties_steps_items_oneOf_i3_else )           | No      | string | No         | -                                                                                              | Step ID to execute when the predicate evaluates false.                              |
 
 ###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_kind"></a>16.1.7.1.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > kind`
 
@@ -6912,209 +7165,12 @@ Specific value: `"branch"`
 
 ###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate"></a>16.1.7.1.4.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate`
 
-|                           |                   |
-| ------------------------- | ----------------- |
-| **Type**                  | `combining`       |
-| **Required**              | Yes               |
-| **Additional properties** | Any type allowed  |
-| **Defined in**            | #/$defs/Predicate |
-
-**Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
-
-| One of(Option)                                                                                 |
-| ---------------------------------------------------------------------------------------------- |
-| [ComparePredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0) |
-| [ExistsPredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1)  |
-| [AllOfPredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2)   |
-| [AnyOfPredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3)   |
-| [NotPredicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4)     |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0"></a>16.1.7.1.4.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ComparePredicate`
-
-|                           |                          |
-| ------------------------- | ------------------------ |
-| **Type**                  | `object`                 |
-| **Required**              | No                       |
-| **Additional properties** | Any type allowed         |
-| **Defined in**            | #/$defs/ComparePredicate |
-
-| Property                                                                                     | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                             |
-| -------------------------------------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| + [path](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path )   | No      | string           | No         | -          | Reference to a value via dot-notation against the composition's input and step outputs. Example: '`${classify.output.intent}`'. |
-| + [op](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op )       | No      | enum (of string) | No         | -          | -                                                                                                                             |
-| + [value](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value ) | No      | object           | No         | -          | Literal comparison value (string, number, boolean, or array for in/not_in).                                                   |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_path"></a>16.1.7.1.4.2.1.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > path`
-
-|              |          |
-| ------------ | -------- |
-| **Type**     | `string` |
-| **Required** | Yes      |
-
-**Description:** Reference to a value via dot-notation against the composition's input and step outputs. Example: '`${classify.output.intent}`'.
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_op"></a>16.1.7.1.4.2.1.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > op`
-
-|              |                    |
-| ------------ | ------------------ |
-| **Type**     | `enum (of string)` |
-| **Required** | Yes                |
-
-Must be one of:
-* "equals"
-* "not_equals"
-* "in"
-* "not_in"
-* "less_than"
-* "less_than_or_equals"
-* "greater_than"
-* "greater_than_or_equals"
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i0_value"></a>16.1.7.1.4.2.1.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 0 > value`
-
-|                           |                  |
-| ------------------------- | ---------------- |
-| **Type**                  | `object`         |
-| **Required**              | Yes              |
-| **Additional properties** | Any type allowed |
-
-**Description:** Literal comparison value (string, number, boolean, or array for in/not_in).
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1"></a>16.1.7.1.4.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > ExistsPredicate`
-
-|                           |                         |
-| ------------------------- | ----------------------- |
-| **Type**                  | `object`                |
-| **Required**              | No                      |
-| **Additional properties** | Any type allowed        |
-| **Defined in**            | #/$defs/ExistsPredicate |
-
-| Property                                                                                       | Pattern | Type    | Deprecated | Definition | Title/Description |
-| ---------------------------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------- |
-| + [path](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path )     | No      | string  | No         | -          | -                 |
-| + [exists](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists ) | No      | boolean | No         | -          | -                 |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_path"></a>16.1.7.1.4.2.2.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > path`
-
-|              |          |
-| ------------ | -------- |
-| **Type**     | `string` |
-| **Required** | Yes      |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i1_exists"></a>16.1.7.1.4.2.2.2. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 1 > exists`
-
-|              |           |
-| ------------ | --------- |
-| **Type**     | `boolean` |
-| **Required** | Yes       |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2"></a>16.1.7.1.4.2.3. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AllOfPredicate`
-
-|                           |                        |
-| ------------------------- | ---------------------- |
-| **Type**                  | `object`               |
-| **Required**              | No                     |
-| **Additional properties** | Any type allowed       |
-| **Defined in**            | #/$defs/AllOfPredicate |
-
-| Property                                                                                       | Pattern | Type  | Deprecated | Definition | Title/Description |
-| ---------------------------------------------------------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
-| + [all_of](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of ) | No      | array | No         | -          | -                 |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of"></a>16.1.7.1.4.2.3.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of`
-
-|              |         |
-| ------------ | ------- |
-| **Type**     | `array` |
-| **Required** | Yes     |
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                                                      | Description                                                                         |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i2_all_of_items"></a>16.1.7.1.4.2.3.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 2 > all_of > Predicate
-
-|                           |                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| **Type**                  | `combining`                                                                    |
-| **Required**              | No                                                                             |
-| **Additional properties** | Any type allowed                                                               |
-| **Same definition as**    | [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate) |
-
-**Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3"></a>16.1.7.1.4.2.4. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > AnyOfPredicate`
-
-|                           |                        |
-| ------------------------- | ---------------------- |
-| **Type**                  | `object`               |
-| **Required**              | No                     |
-| **Additional properties** | Any type allowed       |
-| **Defined in**            | #/$defs/AnyOfPredicate |
-
-| Property                                                                                       | Pattern | Type  | Deprecated | Definition | Title/Description |
-| ---------------------------------------------------------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
-| + [any_of](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of ) | No      | array | No         | -          | -                 |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of"></a>16.1.7.1.4.2.4.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of`
-
-|              |         |
-| ------------ | ------- |
-| **Type**     | `array` |
-| **Required** | Yes     |
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                                                      | Description                                                                         |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [Predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i3_any_of_items"></a>16.1.7.1.4.2.4.1.1. PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 3 > any_of > Predicate
-
-|                           |                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| **Type**                  | `combining`                                                                    |
-| **Required**              | No                                                                             |
-| **Additional properties** | Any type allowed                                                               |
-| **Same definition as**    | [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate) |
-
-**Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4"></a>16.1.7.1.4.2.5. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > NotPredicate`
-
-|                           |                      |
-| ------------------------- | -------------------- |
-| **Type**                  | `object`             |
-| **Required**              | No                   |
-| **Additional properties** | Any type allowed     |
-| **Defined in**            | #/$defs/NotPredicate |
-
-| Property                                                                                 | Pattern | Type   | Deprecated | Definition                                                                              | Title/Description                                                                   |
-| ---------------------------------------------------------------------------------------- | ------- | ------ | ---------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| + [not](#compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not ) | No      | object | No         | Same as [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate ) | A constrained, declarative branch predicate (RFC 0010). Not an expression language. |
-
-###### <a name="compositions_additionalProperties_steps_items_oneOf_i3_predicate_oneOf_i4_not"></a>16.1.7.1.4.2.5.1. Property `PromptPack Specification > compositions > additionalProperties > steps > steps items > oneOf > item 3 > predicate > oneOf > item 4 > not`
-
-|                           |                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| **Type**                  | `combining`                                                                    |
-| **Required**              | Yes                                                                            |
-| **Additional properties** | Any type allowed                                                               |
-| **Same definition as**    | [predicate](#compositions_additionalProperties_steps_items_oneOf_i3_predicate) |
+|                           |                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| **Type**                  | `combining`                                                                           |
+| **Required**              | Yes                                                                                   |
+| **Additional properties** | Any type allowed                                                                      |
+| **Same definition as**    | [pass](#compositions_additionalProperties_steps_items_oneOf_i1_termination_gate_pass) |
 
 **Description:** A constrained, declarative branch predicate (RFC 0010). Not an expression language.
 
@@ -7983,4 +8039,4 @@ Specific value: `"await_event"`
 | **Minimum**  | &ge; 1 |
 
 ----------------------------------------------------------------------------------------------------------------------------
-Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-30 at 17:44:15 +0000
+Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-30 at 17:51:34 +0000
