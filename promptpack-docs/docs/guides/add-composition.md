@@ -93,7 +93,7 @@ A composition is a directed acyclic graph of typed steps. The specification defi
 
 ### `agent` — LLM-tool loop
 
-An agent step runs an LLM with a scoped tool registry. It ends when the model calls the `termination.tool_called` tool or, with no `termination`, when the model responds without tool calls. The runtime bounds the loop and reports a stop at its limit as `budget_exhausted` ([RFC-0020](/docs/rfcs/runtime-resource-policy)).
+An agent step runs an LLM with a scoped tool registry. It ends when the model responds without tool calls, or when it successfully calls the `termination.tool_called` tool, if one is set. The runtime bounds the loop and reports a stop at its limit as `budget_exhausted` ([RFC-0020](/docs/rfcs/runtime-resource-policy)).
 
 ```json
 {
