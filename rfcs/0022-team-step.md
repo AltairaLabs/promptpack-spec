@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-26
-- **Updated:** 2026-12-26
+- **Updated:** 2026-12-30
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** [#107](https://github.com/AltairaLabs/promptpack-spec/issues/107)
 
@@ -59,7 +59,7 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 
 | Field | Required | Meaning |
 |---|---|---|
-| `goal` | Yes | A `StepInput` (RFC 0010). Every member receives it. |
+| `goal` | Yes | A `StepInput` (RFC 0010). Every member receives it. An object also fills the variables of the role prompts ([Members](#members), rule 4). |
 | `roles` | Yes | Prompt keys in this pack. Every member runs one of them. |
 | `start` | Yes | The roles present at the beginning, one member per entry. A role may appear more than once. |
 | `organize` | No | `self` (default) or `lead`. Who may add members, assign tasks and propose the result. |
@@ -73,10 +73,12 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 1. **Members run the pack's prompts.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the [team tools](#team-tools). No member can write or change another's system prompt.
 2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID or post under another's.
 3. **What a member is told.** When it starts, a member receives the goal, its own ID, the roles it may add (with each prompt's `description`), the current members, and its task if it was given one.
-4. **`organize: self`.** Every member may add members, assign tasks and propose the result.
-5. **`organize: lead`.** Only the member started for `start[0]`, the lead, may do so. Other members may still create unassigned tasks, claim them and post.
-6. **Pausing.** A member that calls `team__wait`, or returns a response with no tool calls, is paused. It uses no model calls until [something wakes it](#waking).
-7. **Losing a member.** If a member fails or its executor is lost, the step does not fail. The runtime marks the member as lost, releases its tasks and puts a notice on the board. The exception is the lead under `organize: lead`: nobody else can finish, so if the runtime cannot restore it, the step fails. A failure caused by the step's own limits is covered in [Ending the step](#ending-the-step).
+4. **The goal and the role's prompt.** `goal` reaches a member's prompt as a step's `input` does ([RFC 0023](./0023-step-prompt-binding.md)). If it is written as an object, its keys fill the variables that role's prompt declares, and the other keys go in the user message. A string is always the user message. Roles may declare different variables. The runtime checks the goal against every prompt in `roles` before any member starts, and the step fails if a required variable has no value or a value does not conform. A post or a task never fills a variable.
+5. **`organize: self`.** Every member may add members, assign tasks and propose the result.
+6. **`organize: lead`.** Only the member started for `start[0]`, the lead, may do so. Other members may still create unassigned tasks, claim them and post.
+7. **Pausing.** A member that calls `team__wait`, or returns a response with no tool calls, is paused. It uses no model calls until [something wakes it](#waking).
+8. **Losing a member.** If a member fails or its executor is lost, the step does not fail. The runtime marks the member as lost, releases its tasks and puts a notice on the board. The exception is the lead under `organize: lead`: nobody else can finish, so if the runtime cannot restore it, the step fails. A failure caused by the step's own limits is covered in [Ending the step](#ending-the-step).
+9. **Held calls.** When a host holds a member's call, only that member waits. The others continue. The step itself waits, as [RFC 0019](./0019-durable-compositions.md) defines, only when a call is held and no member can continue. A denied call is answered as denied to the member that made it, and the team continues.
 
 ### The Board
 
@@ -144,12 +146,12 @@ On waking, a member receives what woke it, its open task if it has one, and the 
 
 ### Ending the Step
 
-1. **Proposing.** `team__finish` takes the candidate output. A candidate that does not conform to `output_schema` is refused, and the member continues.
-2. **Gate.** The gate runs as in RFC 0021, with the proposal as `${candidate}`. On a pass, the step ends with that output. On a fail, the gate's output goes back to the member that proposed it, and the team continues. If the gate tool errors, the step fails. The gate tool is not offered to members unless their prompt lists it.
-3. **One proposal at a time.** While a gate runs, another `team__finish` is refused. Other members keep working.
+1. **Proposing.** `team__finish` takes the candidate output as its argument. A candidate that does not conform to `output_schema` is refused, and the member continues. This differs from an `agent` step, whose output is its final reply and never tool arguments (RFC 0021). In a team, a reply with no tool calls only pauses the member, so a result has to be proposed explicitly, and the pack asks for it through `output_schema`.
+2. **Gate.** The gate runs as in RFC 0021, with the proposal as `${candidate}`. On a pass, the step ends with that output. On a fail, the gate's output goes back to the member that proposed it, and the team continues. If the gate tool errors, `pass` compares a value the gate's output does not have, or the host denies the gate call, the step fails as RFC 0021 defines. The gate tool is not offered to members unless their prompt lists it.
+3. **One proposal at a time.** While a gate runs or its call is held, another `team__finish` is refused. Other members keep working.
 4. **No gate.** The first valid proposal ends the step.
 5. **Ending.** When the step ends, for any reason, the runtime stops every member, and the board accepts no more posts.
-6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. A runtime SHOULD report this distinctly from other errors.
+6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. A team is not stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
 7. **Limits.** A step stopped by a runtime limit fails as `budget_exhausted` (RFC 0020). A runtime MAY first hold the team while its operator decides whether to raise the limit. Refusing `team__add` because the team is at its size limit is not a stop: the member is told, and the team continues.
 
 ### Determinism and Durability
@@ -219,6 +221,7 @@ A `team` may be a branch of a `parallel` or the inner step of a `foreach`. Each 
 4. A pack with a `team` step MUST NOT define a tool whose name starts with `team__`.
 5. Validators SHOULD warn when a `team` step has no `gate`: the team then decides for itself that it is done.
 6. Validators SHOULD warn when a role in `roles` has no `description`, because members choose roles by it.
+7. Validators SHOULD warn when a prompt in `roles` has a required variable that `goal` does not fill and that has no `binding`.
 
 ### Runtime Support Levels
 
@@ -266,7 +269,10 @@ Only the editor adds writers, assigns sections and proposes the document. Writer
   start: [editor]
   organize: lead
   output_schema: schemas/document.json
-  gate: { tool: check_links }
+  gate:
+    tool: check_links
+    args: { document: "${candidate}" }
+    pass: { path: "${gate.output.broken}", op: equals, value: 0 }
 ```
 
 ### Example 3: A Team Step Inside a Larger Plan
@@ -297,8 +303,6 @@ compositions:
           tool: run_tests
           args: { revision: "${candidate.revision}" }
           pass: { path: "${gate.output.failed}", op: equals, value: 0 }
-        modifiers:
-          timeout: { seconds: 14400 }
 
       - id: approval
         kind: await_event
@@ -313,7 +317,7 @@ compositions:
         args: { revision: "${fix.output.revision}" }
 ```
 
-`release` reads the revision the team proposed and the gate checked. It cannot read the board.
+`goal` is an object, so `report` and `repository` fill those variables in each role's prompt that declares them, and go in the user message for a role that does not. `release` reads the revision the team proposed and the gate checked. It cannot read the board.
 
 ## Drawbacks
 
@@ -378,7 +382,7 @@ None.
 
 ## Implementation Plan
 
-1. **Spec (after RFCs 0018, 0019 and 0021 ship)**
+1. **Spec (after RFCs 0018, 0019, 0021 and 0023 ship)**
    - [ ] `TeamStep` in the schema, with a minor version bump.
    - [ ] Cross-language and behavioral fixtures.
    - [ ] Spec docs, and the RFC 0010 and RFC 0018 updates.
@@ -386,7 +390,7 @@ None.
    - [ ] An in-memory board and team step.
    - [ ] A conformance suite for hosts that supply their own board.
 
-RFC 0021 is the only one `team` cannot do without. RFC 0019 is needed for durable teams, and RFC 0018 for a team per item.
+`team` cannot do without RFCs 0021 and 0023. RFC 0019 is needed for durable teams, and RFC 0018 for a team per item.
 
 ## Testing Strategy
 
@@ -412,6 +416,13 @@ These use the RFC 0018 fixture format, with a script of tool calls per member.
 | Every member paused, nothing to wake them | Step fails as stalled |
 | A member's executor is lost while it holds a task | Task reopens; a notice is posted; the team finishes |
 | The lead is lost and cannot be restored | Step fails |
+| A member's call held while others work | The others continue; the step does not wait |
+| Every member paused except one whose call is held | Step waits; it is not stalled |
+| A member's call denied | That member is told; the team continues |
+| Gate call held | Other members continue; another `team__finish` is refused |
+| Gate call denied | Step fails and is not retried |
+| Object `goal`, two roles declaring different variables | Each prompt gets the variables it declares; the other keys go in its user message |
+| Object `goal` missing a variable that one role requires | Step fails before any member starts |
 | Team at its size limit | `team__add` is refused; the team continues |
 | Step reaches its spend limit | Fails as `budget_exhausted` |
 | Post containing text that imitates another author | Delivered with the real author |
@@ -438,6 +449,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 ## Revision History
 
 - **2026-12-26:** Initial draft.
+- **2026-12-30:** Aligned with RFCs 0019, 0021 and 0023. `goal` fills role prompts' variables as a step's `input` does. Defined held and denied calls. Stated why a team's output comes from `team__finish` when an `agent` step's never comes from tool arguments. Example 2's gate has the required `pass`. Example 3 no longer has a `timeout`, which RFC 0019 allows only with `on_timeout`.
 
 ## References
 
@@ -446,3 +458,4 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - [RFC 0019: Durable Compositions](./0019-durable-compositions.md)
 - [RFC 0020: Resource Limits Are Runtime Policy](./0020-runtime-resource-policy.md)
 - [RFC 0021: Agent Step Exit Gates](./0021-agent-exit-gates.md)
+- [RFC 0023: How a Composition Step Uses Its Prompt](./0023-step-prompt-binding.md)
