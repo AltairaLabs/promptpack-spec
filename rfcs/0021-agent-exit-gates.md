@@ -1,6 +1,6 @@
 # RFC 0021: Agent Step Exit Gates
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-01
 - **Updated:** 2026-12-30
@@ -58,7 +58,7 @@ A step that ends on `tool_called` ends with the reply that made the call, which 
 3. **Fail.** The gate fails if the tool call succeeds and `pass` evaluates false. The step does not end. The runtime gives the gate's output to the model, and the loop continues. How the output is presented to the model is runtime-defined.
 4. **Error.** If the gate tool errors, or `pass` compares a value the output does not have, the step fails. `retry` applies as for any failure. A broken test runner is not feedback for the model.
 5. **Limits.** Gate calls count against the step's runtime limits. A step stopped by a limit fails as `budget_exhausted`. A runtime SHOULD include the last gate output in that failure.
-6. **Visibility.** The runtime MUST NOT offer the gate tool to the model unless it is in the step's `tools`. A runtime SHOULD record gate calls separately from the model's tool calls.
+6. **Visibility.** The runtime MUST NOT offer the gate tool to the model unless it is among the tools the step gets ([RFC 0023](./0023-step-prompt-binding.md)). A runtime SHOULD record gate calls separately from the model's tool calls.
 7. **Waiting.** A host may hold a gate call, and the step then waits as RFC 0019 defines. If the call is denied, the gate has not passed: the step fails, the failure says that the call was denied, and the runtime does not retry it. A step's `timeout` includes the time its gate takes. Each gate call has its own call key (RFC 0019, G3).
 
 The gate tool may also be one of the agent's `tools`. A model that runs the tests itself before finishing is fine. The gate does not rely on it having done so.
@@ -226,6 +226,7 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 - **2026-12-02:** Added rule 6: the gate tool is hidden from the model unless listed in `tools`.
 - **2026-12-28:** Revised after review against spec v1.11.0. `pass` is required, because a gate without it could never send feedback. Stated that an `agent` step's output is its final reply. Reserved `gate` and `candidate`. Added held, denied and `timeout` behavior and per-call keys (RFC 0019). Runtimes that do not implement gates reject them at load. Added testing. Closed both open questions: a gate runs on any end, and `${candidate}` is the reply's text when there is no `output_schema`.
 - **2026-12-30:** Removed the separate rule on gate keys. RFC 0019 now gives every tool call its own key.
+- **2026-12-30:** Accepted. Rule 6 now covers a step that gets its tools from its prompt (RFC 0023).
 
 ## References
 
@@ -234,3 +235,4 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 - [RFC 0018: `foreach` Composition Step](./0018-foreach.md)
 - [RFC 0019: Durable Compositions](./0019-durable-compositions.md)
 - [RFC 0020: Resource Limits Are Runtime Policy](./0020-runtime-resource-policy.md)
+- [RFC 0023: How a Composition Step Uses Its Prompt](./0023-step-prompt-binding.md)

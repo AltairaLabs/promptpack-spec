@@ -44,7 +44,7 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 | [RFC-0018](/docs/rfcs/foreach) | `foreach` Composition Step | Implemented | v1.11.0 | 2026-11-29 | 2026-12-28 |
 | [RFC-0019](/docs/rfcs/durable-compositions) | Durable Compositions | Accepted | v1.11.0 | 2026-11-29 | 2026-12-30 |
 | [RFC-0020](/docs/rfcs/runtime-resource-policy) | Resource Limits Are Runtime Policy | Implemented | v1.10.0 | 2026-12-01 | 2026-12-02 |
-| [RFC-0021](/docs/rfcs/agent-exit-gates) | Agent Step Exit Gates | Draft | — | 2026-12-01 | 2026-12-30 |
+| [RFC-0021](/docs/rfcs/agent-exit-gates) | Agent Step Exit Gates | Accepted | — | 2026-12-01 | 2026-12-30 |
 | [RFC-0023](/docs/rfcs/step-prompt-binding) | How a Composition Step Uses Its Prompt | Accepted | v1.12.0 | 2026-12-29 | 2026-12-30 |
 <!-- RFC_TABLE_END -->
 
@@ -55,8 +55,8 @@ For the process itself (lifecycle, template, criteria), see the [RFC Process](/d
 |---|---|
 | Total RFCs | 22 |
 | Implemented | 19 |
-| Accepted | 2 |
-| Draft | 1 |
+| Accepted | 3 |
+| Draft | 0 |
 | In Review | 0 |
 | Rejected | 0 |
 <!-- RFC_COUNTS_END -->
