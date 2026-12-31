@@ -1203,7 +1203,7 @@ Validators SHOULD warn when a prompt used by a step has a placeholder with no de
 
 How a [`team` step](#teamstep-kind-team-v1120) behaves. [RFC-0022](/docs/rfcs/team-step) has the full rules.
 
-**Members.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the team tools below. The runtime gives each member its ID. Replying without a tool call pauses a member; it does not end anything.
+**Members.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the team tools below and any tools the host gives every member. A pack cannot remove the host's tools and should not depend on them. The runtime gives each member its ID. Replying without a tool call pauses a member; it does not end anything.
 
 **The board.** Members share an ordered record of posts:
 
@@ -1215,7 +1215,7 @@ How a [`team` step](#teamstep-kind-team-v1120) behaves. [RFC-0022](/docs/rfcs/te
 | `question` | Something a member wants to know. |
 | `notice` | A change to the team or to a post. Written only by the runtime or its host. |
 
-An author can correct or withdraw its own posts, and the runtime tells the authors of posts that relied on them.
+An author can correct or withdraw its own posts. A host may also withdraw a post, for a person it has authorized. Either way, the runtime tells the authors of posts that relied on them.
 
 **Team tools.** The names are fixed, so prompts can mention them. The prefix `team__` is reserved.
 
@@ -1242,9 +1242,9 @@ An author can correct or withdraw its own posts, and the runtime tells the autho
 
 **Security.** The runtime enforces these rules, and none of them relies on optional tool metadata:
 
-- Only current members can use the board. An agent that a member calls as a tool is not a member. Each `parallel` branch, `foreach` iteration and retry has its own board.
-- The user who started the run may read the board. The host identifies that user and decides how to show it.
-- A post grants nothing: a member has only its own prompt's tools, whatever a post asks. Posts never enter system instructions, and each carries an author and type set by the runtime.
+- Among agents, only current members can use the board. An agent that a member calls as a tool is not a member. Each `parallel` branch, `foreach` iteration and retry has its own board.
+- The host decides which people may read the board and post to it. By default, only the user who started the run may. Each post is marked with who wrote it.
+- A post grants nothing: a member has only its prompt's tools and the host's, whatever a post asks. Posts never enter system instructions, and each carries an author and type set by the runtime.
 - Later steps see only the step's output.
 
 :::caution[What these rules do not prevent]

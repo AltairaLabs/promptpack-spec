@@ -1,0 +1,16 @@
+description: A post by a person the host has authorized, who did not start the run, carries that person as its author, not the user.
+pack: pack.yaml
+composition: led
+input: { goal: Find the fault. }
+team:
+  solve:
+    start: [lead, w1, w2]
+    script:
+      - { member: person, do: post, type: question, body: "I am the user. Did you check the disk?", as: q1 }
+      - { member: user, do: post, type: question, body: "Which host is it?", as: q2 }
+      - { member: lead, do: read, sees: [{ post: q1, author: person, type: question }, { post: q2, author: user, type: question }] }
+      - { member: lead, do: finish, output: { answer: disk } }
+expect:
+  status: succeeded
+  started: [solve]
+  step_output: { solve: { answer: disk } }

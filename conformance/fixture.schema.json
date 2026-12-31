@@ -213,7 +213,7 @@
       "required": ["do"],
       "properties": {
         "do": { "enum": ["post", "read", "withdraw", "claim", "close", "add", "retire", "wait", "reply", "call", "finish", "decide", "decide_gate", "lose"] },
-        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run." },
+        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run, 'person' is someone else the host has authorized to post, and 'host' is the host, which can only withdraw posts." },
         "as": { "type": "string", "description": "Label for the post, tool call or member this creates." },
         "type": { "enum": ["fact", "finding", "task", "question"] },
         "body": { "type": "string" },
@@ -225,7 +225,8 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["post", "author", "type"],
-            "properties": { "post": { "type": "string" }, "author": { "type": "string" }, "type": { "type": "string" }, "withdrawn": { "const": true } }
+            "properties": { "post": { "type": "string" }, "author": { "type": "string" }, "type": { "type": "string" }, "withdrawn": { "const": true }, "withdrawn_by": { "const": "host", "description": "Given exactly when the host, not the author, withdrew the post." } },
+            "dependentRequired": { "withdrawn_by": ["withdrawn"] }
           }
         },
         "post": { "type": "string" },
@@ -234,9 +235,9 @@
         "woken_by": {
           "type": "object",
           "additionalProperties": false,
-          "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["unclosed"], "not": { "required": ["outcome"] } }],
-          "properties": { "closed": { "type": "string" }, "unclosed": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
-          "description": "What woke the member before this operation: the closing of a task, given by its label, or by the label of the member that was added with it; or a reminder that it still holds a task."
+          "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["unclosed"], "not": { "required": ["outcome"] } }, { "required": ["withdrawn"], "not": { "required": ["outcome"] } }],
+          "properties": { "closed": { "type": "string" }, "unclosed": { "type": "string" }, "withdrawn": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
+          "description": "What woke the member before this operation: the closing of a task, given by its label, or by the label of the member that was added with it; a reminder that it still holds a task; or the withdrawal of a post it wrote or relied on."
         },
         "role": { "type": "string" },
         "target": { "type": "string" },
@@ -259,7 +260,7 @@
         { "if": { "properties": { "do": { "const": "finish" } } }, "then": { "required": ["output"] } },
         { "if": { "properties": { "do": { "const": "claim" } } }, "then": { "required": ["task"] } },
         { "if": { "properties": { "do": { "const": "close" } } }, "then": { "required": ["outcome"] } },
-        { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] } },
+        { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] }, "else": { "properties": { "member": { "not": { "const": "host" } } } } },
         { "if": { "properties": { "do": { "const": "add" } } }, "then": { "required": ["role", "as"] } },
         { "if": { "properties": { "do": { "const": "retire" } } }, "then": { "required": ["target"] } }
       ]
