@@ -76,6 +76,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices |
 | `withdraw` | Withdraws a post | `post` |
 | `claim` | Claims an open task | `task` |
+| `close` | Closes a task the member holds | `outcome`, which is `done` or `dropped`, and `task`. Without `task`, it is the one the member was added with |
 | `add` | Starts a member | `role`, `as`, and `task` for the text of a first task |
 | `retire` | Retires a member | `target` |
 | `wait`, `reply` | Pauses the member: with `team__wait`, or by replying with no tool call | `body` for `reply` |
@@ -84,6 +85,8 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `decide` | The host decides a held call | `call`, and one of `result`, `error` or `denied` |
 | `decide_gate` | The host decides a held gate call | `gate` |
 | `lose` | The member's executor is lost and cannot be restored | |
+
+An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that another member closed task `t1` as dropped. For a task given with `add`, which has no label, `closed` is the label of the member that was added.
 
 Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
@@ -120,6 +123,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
 17. **`team`:** replace only the models, the pack's tools and the host's decisions. Each operation with a `member` is that member's next model reply.
     - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
     - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A member whose call is held cannot act until the call is decided.
+    - Where an operation has `woken_by`, check that the member had been told which task was closed, and how, before its reply. Being woken for another reason is not enough.
     - A refused operation must leave the board as it was, and tell the member why.
     - An operation by a retired member stands for a call that was already on its way.
     - After the last operation, members that still have a reply to give pause.

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-26
-- **Updated:** 2026-12-30
+- **Updated:** 2026-12-31
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** [#107](https://github.com/AltairaLabs/promptpack-spec/issues/107)
 
@@ -145,7 +145,8 @@ A paused member is woken by any of these:
 - a task assigned to it;
 - a post that cites one of its posts;
 - a correction to, or withdrawal of, a post it cited, directly or through other posts;
-- a new open task, if it holds none;
+- a new open task, if it holds none. Posting a task does not wake its own author, but a task that reopens can;
+- another member closing, as done or dropped, a task it created or assigned;
 - a failed gate, if it proposed the result.
 
 On waking, a member receives what woke it, its open task if it has one, and the position of the last post it was given. A runtime MAY continue the member's conversation or start a new one. If it starts a new one, it MUST also give the member the goal and its own earlier posts. A runtime MAY wake only some of the members a new open task could wake, provided that at least one is woken. Events that arrive while a member is working are delivered before it next pauses.
@@ -461,6 +462,7 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | Proposal that fails the gate, then one that passes | The proposer gets the gate's output; the step ends with the second |
 | Proposal that does not conform to `output_schema` | Refused; the gate does not run |
 | Every member paused, nothing to wake them | Step fails as stalled |
+| A task is closed with no post about it, and the member that created or assigned it is paused | That member is woken and told which task was closed, and how |
 | New open task, and the first member woken does not claim it | Every other member it could wake is woken before the step fails as stalled |
 | A member's executor is lost while it holds a task | Task reopens; a notice is posted; the team finishes |
 | The lead is lost and cannot be restored | Step fails |
@@ -505,6 +507,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Added [Security](#security). The board is closed to agents outside the team, and the user who started the run may read it. `organize` defaults to `lead`.
 - **2026-12-30:** Accepted. The host, not the runtime, identifies the user who may read the board.
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
+- **2026-12-31:** Closing a task wakes the member that created or assigned it. Before, a team could stall with its work done, because nothing told a waiting lead. Posting a task does not wake its author. Found by PromptKit.
 
 ## References
 
