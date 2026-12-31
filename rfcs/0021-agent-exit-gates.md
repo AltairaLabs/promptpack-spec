@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-01
-- **Updated:** 2026-12-30
+- **Updated:** 2026-12-31
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** —
 
@@ -49,7 +49,7 @@ A step that ends on `tool_called` ends with the reply that made the call, which 
 | `args` | No | Argument bindings, as in a `tool` step. They may also reference `${candidate}` and `${candidate.X}`. |
 | `pass` | Yes | An RFC 0010 `Predicate`. It may also reference `${gate.output.X}` and `${candidate.X}`. |
 
-`${candidate}` is the output the step would have if it ended now, that is, the reply. If the step has an `output_schema` and the candidate does not conform to it, the gate does not run, and the runtime handles the mismatch as it would without a gate.
+`${candidate}` is the output the step would have if it ended now, that is, the reply. If the step has an `output_schema` and the candidate does not conform to it, the gate does not run and the step fails. `retry` applies as for any failure. A gated step therefore never ends with an unchecked reply.
 
 ### Rules
 
@@ -207,6 +207,7 @@ None.
 | Gate fails, then passes | Loop continues; output is the second candidate |
 | Step ends without `tool_called` | Gate runs |
 | Gate tool errors, or the compared value is missing | Step fails; nothing is sent to the model |
+| Reply does not conform to `output_schema` | Gate does not run; step fails and `retry` applies |
 | Gate never passes | Step fails as `budget_exhausted` |
 | Gate call held, then approved | Step waits, then continues |
 | Gate call denied | Step fails and is not retried |
@@ -228,6 +229,7 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 - **2026-12-30:** Removed the separate rule on gate keys. RFC 0019 now gives every tool call its own key.
 - **2026-12-30:** Accepted. Rule 6 now covers a step that gets its tools from its prompt (RFC 0023).
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
+- **2026-12-31:** A reply that does not conform to `output_schema` fails the step. Before, a runtime that does not check replies could have ended the step without running the gate. Found while implementing gates in PromptKit.
 
 ## References
 
