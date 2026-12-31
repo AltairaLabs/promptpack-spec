@@ -1215,7 +1215,7 @@ How a [`team` step](#teamstep-kind-team-v1120) behaves. [RFC-0022](/docs/rfcs/te
 | `question` | Something a member wants to know. |
 | `notice` | A change to the team or to a post. Written only by the runtime or its host. |
 
-An author can correct or withdraw its own posts. A host may also withdraw a post, for a person it has authorized. Either way, the runtime tells the authors of posts that relied on them.
+An author can correct or withdraw its own posts. A host may also withdraw a post, for a person it has authorized. Either way, the runtime tells the authors of posts that relied on them, and new posts cannot cite them. Withdrawing a task that is not closed drops it.
 
 **Team tools.** The names are fixed, so prompts can mention them. The prefix `team__` is reserved.
 
@@ -1231,7 +1231,7 @@ An author can correct or withdraw its own posts. A host may also withdraw a post
 **Waking.** A paused member is woken by:
 
 - a task assigned to it, or, if it holds none, a new open task that it did not just post itself;
-- another member closing a task it created or assigned;
+- a task it created or assigned being closed by another member or by a withdrawal, or a task it holds being withdrawn;
 - a post that cites one of its posts, or a change to a post it relied on;
 - a failed gate, if it proposed the result;
 - the team being about to stall while it holds a task it has not closed. This happens once, unless the board changes.

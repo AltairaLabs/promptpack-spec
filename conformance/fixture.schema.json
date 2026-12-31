@@ -237,7 +237,7 @@
           "additionalProperties": false,
           "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["unclosed"], "not": { "required": ["outcome"] } }, { "required": ["withdrawn"], "not": { "required": ["outcome"] } }],
           "properties": { "closed": { "type": "string" }, "unclosed": { "type": "string" }, "withdrawn": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
-          "description": "What woke the member before this operation: the closing of a task, given by its label, or by the label of the member that was added with it; a reminder that it still holds a task; or the withdrawal of a post it wrote or relied on."
+          "description": "What woke the member before this operation: the closing of a task, by another member or by its withdrawal, given by its label, or by the label of the member that was added with it; a reminder that it still holds a task; or the withdrawal of a post it wrote or relied on, or of a task it holds."
         },
         "role": { "type": "string" },
         "target": { "type": "string" },

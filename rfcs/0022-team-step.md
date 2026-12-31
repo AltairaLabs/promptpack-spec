@@ -95,8 +95,8 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
 
 1. **Evidence** is a tool call made in this step, a file, or an external source. The runtime gives each tool result an ID, unique within the step, which members see and can cite, whichever member made the call. A call counts as evidence if it ran and returned a result, including an error. A call that was denied or is still held does not count, and neither does a call to a [team tool](#team-tools). The runtime MUST refuse a `fact` that cites a tool call that does not count. It records files and external sources as given, without checking them.
 2. **Order.** Every accepted post gets a position. All members see the same posts in the same order.
-3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts, if they are still in the team. A host MAY withdraw a post, but not correct it, for a person it has authorized. The same rules then apply, the runtime also tells the post's author, and reads show that the host withdrew it.
-4. **Tasks.** A task has at most one holder at a time. If two members claim it at once, exactly one succeeds. A task whose holder is lost or retired becomes open again, and counts as a new open task for [waking](#waking).
+3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts, if they are still in the team. A post MUST NOT cite a post that is already withdrawn. One that cited it before keeps the citation, including when it is corrected. A host MAY withdraw a post, but not correct it, for a person it has authorized. The same rules then apply, the runtime also tells the post's author, and reads show that the host withdrew it.
+4. **Tasks.** A task has at most one holder at a time. If two members claim it at once, exactly one succeeds. A task whose holder is lost or retired becomes open again, and counts as a new open task for [waking](#waking). Withdrawing an open or claimed task closes it as dropped, so nobody can claim it. The runtime MUST tell the holder that it was withdrawn, and the member that created or assigned it that it was closed as dropped. If a host withdraws a task, its author may be due both notices, and gets them together. A member that withdrew it itself need not be told.
 5. **Access.** Among agents, only current members of this step execution can read, search or write the board. The runtime decides who is a member, never anything an agent says.
    - Access ends when the member is retired or lost, or the step ends.
    - An agent that a member calls as a tool is not a member. It gets no team tools and no access to the board.
@@ -150,8 +150,9 @@ A paused member is woken by any of these:
 - a post that cites one of its posts;
 - a correction to, or withdrawal of, a post it cited, directly or through other posts;
 - the host withdrawing one of its posts;
+- the withdrawal of a task it holds, unless it withdrew the task itself;
 - a new open task, if it holds none. Posting a task does not wake its own author, but a task that reopens can;
-- another member closing, as done or dropped, a task it created or assigned;
+- a task it created or assigned being closed, as done or dropped, by another member or by a withdrawal it did not make;
 - a failed gate, if it proposed the result;
 - the team being about to stall while it holds a task ([Ending the Step](#ending-the-step), rule 6).
 
@@ -462,6 +463,10 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | The host has a tool of its own | Every member is offered it, whatever its prompt lists |
 | A person other than the user who started the run asks to read the board, and the host has no policy | Refused |
 | Withdraw a fact that a finding cites | Read returns it as withdrawn; the finding's author is told |
+| Post that cites a withdrawn post | Refused; a post that cited it before keeps the citation |
+| Correct a post that cites a post withdrawn since | Accepted, with the citation |
+| Withdraw a task that another member holds | Closed as dropped; the holder is told, and nobody can claim it |
+| The host withdraws a task | As above; the member that created or assigned it is told that it was closed as dropped |
 | `organize: lead`, a writer's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
 | `team__add` with an undeclared role | Refused |
 | No `organize`, second member's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
@@ -522,6 +527,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-31:** Before a team counts as stalled, a member that still holds a task is woken once and told so. A member often finishes with a plain reply and forgets to close its task. Suggested by PromptKit.
 - **2026-12-31:** Hosts may give members tools of their own and withdraw posts, and they decide which people may read the board. By default, that is only the user who started the run.
 - **2026-12-31:** Only members post on the board. A host could let the user who started the run post before.
+- **2026-12-31:** A new post cannot cite a withdrawn one. Withdrawing a task closes it as dropped, and its holder and the member that created or assigned it are told. Before, a lead could wait for a task that no longer existed. Found by PromptKit.
 
 ## References
 

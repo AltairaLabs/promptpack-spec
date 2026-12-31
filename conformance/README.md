@@ -86,7 +86,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `decide_gate` | The host decides a held gate call | `gate` |
 | `lose` | The member's executor is lost and cannot be restored | |
 
-An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that another member closed task `t1` as dropped. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`. `{ withdrawn: f1 }` means that post `f1`, which the member wrote or relied on, was withdrawn.
+An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that task `t1` was closed as dropped, by another member or because it was withdrawn. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`. `{ withdrawn: f1 }` means that post `f1`, which the member wrote, relied on or, for a task, holds, was withdrawn.
 
 Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
@@ -137,9 +137,10 @@ Skip a fixture, and report it as skipped, when it needs something the specificat
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
 
-For `team`, these also need a runtime's own tests, because the result depends on scheduling, on spend or on how agents are called:
+For `team`, these also need a runtime's own tests, because the result depends on scheduling, on spend or on how agents are called, or because no operation covers it:
 
 - every member that an open task could wake is woken before the team counts as stalled;
+- a post can be corrected, and keeps its citation of a post that has since been withdrawn;
 - the overrun allowed when the team reaches a shared limit, and a member stopped by a limit of its own;
 - an agent that a member calls as a tool cannot reach the board;
 - only people the host allows can read the board, and only the user who started the run if the host sets no policy;

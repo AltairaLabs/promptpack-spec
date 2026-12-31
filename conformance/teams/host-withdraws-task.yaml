@@ -1,0 +1,17 @@
+description: The host withdraws a claimed task. The paused member that created it is told that it was closed as dropped.
+pack: pack.yaml
+composition: led
+input: { goal: Find the fault. }
+team:
+  solve:
+    start: [lead, w1, w2]
+    script:
+      - { member: lead, do: post, type: task, body: "Check the disk.", as: t1 }
+      - { member: w1, do: claim, task: t1 }
+      - { member: lead, do: wait }
+      - { member: host, do: withdraw, post: t1 }
+      - { member: lead, do: finish, woken_by: { closed: t1, outcome: dropped }, output: { answer: unknown } }
+expect:
+  status: succeeded
+  started: [solve]
+  step_output: { solve: { answer: unknown } }
