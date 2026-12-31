@@ -102,7 +102,7 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
    - An agent that a member calls as a tool is not a member. It gets no team tools and no access to the board.
    - Each `parallel` branch, `foreach` iteration and `retry` has its own board, which starts empty.
    - Later steps see only the step's output.
-6. **People.** The host decides which people may read the board, and how to show it to them. If it sets no policy, only the user who started the run may read it. The host identifies people, because a runtime may not know who they are, and someone it cannot identify gets no access. If no user started the run and the host sets no policy, nobody can read it. People do not post on the board, not even the user who started the run. Apart from the runtime's and host's notices, every post is a member's. What operators can see in logs and audit records is host policy.
+6. **People.** The host decides which people may read the board, and how to show it to them. If it sets no policy, only the user who started the run may read it. The host identifies people, because a runtime may not know who they are, and someone it cannot identify gets no access. If no user started the run and the host sets no policy, nobody can read it. People do not post on the board, not even the user who started the run. A host MAY pass a person's message to a member, as it would to any agent. The message is not a post, and other members do not see it unless that member posts about it. Apart from the runtime's and host's notices, every post is a member's. What operators can see in logs and audit records is host policy.
 7. **Refusals.** A post that breaks a rule is refused, with a reason the member can act on. It is not an error of the step.
 
 ### Posts Are Data
@@ -154,6 +154,7 @@ A paused member is woken by any of these:
 - a new open task, if it holds none. Posting a task does not wake its own author, but a task that reopens can;
 - a task it created or assigned being closed, as done or dropped, by another member or by a withdrawal it did not make;
 - a failed gate, if it proposed the result;
+- a person's message that the host passes to it;
 - the team being about to stall while it holds a task ([Ending the Step](#ending-the-step), rule 6).
 
 On waking, a member receives what woke it, its open task if it has one, and the position of the last post it was given. A runtime MAY continue the member's conversation or start a new one. If it starts a new one, it MUST also give the member the goal and its own earlier posts. A runtime MAY wake only some of the members a new open task could wake, provided that at least one is woken. Events that arrive while a member is working are delivered before it next pauses.
@@ -165,7 +166,7 @@ On waking, a member receives what woke it, its open task if it has one, and the 
 3. **One proposal at a time.** While a gate runs or its call is held, another `team__finish` is refused. Other members keep working.
 4. **No gate.** The first valid proposal ends the step.
 5. **Ending.** When the step ends, for any reason, the runtime stops every member, and the board accepts no more posts.
-6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. While a task is open, the runtime MUST first have woken every member that the task could wake. While a member holds a task, the runtime MUST first have woken that member and told it that the task is not closed. If the member pauses again and the board has not changed since it was woken, the runtime does not wake it for this reason again. A team is not stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
+6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. While a task is open, the runtime MUST first have woken every member that the task could wake. While a member holds a task, the runtime MUST first have woken that member and told it that the task is not closed. If the member pauses again and the board has not changed since it was woken, the runtime does not wake it for this reason again. A team is not stalled while a person's message to a member is waiting to be delivered. Nor is it stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
 7. **Limits.** Limits on the step count all its members together. A step stopped by one fails as `budget_exhausted` (RFC 0020). RFC 0020 lets a loop overrun a limit by at most one model round-trip or tool call. For a team, that allowance applies to each member that is running when the limit is reached. A member stopped by a limit of its own is lost ([Members](#members), rule 8), and the step does not fail for that reason alone. A runtime MAY first hold the team while its operator decides whether to raise the limit. Refusing `team__add` because the team is at its size limit is not a stop: the member is told, and the team continues.
 
 ### Determinism and Durability
@@ -475,6 +476,8 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | Two `foreach` iterations, each with a team | Neither can read the other's posts |
 | Proposal that fails the gate, then one that passes | The proposer gets the gate's output; the step ends with the second |
 | Proposal that does not conform to `output_schema` | Refused; the gate does not run |
+| The host passes a person's message to a paused member | That member is woken and given the message. It is not on the board, and no other member is given it |
+| The host passes a person's message to a working member, which then pauses | The member is given the message; the team is not stalled |
 | Every member paused, nothing to wake them | Step fails as stalled |
 | A task is closed with no post about it, and the member that created or assigned it is paused | That member is woken and told which task was closed, and how |
 | Every member paused, one still holding a task | The holder is woken and told that its task is not closed |
@@ -528,6 +531,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-31:** Hosts may give members tools of their own and withdraw posts, and they decide which people may read the board. By default, that is only the user who started the run.
 - **2026-12-31:** Only members post on the board. A host could let the user who started the run post before.
 - **2026-12-31:** A new post cannot cite a withdrawn one. Withdrawing a task closes it as dropped, and its holder and the member that created or assigned it are told. Before, a lead could wait for a task that no longer existed. Found by PromptKit.
+- **2026-12-31:** A person's message that the host passes to a member wakes it. It is not a post.
 
 ## References
 

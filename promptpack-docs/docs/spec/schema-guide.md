@@ -1234,6 +1234,7 @@ An author can correct or withdraw its own posts. A host may also withdraw a post
 - a task it created or assigned being closed by another member or by a withdrawal, or a task it holds being withdrawn;
 - a post that cites one of its posts, or a change to a post it relied on;
 - a failed gate, if it proposed the result;
+- a person's message that the host passes to it;
 - the team being about to stall while it holds a task it has not closed. This happens once, unless the board changes.
 
 **Ending.** A proposal must conform to `output_schema`, then pass the `gate` if there is one. If the gate does not pass, its output goes back to the member that proposed. The step fails if a runtime limit on the whole team is reached (`budget_exhausted`), or if every member is paused and nothing can wake one.
@@ -1243,7 +1244,7 @@ An author can correct or withdraw its own posts. A host may also withdraw a post
 **Security.** The runtime enforces these rules, and none of them relies on optional tool metadata:
 
 - Among agents, only current members can use the board. An agent that a member calls as a tool is not a member. Each `parallel` branch, `foreach` iteration and retry has its own board.
-- The host decides which people may read the board. By default, only the user who started the run may. People do not post on it.
+- The host decides which people may read the board. By default, only the user who started the run may. People do not post on it. A host may pass a person's message to one member, and the others do not see it.
 - A post grants nothing: a member has only its prompt's tools and the host's, whatever a post asks. Posts never enter system instructions, and each carries an author and type set by the runtime.
 - Later steps see only the step's output.
 

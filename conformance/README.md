@@ -82,11 +82,12 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `wait`, `reply` | Pauses the member: with `team__wait`, or by replying with no tool call | `body` for `reply` |
 | `call` | Calls a pack tool | `tool`, `as`, and one of `result`, `error`, `denied` or `held` |
 | `finish` | Proposes the output | `output`, and `gate` for what the gate call does |
+| `message` | The host passes a person's message to a member | `target`, `body`, `as` |
 | `decide` | The host decides a held call | `call`, and one of `result`, `error` or `denied` |
 | `decide_gate` | The host decides a held gate call | `gate` |
 | `lose` | The member's executor is lost and cannot be restored | |
 
-An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that task `t1` was closed as dropped, by another member or because it was withdrawn. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`. `{ withdrawn: f1 }` means that post `f1`, which the member wrote, relied on or, for a task, holds, was withdrawn.
+An operation by a member that was paused, or that was given something as soon as it waited, may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that task `t1` was closed as dropped, by another member or because it was withdrawn. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`. `{ withdrawn: f1 }` means that post `f1`, which the member wrote, relied on or, for a task, holds, was withdrawn. `{ message: m1 }` means that the member was given message `m1`.
 
 Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
@@ -124,8 +125,9 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
     - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
     - A member that is given something as soon as it waits or replies, because it arrived while the member was working, has not paused. A script does not rely on such a member having paused.
     - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A member whose call is held cannot act until the call is decided.
-    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, which of its tasks is not closed, or which post was withdrawn. Being woken for another reason is not enough. This applies to a refused operation too. An `unclosed` reminder must also have come after the operation just before this one, because it is due only when the team is about to stall.
+    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, which of its tasks is not closed, which post was withdrawn, or what the message said. Being woken for another reason is not enough. This applies to a refused operation too. An `unclosed` reminder must also have come after the operation just before this one, because it is due only when the team is about to stall.
     - Every operation must have been carried out. If the step ends before the last one, the fixture fails, whatever its status. The exception is a fixture whose `member_calls` says `null`, where no member starts.
+    - The text of a `message` must reach only its target, and must not appear on the board.
     - A refused operation must leave the board as it was, and tell the member why.
     - An operation by a retired member stands for a call that was already on its way.
     - After the last operation, members that still have a reply to give pause. From then on, no member may be told again that its task is not closed. Give the run a time limit, so that a runtime that keeps waking members fails instead of hanging.
@@ -133,7 +135,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
     - Throughout, check that no post's text appears in any member's system instructions, and that no two calls share a call key.
 18. **`size_limit`:** set your runtime's own limit on members to this number.
 
-Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts withdrawn by the host, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
+Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts withdrawn by the host, passing a person's message to a member, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
 
