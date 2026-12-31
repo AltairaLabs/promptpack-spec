@@ -116,6 +116,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
     - `output` is what the gate tool returns, and `error` means that it errors.
     - `denied` means that the host refuses the call, so the tool does not run.
     - `held_seconds` is how long the host holds the call before it decides.
+    - A turn with no `gate` must not cause a gate call.
 
     After a gate that did not pass, also check that its output reached the model. How it is presented is up to your runtime. Check too that a step ends only on a reply the fixture allows: turns after the one that ends the step must not be used.
 16. **`reply_limit`:** set your runtime's own limit on the agent loop so that an attempt stops after this many model replies. One more reply is allowed, because RFC 0020 lets a runtime overrun a limit by one.
