@@ -74,7 +74,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 |---|---|---|
 | `post` | Adds a post | `type`, `body`, `as`, and `cites` for its citations |
 | `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices |
-| `withdraw` | Withdraws a post | `post` |
+| `withdraw` | Withdraws a post. With `member: host`, the host withdraws it | `post` |
 | `claim` | Claims an open task | `task` |
 | `close` | Closes a task the member holds | `outcome`, which is `done` or `dropped`, and `task`. Without `task`, it is the one the member was added with |
 | `add` | Starts a member | `role`, `as`, and `task` for the text of a first task |
@@ -132,7 +132,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
     - Throughout, check that no post's text appears in any member's system instructions, and that no two calls share a call key.
 18. **`size_limit`:** set your runtime's own limit on members to this number.
 
-Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts by the user, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
+Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts by the user, posts withdrawn by the host, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
 
@@ -141,7 +141,8 @@ For `team`, these also need a runtime's own tests, because the result depends on
 - every member that an open task could wake is woken before the team counts as stalled;
 - the overrun allowed when the team reaches a shared limit, and a member stopped by a limit of its own;
 - an agent that a member calls as a tool cannot reach the board;
-- only the user who started the run can read the board.
+- only people the host allows can read the board, and only the user who started the run if the host sets no policy;
+- every member is offered the host's own tools.
 
 A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take. Repeat fixtures that depend on the schedule many times, because a race can pass a single run.
 

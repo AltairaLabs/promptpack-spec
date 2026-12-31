@@ -213,7 +213,7 @@
       "required": ["do"],
       "properties": {
         "do": { "enum": ["post", "read", "withdraw", "claim", "close", "add", "retire", "wait", "reply", "call", "finish", "decide", "decide_gate", "lose"] },
-        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run." },
+        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run, and 'host' is the host, which can only withdraw posts." },
         "as": { "type": "string", "description": "Label for the post, tool call or member this creates." },
         "type": { "enum": ["fact", "finding", "task", "question"] },
         "body": { "type": "string" },
@@ -259,7 +259,7 @@
         { "if": { "properties": { "do": { "const": "finish" } } }, "then": { "required": ["output"] } },
         { "if": { "properties": { "do": { "const": "claim" } } }, "then": { "required": ["task"] } },
         { "if": { "properties": { "do": { "const": "close" } } }, "then": { "required": ["outcome"] } },
-        { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] } },
+        { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] }, "else": { "properties": { "member": { "not": { "const": "host" } } } } },
         { "if": { "properties": { "do": { "const": "add" } } }, "then": { "required": ["role", "as"] } },
         { "if": { "properties": { "do": { "const": "retire" } } }, "then": { "required": ["target"] } }
       ]
