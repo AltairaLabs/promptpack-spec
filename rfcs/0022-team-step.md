@@ -145,7 +145,7 @@ A paused member is woken by any of these:
 - a task assigned to it;
 - a post that cites one of its posts;
 - a correction to, or withdrawal of, a post it cited, directly or through other posts;
-- a new open task, if it holds none;
+- a new open task, if it holds none. Posting a task does not wake its own author, but a task that reopens can;
 - another member closing, as done or dropped, a task it created or assigned;
 - a failed gate, if it proposed the result.
 
@@ -507,7 +507,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Added [Security](#security). The board is closed to agents outside the team, and the user who started the run may read it. `organize` defaults to `lead`.
 - **2026-12-30:** Accepted. The host, not the runtime, identifies the user who may read the board.
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
-- **2026-12-31:** Closing a task wakes the member that created or assigned it. Before, a team could stall with its work done, because nothing told a waiting lead. Found by PromptKit.
+- **2026-12-31:** Closing a task wakes the member that created or assigned it. Before, a team could stall with its work done, because nothing told a waiting lead. Posting a task does not wake its author. Found by PromptKit.
 
 ## References
 

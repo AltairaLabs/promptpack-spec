@@ -1228,7 +1228,7 @@ An author can correct or withdraw its own posts, and the runtime tells the autho
 
 **Waking.** A paused member is woken by:
 
-- a task assigned to it, or, if it holds none, a new open task;
+- a task assigned to it, or, if it holds none, a new open task that it did not just post itself;
 - another member closing a task it created or assigned;
 - a post that cites one of its posts, or a change to a post it relied on;
 - a failed gate, if it proposed the result.

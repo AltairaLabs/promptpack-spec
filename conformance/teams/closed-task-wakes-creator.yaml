@@ -12,7 +12,7 @@ team:
       - { member: lead, do: wait }
       - { member: w1, do: close, task: t1, outcome: dropped }
       - { member: w1, do: wait }
-      - { member: lead, do: finish, output: { answer: unknown } }
+      - { member: lead, do: finish, woken_by: { closed: t1, outcome: dropped }, output: { answer: unknown } }
 expect:
   status: succeeded
   started: [solve]

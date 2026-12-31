@@ -231,6 +231,13 @@
         "post": { "type": "string" },
         "task": { "type": "string", "description": "For claim and close, the task's label. For add, the text of a task for the new member." },
         "outcome": { "enum": ["done", "dropped"], "description": "For close, how the task ended." },
+        "woken_by": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["closed", "outcome"],
+          "properties": { "closed": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
+          "description": "What woke the member before this operation: the closing of a task, given by its label, or by the label of the member that was added with it."
+        },
         "role": { "type": "string" },
         "target": { "type": "string" },
         "tool": { "type": "string" },

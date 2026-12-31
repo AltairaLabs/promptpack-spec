@@ -12,7 +12,7 @@ team:
       - { member: lead, do: wait }
       - { member: w3, do: close, outcome: done }
       - { member: w3, do: reply, body: "Checked." }
-      - { member: lead, do: finish, output: { answer: disk } }
+      - { member: lead, do: finish, woken_by: { closed: w3, outcome: done }, output: { answer: disk } }
 expect:
   status: succeeded
   started: [solve]
