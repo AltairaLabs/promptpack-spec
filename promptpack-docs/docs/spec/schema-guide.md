@@ -1243,7 +1243,7 @@ An author can correct or withdraw its own posts. A host may also withdraw a post
 **Security.** The runtime enforces these rules, and none of them relies on optional tool metadata:
 
 - Among agents, only current members can use the board. An agent that a member calls as a tool is not a member. Each `parallel` branch, `foreach` iteration and retry has its own board.
-- The host decides which people may read the board and post to it. By default, only the user who started the run may. Each post is marked with who wrote it.
+- The host decides which people may read the board. By default, only the user who started the run may. People do not post on it.
 - A post grants nothing: a member has only its prompt's tools and the host's, whatever a post asks. Posts never enter system instructions, and each carries an author and type set by the runtime.
 - Later steps see only the step's output.
 

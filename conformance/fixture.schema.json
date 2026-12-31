@@ -213,7 +213,7 @@
       "required": ["do"],
       "properties": {
         "do": { "enum": ["post", "read", "withdraw", "claim", "close", "add", "retire", "wait", "reply", "call", "finish", "decide", "decide_gate", "lose"] },
-        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run, 'person' is someone else the host has authorized to post, and 'host' is the host, which can only withdraw posts." },
+        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'host' is the host, which can only withdraw posts." },
         "as": { "type": "string", "description": "Label for the post, tool call or member this creates." },
         "type": { "enum": ["fact", "finding", "task", "question"] },
         "body": { "type": "string" },
