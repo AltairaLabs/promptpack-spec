@@ -4,7 +4,7 @@ composition: gated_retry
 input: { task: Fix login. }
 turns:
   build:
-    - { reply: { summary: Done. } }
+    - { reply: { workdir: 7 } }
     - { reply: { workdir: b }, gate: { output: { failed: 0 } } }
 expect:
   status: succeeded
