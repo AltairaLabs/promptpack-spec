@@ -73,7 +73,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `do` | What happens | Fields |
 |---|---|---|
 | `post` | Adds a post | `type`, `body`, `as`, and `cites` for its citations |
-| `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices |
+| `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices. A post that the host withdrew has `withdrawn_by: host` |
 | `withdraw` | Withdraws a post. With `member: host`, the host withdraws it | `post` |
 | `claim` | Claims an open task | `task` |
 | `close` | Closes a task the member holds | `outcome`, which is `done` or `dropped`, and `task`. Without `task`, it is the one the member was added with |
@@ -86,7 +86,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `decide_gate` | The host decides a held gate call | `gate` |
 | `lose` | The member's executor is lost and cannot be restored | |
 
-An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that another member closed task `t1` as dropped. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`.
+An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that another member closed task `t1` as dropped. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`. `{ withdrawn: f1 }` means that post `f1`, which the member wrote or relied on, was withdrawn.
 
 Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
@@ -123,7 +123,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
 17. **`team`:** replace only the models, the pack's tools and the host's decisions. Each operation with a `member` is that member's next model reply.
     - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
     - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A member whose call is held cannot act until the call is decided.
-    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, or which of its tasks is not closed. Being woken for another reason is not enough. An `unclosed` reminder must also have come after the operation just before this one, because it is due only when the team is about to stall.
+    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, which of its tasks is not closed, or which post was withdrawn. Being woken for another reason is not enough. An `unclosed` reminder must also have come after the operation just before this one, because it is due only when the team is about to stall.
     - Every operation must have been carried out. If the step ends before the last one, the fixture fails, whatever its status. The exception is a fixture whose `member_calls` says `null`, where no member starts.
     - A refused operation must leave the board as it was, and tell the member why.
     - An operation by a retired member stands for a call that was already on its way.
@@ -142,7 +142,7 @@ For `team`, these also need a runtime's own tests, because the result depends on
 - the overrun allowed when the team reaches a shared limit, and a member stopped by a limit of its own;
 - an agent that a member calls as a tool cannot reach the board;
 - only people the host allows can read the board, and only the user who started the run if the host sets no policy;
-- every member is offered the host's own tools.
+- every member is offered the host's own tools, and a pack is refused at load if one of its tools has the same name as one of them.
 
 A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take. Repeat fixtures that depend on the schedule many times, because a race can pass a single run.
 

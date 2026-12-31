@@ -95,7 +95,7 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
 
 1. **Evidence** is a tool call made in this step, a file, or an external source. The runtime gives each tool result an ID, unique within the step, which members see and can cite, whichever member made the call. A call counts as evidence if it ran and returned a result, including an error. A call that was denied or is still held does not count, and neither does a call to a [team tool](#team-tools). The runtime MUST refuse a `fact` that cites a tool call that does not count. It records files and external sources as given, without checking them.
 2. **Order.** Every accepted post gets a position. All members see the same posts in the same order.
-3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts, if they are still in the team. A host MAY withdraw a post, but not correct it, for a person it has authorized. The same rules then apply, the runtime also tells the post's author, and the record shows that the host withdrew it.
+3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts, if they are still in the team. A host MAY withdraw a post, but not correct it, for a person it has authorized. The same rules then apply, the runtime also tells the post's author, and reads show that the host withdrew it.
 4. **Tasks.** A task has at most one holder at a time. If two members claim it at once, exactly one succeeds. A task whose holder is lost or retired becomes open again, and counts as a new open task for [waking](#waking).
 5. **Access.** Among agents, only current members of this step execution can read, search or write the board. The runtime decides who is a member, never anything an agent says.
    - Access ends when the member is retired or lost, or the step ends.
@@ -140,7 +140,7 @@ A runtime MUST NOT offer a member a tool it may not use. No team tool can raise 
 
 ### Host Tools
 
-A host MAY give every member tools of its own, such as one to raise a concern with a person. A pack cannot remove them. A host tool's name MUST NOT start with `team__` or match a tool in the pack. A host tool MUST NOT give an agent outside the team access to the board. Nothing in the pack may depend on a host tool, because another host may not have it.
+A host MAY give every member tools of its own, such as one to raise a concern with a person. A pack cannot remove them. A host tool's name MUST NOT start with `team__` or match a tool in the pack. If one does, the runtime MUST refuse to load the pack with that host's tools. It MUST NOT drop either tool silently. A host tool MUST NOT give an agent outside the team access to the board. Nothing in the pack may depend on a host tool, because another host may not have it.
 
 ### Waking
 
@@ -457,7 +457,8 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | `fact` with no evidence, or citing a call that did not happen | Refused |
 | `fact` citing another member's call, or a call that returned an error | Accepted |
 | `fact` citing a denied call, a held call or a team tool call | Refused |
-| The host withdraws a fact that a finding cites | As when its author does, and the fact's author is told too |
+| The host withdraws a fact that a finding cites | As when its author does. The fact's author is told too, and reads show that the host withdrew it |
+| A host tool has the name of a pack tool | The pack is refused at load |
 | The host has a tool of its own | Every member is offered it, whatever its prompt lists |
 | A person other than the user who started the run asks to read the board, and the host has no policy | Refused |
 | Withdraw a fact that a finding cites | Read returns it as withdrawn; the finding's author is told |

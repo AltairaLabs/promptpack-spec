@@ -1,4 +1,4 @@
-description: The host withdraws a member's post. It is read as withdrawn, and the paused author of a finding that cites it is told.
+description: The host withdraws a member's post. Reads show that the host withdrew it, and its author and the author of a finding that cites it are both told, even if paused.
 pack: pack.yaml
 composition: led
 input: { goal: Find the fault. }
@@ -10,8 +10,10 @@ team:
       - { member: w1, do: post, type: fact, body: "The disk is full.", cites: [c1], as: f1 }
       - { member: lead, do: post, type: finding, body: "Logs filled the disk.", cites: [f1], as: g1 }
       - { member: lead, do: wait }
+      - { member: w1, do: wait }
       - { member: host, do: withdraw, post: f1 }
-      - { member: lead, do: read, sees: [{ post: f1, author: w1, type: fact, withdrawn: true }, { post: g1, author: lead, type: finding }] }
+      - { member: w1, do: reply, woken_by: { withdrawn: f1 }, body: "Understood." }
+      - { member: lead, do: read, woken_by: { withdrawn: f1 }, sees: [{ post: f1, author: w1, type: fact, withdrawn: true, withdrawn_by: host }, { post: g1, author: lead, type: finding }] }
       - { member: lead, do: finish, output: { answer: unknown } }
 expect:
   status: succeeded
