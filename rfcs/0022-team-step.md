@@ -80,6 +80,8 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 7. **Pausing.** A member that calls `team__wait`, or returns a response with no tool calls, is paused. It uses no model calls until [something wakes it](#waking).
 8. **Losing a member.** If a member fails or its executor is lost, the step does not fail. The runtime marks the member as lost, releases its tasks and puts a notice on the board. The exception is the lead under `organize: lead`: nobody else can finish, so if the runtime cannot restore it, the step fails. A failure caused by the step's limits is covered in [Ending the step](#ending-the-step).
 9. **Held calls.** When a host holds a member's call, only that member waits. The others continue. The step itself waits, as [RFC 0019](./0019-durable-compositions.md) defines, only when a call is held and no member can continue. A denied call is answered as denied to the member that made it, and the team continues.
+   - A person's message to a member whose call is held MUST reach it no later than the decision. A runtime MAY deliver it earlier, so that the member can answer while the call stays held.
+   - Only the host decides the call, whatever the person or the member says. The runtime MUST NOT run, drop or repeat the call because the member took a turn.
 
 ### The Board
 
@@ -488,6 +490,7 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | A member's call held while others work | The others continue; the step does not wait |
 | Every member paused except one whose call is held | Step waits; it is not stalled |
 | A member's call denied | That member is told; the team continues |
+| The host passes a person's message to a member whose call is held | The member has the message no later than the decision. The call stays held until the host decides it, and runs once if approved |
 | Gate call held | Other members continue; another `team__finish` is refused |
 | Gate call denied | Step fails and is not retried |
 | Object `goal`, two roles declaring different variables | Each prompt gets the variables it declares; the other keys go in its user message |
@@ -531,7 +534,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-31:** Hosts may give members tools of their own and withdraw posts, and they decide which people may read the board. By default, that is only the user who started the run.
 - **2026-12-31:** Only members post on the board. A host could let the user who started the run post before.
 - **2026-12-31:** A new post cannot cite a withdrawn one. Withdrawing a task closes it as dropped, and its holder and the member that created or assigned it are told. Before, a lead could wait for a task that no longer existed. Found by PromptKit.
-- **2026-12-31:** A person's message that the host passes to a member wakes it. It is not a post.
+- **2026-12-31:** A person's message that the host passes to a member wakes it. It is not a post. If the member's call is held, the message arrives no later than the decision, and never decides the call.
 
 ## References
 

@@ -1239,7 +1239,7 @@ An author can correct or withdraw its own posts. A host may also withdraw a post
 
 **Ending.** A proposal must conform to `output_schema`, then pass the `gate` if there is one. If the gate does not pass, its output goes back to the member that proposed. The step fails if a runtime limit on the whole team is reached (`budget_exhausted`), or if every member is paused and nothing can wake one.
 
-**Waiting and restarts.** When a host holds a member's call, only that member waits. In a composition with `durable: true`, a restart must not lose posts, tasks, members, held calls or what the team has spent.
+**Waiting and restarts.** When a host holds a member's call, only that member waits. A person's message to it arrives no later than the decision. A runtime may deliver it earlier, but only the host decides the call. In a composition with `durable: true`, a restart must not lose posts, tasks, members, held calls or what the team has spent.
 
 **Security.** The runtime enforces these rules, and none of them relies on optional tool metadata:
 
