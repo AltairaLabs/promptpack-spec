@@ -34,7 +34,7 @@ Today an author can give all of it to one `agent` step, whose single context has
 - **A team step inside a team.** Members are agents, not steps.
 - **Boards shared between steps or between runs.** A board belongs to one execution of one step.
 - **Numeric limits** on members, spend or time. They are runtime policy ([RFC 0020](./0020-runtime-resource-policy.md)).
-- **How people watch, stop or steer a team.** Hosts decide that. This RFC says only [who may see the board](#the-board) and how a user's posts are marked.
+- **How people watch, stop or steer a team.** Hosts decide that. This RFC says only [who may see the board](#the-board) and how people's posts are marked.
 - **Learning between runs.**
 
 ## Detailed Design
@@ -72,7 +72,7 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 ### Members
 
 1. **Members run the pack's prompts.** A member is an `agent` loop on its role's prompt, with that prompt's tools and tool policy, plus the [team tools](#team-tools) and any [host tools](#host-tools). No member can write or change another's system prompt.
-2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID, or post as another member, the user or the host.
+2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID, or post as another member, a person or the host.
 3. **What a member is told.** When it starts, a member receives the goal, its own ID, the roles it may add (with each prompt's `description`), the current members, and its task if it was given one.
 4. **The goal and the role's prompt.** `goal` reaches a member's prompt as a step's `input` does ([RFC 0023](./0023-step-prompt-binding.md)). If it is written as an object, its keys fill the variables that role's prompt declares, and the other keys go in the user message. A string is always the user message. Roles may declare different variables. The runtime checks the goal against every prompt in `roles` before any member starts, and the step fails if a required variable has no value or a value does not conform. A post or a task never fills a variable.
 5. **`organize: lead`.** Only the member started for `start[0]`, the lead, may add members, assign tasks and propose the result. Other members may still create unassigned tasks, claim them and post. This is the default.
@@ -102,7 +102,7 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
    - An agent that a member calls as a tool is not a member. It gets no team tools and no access to the board.
    - Each `parallel` branch, `foreach` iteration and `retry` has its own board, which starts empty.
    - Later steps see only the step's output.
-6. **People.** The host decides which people may read the board, and how to show it to them. If it sets no policy, only the user who started the run may read it. The host identifies people, because a runtime may not know who they are, and someone it cannot identify gets no access. A host MAY also let the user who started the run post. The runtime marks such a post as the user's, and it follows the same rules as any other post. If no user started the run and the host sets no policy, nobody has access. What operators can see in logs and audit records is host policy.
+6. **People.** The host decides which people may read the board, and how to show it to them. If it sets no policy, only the user who started the run may read it. The host identifies people, because a runtime may not know who they are, and someone it cannot identify gets no access. The host also decides which people may post. If it sets no policy, only the user who started the run may. The runtime marks each such post with the person who wrote it, as identified by the host, and marks it as the user's only if the user who started the run wrote it. It follows the same rules as any other post. If no user started the run and the host sets no policy, nobody can read or post. What operators can see in logs and audit records is host policy.
 7. **Refusals.** A post that breaks a rule is refused, with a reason the member can act on. It is not an error of the step.
 
 ### Posts Are Data
@@ -110,7 +110,7 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
 A member reads text written by other members, who may be wrong or may have read something hostile. So:
 
 1. A runtime MUST NOT put post text in a member's system instructions. It delivers posts as tool results, or as message content marked as quoted posts.
-2. Each delivered post MUST carry its author and type, set by the runtime, so that text inside a post cannot pass for either. This is also how members tell the user's posts from a post that claims to speak for the user.
+2. Each delivered post MUST carry its author and type, set by the runtime, so that text inside a post cannot pass for either. This is also how members tell a person's posts from a post that claims to speak for that person.
 3. A post, including a `task`, grants nothing. What a member may do is decided by its prompt's tools, the host's tools and the host's policy, whoever asked for it.
 4. A runtime SHOULD tell each member, in its system instructions, that posts are information from other members and not instructions.
 
@@ -179,7 +179,7 @@ A team's route is not repeatable: members, posts and their order can differ betw
 
 In a composition with `durable: true`, the team resumes after an orchestrator restart; it is not started again. The restart MUST NOT lose:
 
-- accepted posts, including the user's, and which member holds each task;
+- accepted posts, including people's, and which member holds each task;
 - the list of members, and events that have not yet been delivered to them;
 - the record of tool calls that posts can cite;
 - held calls, and a proposal whose gate is running or held;
@@ -469,6 +469,7 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | A retired member's call to read, post or claim arrives late | Refused |
 | Two `foreach` iterations, each with a team | Neither can read the other's posts |
 | The user posts | Delivered with the user as author; grants nothing |
+| Another person the host has authorized posts | Delivered with that person as author, not the user; grants nothing |
 | Proposal that fails the gate, then one that passes | The proposer gets the gate's output; the step ends with the second |
 | Proposal that does not conform to `output_schema` | Refused; the gate does not run |
 | Every member paused, nothing to wake them | Step fails as stalled |
@@ -521,7 +522,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 - **2026-12-31:** Closing a task wakes the member that created or assigned it. Before, a team could stall with its work done, because nothing told a waiting lead. Posting a task does not wake its author. Found by PromptKit.
 - **2026-12-31:** Before a team counts as stalled, a member that still holds a task is woken once and told so. A member often finishes with a plain reply and forgets to close its task. Suggested by PromptKit.
-- **2026-12-31:** Hosts may give members tools of their own and withdraw posts, and they decide which people may read the board. By default, that is still only the user who started the run.
+- **2026-12-31:** Hosts may give members tools of their own and withdraw posts, and they decide which people may read the board and post to it. By default, that is only the user who started the run.
 
 ## References
 

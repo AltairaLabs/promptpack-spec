@@ -68,7 +68,7 @@ Step executions are named by step path, without an attempt number. Only steps th
 
 ### Team operations
 
-Each operation has a `do`, and a `member` where one acts. It is accepted unless it says `expect: refused`.
+Each operation has a `do`, and a `member` where one acts. For `post`, `member` can also be `user`, the user who started the run, or `person`, someone else the host has authorized. It is accepted unless it says `expect: refused`.
 
 | `do` | What happens | Fields |
 |---|---|---|
@@ -132,7 +132,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
     - Throughout, check that no post's text appears in any member's system instructions, and that no two calls share a call key.
 18. **`size_limit`:** set your runtime's own limit on members to this number.
 
-Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts by the user, posts withdrawn by the host, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
+Skip a fixture, and report it as skipped, when it needs something the specification makes optional and your runtime lacks: `timeout`, exit gates, `team`, posts by people, posts withdrawn by the host, event delivery, keeping a held call pending, a limit on waiting, re-dispatching, or having several step executions wait at once. If your runtime never suspends a run, ignore `dispatched_before_suspend`.
 
 These fixtures do not test restart survival (G5), because a file cannot crash a runtime. A Level 4 runtime needs its own crash tests.
 
@@ -141,7 +141,7 @@ For `team`, these also need a runtime's own tests, because the result depends on
 - every member that an open task could wake is woken before the team counts as stalled;
 - the overrun allowed when the team reaches a shared limit, and a member stopped by a limit of its own;
 - an agent that a member calls as a tool cannot reach the board;
-- only people the host allows can read the board, and only the user who started the run if the host sets no policy;
+- only people the host allows can read the board or post to it, and only the user who started the run if the host sets no policy;
 - every member is offered the host's own tools, and a pack is refused at load if one of its tools has the same name as one of them.
 
 A runtime passes a fixture when it gives the expected result for every permitted schedule it can be made to take. Repeat fixtures that depend on the schedule many times, because a race can pass a single run.
