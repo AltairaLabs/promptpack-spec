@@ -86,7 +86,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `decide_gate` | The host decides a held gate call | `gate` |
 | `lose` | The member's executor is lost and cannot be restored | |
 
-An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that another member closed task `t1` as dropped. For a task given with `add`, which has no label, `closed` is the label of the member that was added.
+An operation by a member that was paused may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that another member closed task `t1` as dropped. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`.
 
 Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
@@ -123,7 +123,7 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
 17. **`team`:** replace only the models, the pack's tools and the host's decisions. Each operation with a `member` is that member's next model reply.
     - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
     - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A member whose call is held cannot act until the call is decided.
-    - Where an operation has `woken_by`, check that the member had been told which task was closed, and how, before its reply. Being woken for another reason is not enough.
+    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, or which of its tasks is not closed. Being woken for another reason is not enough.
     - A refused operation must leave the board as it was, and tell the member why.
     - An operation by a retired member stands for a call that was already on its way.
     - After the last operation, members that still have a reply to give pause.

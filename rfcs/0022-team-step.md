@@ -147,7 +147,8 @@ A paused member is woken by any of these:
 - a correction to, or withdrawal of, a post it cited, directly or through other posts;
 - a new open task, if it holds none. Posting a task does not wake its own author, but a task that reopens can;
 - another member closing, as done or dropped, a task it created or assigned;
-- a failed gate, if it proposed the result.
+- a failed gate, if it proposed the result;
+- the team being about to stall while it holds a task ([Ending the Step](#ending-the-step), rule 6).
 
 On waking, a member receives what woke it, its open task if it has one, and the position of the last post it was given. A runtime MAY continue the member's conversation or start a new one. If it starts a new one, it MUST also give the member the goal and its own earlier posts. A runtime MAY wake only some of the members a new open task could wake, provided that at least one is woken. Events that arrive while a member is working are delivered before it next pauses.
 
@@ -158,7 +159,7 @@ On waking, a member receives what woke it, its open task if it has one, and the 
 3. **One proposal at a time.** While a gate runs or its call is held, another `team__finish` is refused. Other members keep working.
 4. **No gate.** The first valid proposal ends the step.
 5. **Ending.** When the step ends, for any reason, the runtime stops every member, and the board accepts no more posts.
-6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. While a task is open, the runtime MUST first have woken every member that the task could wake. A team is not stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
+6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. While a task is open, the runtime MUST first have woken every member that the task could wake. While a member holds a task, the runtime MUST first have woken that member and told it that the task is not closed. If the member pauses again and the board has not changed since it was woken, the runtime does not wake it for this reason again. A team is not stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
 7. **Limits.** Limits on the step count all its members together. A step stopped by one fails as `budget_exhausted` (RFC 0020). RFC 0020 lets a loop overrun a limit by at most one model round-trip or tool call. For a team, that allowance applies to each member that is running when the limit is reached. A member stopped by a limit of its own is lost ([Members](#members), rule 8), and the step does not fail for that reason alone. A runtime MAY first hold the team while its operator decides whether to raise the limit. Refusing `team__add` because the team is at its size limit is not a stop: the member is told, and the team continues.
 
 ### Determinism and Durability
@@ -463,6 +464,8 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | Proposal that does not conform to `output_schema` | Refused; the gate does not run |
 | Every member paused, nothing to wake them | Step fails as stalled |
 | A task is closed with no post about it, and the member that created or assigned it is paused | That member is woken and told which task was closed, and how |
+| Every member paused, one still holding a task | The holder is woken and told that its task is not closed |
+| That holder pauses again, and the board has not changed | Step fails as stalled |
 | New open task, and the first member woken does not claim it | Every other member it could wake is woken before the step fails as stalled |
 | A member's executor is lost while it holds a task | Task reopens; a notice is posted; the team finishes |
 | The lead is lost and cannot be restored | Step fails |
@@ -508,6 +511,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Accepted. The host, not the runtime, identifies the user who may read the board.
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 - **2026-12-31:** Closing a task wakes the member that created or assigned it. Before, a team could stall with its work done, because nothing told a waiting lead. Posting a task does not wake its author. Found by PromptKit.
+- **2026-12-31:** Before a team counts as stalled, a member that still holds a task is woken once and told so. A member often finishes with a plain reply and forgets to close its task. Suggested by PromptKit.
 
 ## References
 

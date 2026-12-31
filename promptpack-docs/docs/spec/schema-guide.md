@@ -1233,7 +1233,8 @@ An author can correct or withdraw its own posts, and the runtime tells the autho
 - a task assigned to it, or, if it holds none, a new open task that it did not just post itself;
 - another member closing a task it created or assigned;
 - a post that cites one of its posts, or a change to a post it relied on;
-- a failed gate, if it proposed the result.
+- a failed gate, if it proposed the result;
+- the team being about to stall while it holds a task it has not closed. This happens once, unless the board changes.
 
 **Ending.** A proposal must conform to `output_schema`, then pass the `gate` if there is one. If the gate does not pass, its output goes back to the member that proposed. The step fails if a runtime limit on the whole team is reached (`budget_exhausted`), or if every member is paused and nothing can wake one.
 
