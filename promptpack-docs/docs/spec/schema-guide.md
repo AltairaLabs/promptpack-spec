@@ -1128,9 +1128,11 @@ A gate is a deterministic check on when an `agent` step may finish, such as "the
 | The tool succeeds and `pass` is true | The step ends with the candidate as its output. |
 | The tool succeeds and `pass` is false | The tool's output goes back to the model and the loop continues. |
 | The tool errors, or `pass` compares a value the output does not have | The step fails. `retry` applies. |
+| The reply does not conform to the step's `output_schema` | The gate does not run and the step fails. `retry` applies. |
 | The host refuses the gate call | The step fails, says that the call was denied, and is not retried. |
 
 - Gate calls count against the runtime's limits. A step whose gate never passes fails as `budget_exhausted`, and the failure should include the last gate output.
+- A gate's output is tool output, even if the runtime sends it to the model as a user message. Input guardrails should not judge it as if a user had written it.
 - The model is not offered the gate tool unless the step also gets it as a tool.
 - A host may hold a gate call. The step then waits, and its `timeout` includes that time.
 - A `tool_called` tool runs before the gate, and may run again after each failed gate. Use one with no lasting effect, such as `submit`, and do the lasting work in a later step.
