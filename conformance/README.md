@@ -123,10 +123,11 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
 17. **`team`:** replace only the models, the pack's tools and the host's decisions. Each operation with a `member` is that member's next model reply.
     - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
     - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A member whose call is held cannot act until the call is decided.
-    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, or which of its tasks is not closed. Being woken for another reason is not enough.
+    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, or which of its tasks is not closed. Being woken for another reason is not enough. An `unclosed` reminder must also have come after the operation just before this one, because it is due only when the team is about to stall.
+    - Every operation must have been carried out. If the step ends before the last one, the fixture fails, whatever its status. The exception is a fixture whose `member_calls` says `null`, where no member starts.
     - A refused operation must leave the board as it was, and tell the member why.
     - An operation by a retired member stands for a call that was already on its way.
-    - After the last operation, members that still have a reply to give pause.
+    - After the last operation, members that still have a reply to give pause. From then on, no member may be told again that its task is not closed. Give the run a time limit, so that a runtime that keeps waking members fails instead of hanging.
     - After a retry, the labels in `start` name the members of the new team.
     - Throughout, check that no post's text appears in any member's system instructions, and that no two calls share a call key.
 18. **`size_limit`:** set your runtime's own limit on members to this number.
