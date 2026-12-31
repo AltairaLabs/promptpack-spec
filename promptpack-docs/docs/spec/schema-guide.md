@@ -1226,6 +1226,13 @@ An author can correct or withdraw its own posts, and the runtime tells the autho
 | `team__assign`, `team__add`, `team__retire` | Gives out a task; starts or ends a member | The lead, or every member with `organize: self` |
 | `team__finish` | Proposes the step's output, in the argument `output` | The lead, or every member with `organize: self` |
 
+**Waking.** A paused member is woken by:
+
+- a task assigned to it, or, if it holds none, a new open task;
+- another member closing a task it created or assigned;
+- a post that cites one of its posts, or a change to a post it relied on;
+- a failed gate, if it proposed the result.
+
 **Ending.** A proposal must conform to `output_schema`, then pass the `gate` if there is one. If the gate does not pass, its output goes back to the member that proposed. The step fails if a runtime limit on the whole team is reached (`budget_exhausted`), or if every member is paused and nothing can wake one.
 
 **Waiting and restarts.** When a host holds a member's call, only that member waits. In a composition with `durable: true`, a restart must not lose posts, tasks, members, held calls or what the team has spent.

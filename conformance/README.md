@@ -76,6 +76,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices |
 | `withdraw` | Withdraws a post | `post` |
 | `claim` | Claims an open task | `task` |
+| `close` | Closes a task the member holds | `outcome`, which is `done` or `dropped`, and `task`. Without `task`, it is the one the member was added with |
 | `add` | Starts a member | `role`, `as`, and `task` for the text of a first task |
 | `retire` | Retires a member | `target` |
 | `wait`, `reply` | Pauses the member: with `team__wait`, or by replying with no tool call | `body` for `reply` |
