@@ -1211,31 +1211,33 @@ How a [`team` step](#teamstep-kind-team-v1120) behaves. [RFC-0022](/docs/rfcs/te
 |---|---|
 | `fact` | Something observed. MUST cite evidence: a tool call that ran in this step, a file or an external source. |
 | `finding` | A conclusion. MUST cite at least one post. |
-| `task` | Work to do. At most one member holds it at a time. |
+| `task` | Work to do. It has a creator, which closes it, and at most one holder, which does the work. |
 | `question` | Something a member wants to know. |
 | `notice` | A change to the team or to a post. Written only by the runtime or its host. |
 
 An author can correct or withdraw its own posts. A host may also withdraw a post, for a person it has authorized. Either way, the runtime tells the authors of posts that relied on them, and new posts cannot cite them. Withdrawing a task that is not closed drops it.
 
+A task's holder reports by posting a result that cites the task. If it pauses while it still holds the task, or leaves the team, the runtime tells the creator.
+
 **Team tools.** The names are fixed, so prompts can mention them. The prefix `team__` is reserved.
 
 | Tool | Does | Who |
 |---|---|---|
-| `team__post`, `team__read`, `team__search` | Adds, reads or finds posts | Every member |
+| `team__post`, `team__read`, `team__search` | Adds, reads or finds posts | Every member. Only the lead can post a `task`, unless `organize` is `self` |
 | `team__revise` | Corrects or withdraws the member's own post | Every member |
-| `team__claim`, `team__close` | Takes an open task; marks a held task done or dropped | Every member; the holder |
+| `team__claim`, `team__close` | Takes an open task; closes a task as done or dropped | Every member; the task's creator |
 | `team__wait` | Pauses the member until something wakes it | Every member |
 | `team__assign`, `team__add`, `team__retire` | Gives out a task; starts or ends a member | The lead, or every member with `organize: self` |
 | `team__finish` | Proposes the step's output, in the argument `output` | The lead, or every member with `organize: self` |
 
 **Waking.** A paused member is woken by:
 
-- a task assigned to it, or, if it holds none, a new open task that it did not just post itself;
-- a task it created or assigned being closed by another member or by a withdrawal, or a task it holds being withdrawn;
-- a post that cites one of its posts, or a change to a post it relied on;
+- a task assigned to it, or, if it holds none, a new open task that it did not create;
+- a task it holds being closed or withdrawn;
+- the holder of a task it created pausing or leaving the team;
+- another member's post that cites one of its posts or a task it holds, or a change to a post it relied on;
 - a failed gate, if it proposed the result;
-- a person's message that the host passes to it;
-- the team being about to stall while it holds a task it has not closed. This happens once, unless the board changes.
+- a person's message that the host passes to it.
 
 **Ending.** A proposal must conform to `output_schema`, then pass the `gate` if there is one. If the gate does not pass, its output goes back to the member that proposed. The step fails if a runtime limit on the whole team is reached (`budget_exhausted`), or if every member is paused and nothing can wake one.
 

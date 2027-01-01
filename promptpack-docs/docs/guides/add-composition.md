@@ -185,7 +185,7 @@ A team splits the work as it goes, through a shared board. Use it when you can't
 }
 ```
 
-The first member in `start` leads: only it can add members, assign tasks and propose the result, unless you set `"organize": "self"`. Write each role's prompt to use the board, for example "claim a task with `team__claim` before you start". See [Teams](/docs/spec/schema-guide#teams-v1120).
+The first member in `start` leads: only it can add members, create tasks and propose the result, unless you set `"organize": "self"`. Write each role's prompt to use the board, for example "claim a task with `team__claim` before you start, and cite the task when you post your result". See [Teams](/docs/spec/schema-guide#teams-v1120).
 
 ### Step input bindings
 

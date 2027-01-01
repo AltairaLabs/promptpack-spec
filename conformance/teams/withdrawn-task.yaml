@@ -1,4 +1,4 @@
-description: Withdrawing a claimed task drops it. Its holder is told even though it is paused, and nobody can close or claim the task.
+description: Withdrawing a claimed task drops it. Its holder is told even though it is paused, and nobody can claim the task.
 pack: pack.yaml
 composition: led
 input: { goal: Find the fault. }
@@ -12,7 +12,7 @@ team:
       - { member: w1, do: claim, task: t1 }
       - { member: w1, do: wait }
       - { member: lead, do: withdraw, post: t1 }
-      - { member: w1, do: close, woken_by: { withdrawn: t1 }, task: t1, outcome: done, expect: refused }
+      - { member: w1, do: claim, woken_by: { withdrawn: t1 }, task: t1, expect: refused }
       - { member: w2, do: claim, task: t1, expect: refused }
       - { member: lead, do: finish, output: { answer: unknown } }
 expect:

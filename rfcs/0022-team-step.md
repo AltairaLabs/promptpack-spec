@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-26
-- **Updated:** 2026-12-31
+- **Updated:** 2027-01-01
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** [#107](https://github.com/AltairaLabs/promptpack-spec/issues/107)
 
@@ -63,7 +63,7 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 | `goal` | Yes | A `StepInput` (RFC 0010). Every member receives it. An object also fills the variables of the role prompts ([Members](#members), rule 4). |
 | `roles` | Yes | Prompt keys in this pack. Every member runs one of them. |
 | `start` | Yes | The roles present at the beginning, one member per entry. A role may appear more than once. |
-| `organize` | No | `lead` (default) or `self`. Who may add members, assign tasks and propose the result. |
+| `organize` | No | `lead` (default) or `self`. Who may add members, create tasks and propose the result. |
 | `output_schema` | Yes | Schema for the step's output. |
 | `gate` | No | An exit gate, as defined in [RFC 0021](./0021-agent-exit-gates.md). |
 
@@ -75,7 +75,7 @@ A builder starts on the goal. It can bring in investigators, post what it learns
 2. **Identity.** The runtime gives each member an ID when it starts, such as `investigator-2`, and sets it as the author of everything that member posts. A member MUST NOT be able to choose its own ID, or post as another member, a person or the host.
 3. **What a member is told.** When it starts, a member receives the goal, its own ID, the roles it may add (with each prompt's `description`), the current members, and its task if it was given one.
 4. **The goal and the role's prompt.** `goal` reaches a member's prompt as a step's `input` does ([RFC 0023](./0023-step-prompt-binding.md)). If it is written as an object, its keys fill the variables that role's prompt declares, and the other keys go in the user message. A string is always the user message. Roles may declare different variables. The runtime checks the goal against every prompt in `roles` before any member starts, and the step fails if a required variable has no value or a value does not conform. A post or a task never fills a variable.
-5. **`organize: lead`.** Only the member started for `start[0]`, the lead, may add members, assign tasks and propose the result. Other members may still create unassigned tasks, claim them and post. This is the default.
+5. **`organize: lead`.** Only the member started for `start[0]`, the lead, may add members, create and close tasks, and propose the result. Other members may claim tasks and post. This is the default.
 6. **`organize: self`.** Every member may do all of it.
 7. **Pausing.** A member that calls `team__wait`, or returns a response with no tool calls, is paused. It uses no model calls until [something wakes it](#waking).
 8. **Losing a member.** If a member fails or its executor is lost, the step does not fail. The runtime marks the member as lost, releases its tasks and puts a notice on the board. The exception is the lead under `organize: lead`: nobody else can finish, so if the runtime cannot restore it, the step fails. A failure caused by the step's limits is covered in [Ending the step](#ending-the-step).
@@ -98,7 +98,13 @@ The board is an ordered record of posts. Each post has an ID, a position, an aut
 1. **Evidence** is a tool call made in this step, a file, or an external source. The runtime gives each tool result an ID, unique within the step, which members see and can cite, whichever member made the call. A call counts as evidence if it ran and returned a result, including an error. A call that was denied or is still held does not count, and neither does a call to a [team tool](#team-tools). The runtime MUST refuse a `fact` that cites a tool call that does not count. It records files and external sources as given, without checking them.
 2. **Order.** Every accepted post gets a position. All members see the same posts in the same order.
 3. **Correcting.** An author may correct or withdraw its own post. Earlier versions are kept, reads return the latest, and a withdrawn post is returned as withdrawn, not left out. The runtime MUST tell the authors of posts that cite it, directly or through other posts, if they are still in the team. A post MUST NOT cite a post that is already withdrawn. One that cited it before keeps the citation, including when it is corrected. A host MAY withdraw a post, but not correct it, for a person it has authorized. The same rules then apply, the runtime also tells the post's author, and reads show that the host withdrew it.
-4. **Tasks.** A task has at most one holder at a time. If two members claim it at once, exactly one succeeds. A task whose holder is lost or retired becomes open again, and counts as a new open task for [waking](#waking). Withdrawing an open or claimed task closes it as dropped, so nobody can claim it. The runtime MUST tell the holder that it was withdrawn, and the member that created or assigned it that it was closed as dropped. If a host withdraws a task, its author may be due both notices, and gets them together. A member that withdrew it itself need not be told.
+4. **Tasks.** A task records its creator, its holder and its status. The member that does the work is never the one that closes it.
+   - Organizers create tasks. Only the creator can close one, as done or dropped. If the creator has left the team, any organizer can.
+   - A task has at most one holder at a time, and never its creator. If two members claim it at once, exactly one succeeds.
+   - The holder reports its result in a post that cites the task.
+   - A task whose holder is lost or retired becomes open again, and counts as a new open task for [waking](#waking).
+   - Withdrawing an open or claimed task closes it as dropped.
+   - **Notifications.** The runtime MUST tell the holder when the task is closed or withdrawn, and when another member's post cites it. It MUST tell the creator when a post cites the task, and when the holder leaves the team or pauses while it still holds the task. It tells the creator of a pause once, and again only if the creator has posted about the task since, or the holder has changed. Nobody is told of a change they made.
 5. **Access.** Among agents, only current members of this step execution can read, search or write the board. The runtime decides who is a member, never anything an agent says.
    - Access ends when the member is retired or lost, or the step ends.
    - An agent that a member calls as a tool is not a member. It gets no team tools and no access to the board.
@@ -124,12 +130,12 @@ The runtime provides these tools to members. The prefix `team__` is reserved. Th
 
 | Tool | Does | Who |
 |---|---|---|
-| `team__post` | Adds a `fact`, `finding`, `question` or unassigned `task`, with its citations | Every member |
+| `team__post` | Adds a `fact`, `finding`, `question` or unassigned `task`, with its citations | Every member; only organizers add a `task` |
 | `team__read` | Returns posts after a position, optionally by type or author | Every member |
 | `team__search` | Finds posts by text | Every member |
 | `team__revise` | Corrects or withdraws one of the member's own posts | Every member |
 | `team__claim` | Claims an open task | Every member |
-| `team__close` | Marks a task the member holds as done or dropped | The holder |
+| `team__close` | Closes a task as done or dropped | The task's creator |
 | `team__wait` | Pauses the member | Every member |
 | `team__assign` | Creates a task for a member, or gives an open one to it | Organizers |
 | `team__add` | Starts a member in one of the declared `roles`, optionally with a task | Organizers |
@@ -149,15 +155,14 @@ A host MAY give every member tools of its own, such as one to raise a concern wi
 A paused member is woken by any of these:
 
 - a task assigned to it;
-- a post that cites one of its posts;
+- another member's post that cites one of its posts, or a task it holds;
 - a correction to, or withdrawal of, a post it cited, directly or through other posts;
 - the host withdrawing one of its posts;
-- the withdrawal of a task it holds, unless it withdrew the task itself;
-- a new open task, if it holds none. Posting a task does not wake its own author, but a task that reopens can;
-- a task it created or assigned being closed, as done or dropped, by another member or by a withdrawal it did not make;
+- the closing or withdrawal of a task it holds;
+- a new open task that it did not create, if it holds none;
+- the holder of a task it created pausing or leaving the team ([The Board](#the-board), rule 4);
 - a failed gate, if it proposed the result;
-- a person's message that the host passes to it;
-- the team being about to stall while it holds a task ([Ending the Step](#ending-the-step), rule 6).
+- a person's message that the host passes to it.
 
 On waking, a member receives what woke it, its open task if it has one, and the position of the last post it was given. A runtime MAY continue the member's conversation or start a new one. If it starts a new one, it MUST also give the member the goal and its own earlier posts. A runtime MAY wake only some of the members a new open task could wake, provided that at least one is woken. Events that arrive while a member is working are delivered before it next pauses.
 
@@ -168,7 +173,7 @@ On waking, a member receives what woke it, its open task if it has one, and the 
 3. **One proposal at a time.** While a gate runs or its call is held, another `team__finish` is refused. Other members keep working.
 4. **No gate.** The first valid proposal ends the step.
 5. **Ending.** When the step ends, for any reason, the runtime stops every member, and the board accepts no more posts.
-6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. While a task is open, the runtime MUST first have woken every member that the task could wake. While a member holds a task, the runtime MUST first have woken that member and told it that the task is not closed. If the member pauses again and the board has not changed since it was woken, the runtime does not wake it for this reason again. A team is not stalled while a person's message to a member is waiting to be delivered. Nor is it stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
+6. **Stalled.** If every remaining member is paused and nothing can wake one, the step fails. While a task is open, the runtime MUST first have woken every member that the task could wake. A team is not stalled while a person's message to a member is waiting to be delivered. Nor is it stalled while a member's call or a gate call is held, because the decision lets a member continue or ends the step. A runtime SHOULD report this distinctly from other errors.
 7. **Limits.** Limits on the step count all its members together. A step stopped by one fails as `budget_exhausted` (RFC 0020). RFC 0020 lets a loop overrun a limit by at most one model round-trip or tool call. For a team, that allowance applies to each member that is running when the limit is reached. A member stopped by a limit of its own is lost ([Members](#members), rule 8), and the step does not fail for that reason alone. A runtime MAY first hold the team while its operator decides whether to raise the limit. Refusing `team__add` because the team is at its size limit is not a stop: the member is told, and the team continues.
 
 ### Determinism and Durability
@@ -183,7 +188,7 @@ A team's route is not repeatable: members, posts and their order can differ betw
 
 In a composition with `durable: true`, the team resumes after an orchestrator restart; it is not started again. The restart MUST NOT lose:
 
-- accepted posts, and which member holds each task;
+- accepted posts, and each task's creator, holder and status;
 - the list of members, and events that have not yet been delivered to them;
 - the record of tool calls that posts can cite;
 - held calls, and a proposal whose gate is running or held;
@@ -205,7 +210,7 @@ The rules below do not rely on tool metadata such as `action_scope`, which is op
 6. **Membership adds no authority.** Apart from the team tools and the host's own, a member has only its prompt's tools, whatever a post or task asks ([Posts Are Data](#posts-are-data), rule 3).
 7. **Posts are data.** They never enter system instructions.
 8. **Only the output leaves through the step.** Later steps never see the board.
-9. **Least power by default.** Unless the pack says `organize: self`, one member can add members, assign tasks and propose the result.
+9. **Least power by default.** Unless the pack says `organize: self`, one member can add members, create and close tasks, and propose the result.
 
 They leave these risks:
 
@@ -469,7 +474,7 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | Post that cites a withdrawn post | Refused; a post that cited it before keeps the citation |
 | Correct a post that cites a post withdrawn since | Accepted, with the citation |
 | Withdraw a task that another member holds | Closed as dropped; the holder is told, and nobody can claim it |
-| The host withdraws a task | As above; the member that created or assigned it is told that it was closed as dropped |
+| The host withdraws a task | As above; its creator is told too |
 | `organize: lead`, a writer's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
 | `team__add` with an undeclared role | Refused |
 | No `organize`, second member's tool list | Has no `team__add`, `team__assign`, `team__retire` or `team__finish` |
@@ -481,11 +486,16 @@ These use the RFC 0018 fixture format, with a script of operations per member, s
 | The host passes a person's message to a paused member | That member is woken and given the message. It is not on the board, and no other member is given it |
 | The host passes a person's message to a working member, which then pauses | The member is given the message; the team is not stalled |
 | Every member paused, nothing to wake them | Step fails as stalled |
-| A task is closed with no post about it, and the member that created or assigned it is paused | That member is woken and told which task was closed, and how |
-| Every member paused, one still holding a task | The holder is woken and told that its task is not closed |
-| That holder pauses again, and the board has not changed | Step fails as stalled |
+| The holder of a task pauses without a post about it, while the creator is paused | The creator is woken and told which task |
+| The creator pauses again without acting, and nothing else can wake a member | Step fails as stalled |
+| That holder is woken for another reason and pauses again | The creator is not told again |
+| The creator posts about the task, and the holder then pauses | The holder is woken by the post; the creator is told again |
+| The holder, or any member but the creator, closes a task | Refused |
+| The creator closes a task whose holder is paused | The holder is woken and told how it was closed |
+| A member claims a task it created | Refused |
+| `organize: lead`, a member other than the lead creates a task | Refused |
 | New open task, and the first member woken does not claim it | Every other member it could wake is woken before the step fails as stalled |
-| A member's executor is lost while it holds a task | Task reopens; a notice is posted; the team finishes |
+| A member's executor is lost while it holds a task | Task reopens; its creator is told; a notice is posted; the team finishes |
 | The lead is lost and cannot be restored | Step fails |
 | A member's call held while others work | The others continue; the step does not wait |
 | Every member paused except one whose call is held | Step waits; it is not stalled |
@@ -529,12 +539,11 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-30:** Added [Security](#security). The board is closed to agents outside the team, and the user who started the run may read it. `organize` defaults to `lead`.
 - **2026-12-30:** Accepted. The host, not the runtime, identifies the user who may read the board.
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
-- **2026-12-31:** Closing a task wakes the member that created or assigned it. Before, a team could stall with its work done, because nothing told a waiting lead. Posting a task does not wake its author. Found by PromptKit.
-- **2026-12-31:** Before a team counts as stalled, a member that still holds a task is woken once and told so. A member often finishes with a plain reply and forgets to close its task. Suggested by PromptKit.
 - **2026-12-31:** Hosts may give members tools of their own and withdraw posts, and they decide which people may read the board. By default, that is only the user who started the run.
 - **2026-12-31:** Only members post on the board. A host could let the user who started the run post before.
-- **2026-12-31:** A new post cannot cite a withdrawn one. Withdrawing a task closes it as dropped, and its holder and the member that created or assigned it are told. Before, a lead could wait for a task that no longer existed. Found by PromptKit.
+- **2026-12-31:** A new post cannot cite a withdrawn one. Withdrawing a task closes it as dropped. Found by PromptKit.
 - **2026-12-31:** A person's message that the host passes to a member wakes it. It is not a post. If the member's call is held, the message arrives no later than the decision, and never decides the call.
+- **2027-01-01:** Organizers create tasks, and only a task's creator closes it. Before, the holder closed its own task, and a team could stall with its work done because the holder forgot. The creator is now told when the holder pauses or leaves.
 
 ## References
 

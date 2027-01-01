@@ -230,14 +230,14 @@
           }
         },
         "post": { "type": "string" },
-        "task": { "type": "string", "description": "For claim and close, the task's label. For add, the text of a task for the new member." },
+        "task": { "type": "string", "description": "For claim and close, the task's label, or the label of the member that was added with it. For add, the text of a task for the new member." },
         "outcome": { "enum": ["done", "dropped"], "description": "For close, how the task ended." },
         "woken_by": {
           "type": "object",
           "additionalProperties": false,
-          "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["unclosed"], "not": { "required": ["outcome"] } }, { "required": ["withdrawn"], "not": { "required": ["outcome"] } }, { "required": ["message"], "not": { "required": ["outcome"] } }],
-          "properties": { "closed": { "type": "string" }, "unclosed": { "type": "string" }, "withdrawn": { "type": "string" }, "message": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
-          "description": "What woke the member before this operation: the closing of a task, by another member or by its withdrawal, given by its label, or by the label of the member that was added with it; a reminder that it still holds a task; the withdrawal of a post it wrote or relied on, or of a task it holds; or a person's message, given by its label."
+          "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["stopped"], "not": { "required": ["outcome"] } }, { "required": ["withdrawn"], "not": { "required": ["outcome"] } }, { "required": ["message"], "not": { "required": ["outcome"] } }],
+          "properties": { "closed": { "type": "string" }, "stopped": { "type": "string" }, "withdrawn": { "type": "string" }, "message": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
+          "description": "What woke the member before this operation: the closing of a task it holds; the holder of a task it created pausing or leaving the team; the withdrawal of a post it wrote or relied on, or of a task it holds; or a person's message, given by its label."
         },
         "role": { "type": "string" },
         "target": { "type": "string", "description": "For retire, the member retired. For message, the member that is given it." },
@@ -259,7 +259,7 @@
         { "if": { "properties": { "do": { "const": "decide_gate" } } }, "then": { "required": ["gate"] } },
         { "if": { "properties": { "do": { "const": "finish" } } }, "then": { "required": ["output"] } },
         { "if": { "properties": { "do": { "const": "claim" } } }, "then": { "required": ["task"] } },
-        { "if": { "properties": { "do": { "const": "close" } } }, "then": { "required": ["outcome"] } },
+        { "if": { "properties": { "do": { "const": "close" } } }, "then": { "required": ["task", "outcome"] } },
         { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] }, "else": { "properties": { "member": { "not": { "const": "host" } } } } },
         { "if": { "properties": { "do": { "const": "add" } } }, "then": { "required": ["role", "as"] } },
         { "if": { "properties": { "do": { "const": "retire" } } }, "then": { "required": ["target"] } },

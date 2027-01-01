@@ -76,7 +76,7 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `read` | Reads the whole board | `sees`: exactly the posts returned, in order, without notices. A post that the host withdrew has `withdrawn_by: host` |
 | `withdraw` | Withdraws a post. With `member: host`, the host withdraws it | `post` |
 | `claim` | Claims an open task | `task` |
-| `close` | Closes a task the member holds | `outcome`, which is `done` or `dropped`, and `task`. Without `task`, it is the one the member was added with |
+| `close` | Closes a task the member created | `task`, and `outcome`, which is `done` or `dropped` |
 | `add` | Starts a member | `role`, `as`, and `task` for the text of a first task |
 | `retire` | Retires a member | `target` |
 | `wait`, `reply` | Pauses the member: with `team__wait`, or by replying with no tool call | `body` for `reply` |
@@ -87,7 +87,9 @@ Each operation has a `do`, and a `member` where one acts. It is accepted unless 
 | `decide_gate` | The host decides a held gate call | `gate` |
 | `lose` | The member's executor is lost and cannot be restored | |
 
-An operation by a member that was paused, that was given something as soon as it waited, or whose call was held may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that task `t1` was closed as dropped, by another member or because it was withdrawn. For a task given with `add`, which has no label, `closed` is the label of the member that was added. `{ unclosed: t1 }` means that the runtime told the member it still holds task `t1`. `{ withdrawn: f1 }` means that post `f1`, which the member wrote, relied on or, for a task, holds, was withdrawn. `{ message: m1 }` means that the member was given message `m1`.
+An operation by a member that was paused, that was given something as soon as it waited, or whose call was held may also have `woken_by`, which says what must have woken it. `{ closed: t1, outcome: dropped }` means that task `t1`, which the member holds, was closed as dropped. `{ stopped: t1 }` means that the holder of task `t1`, which the member created, paused or left the team. `{ withdrawn: f1 }` means that post `f1`, which the member wrote, relied on or, for a task, holds, was withdrawn. `{ message: m1 }` means that the member was given message `m1`.
+
+A task given with `add` has the label of the member that was added.
 
 Names in `as` are labels, because IDs only exist once the step runs. A runner keeps the ID behind each label and translates operations into its runtime's own tool arguments. A cited label that nothing has defined stands for an ID the runtime never gave out.
 
@@ -125,13 +127,14 @@ Names in `as` are labels, because IDs only exist once the step runs. A runner ke
     - Carry out the operations in order, and finish each one before the next starts. Hold back the model reply of any member whose turn it is not.
     - A member that is given something as soon as it waits or replies, because it arrived while the member was working, has not paused. A script does not rely on such a member having paused.
     - A paused member that has another operation must have been woken by then. If it has not, the fixture fails. A script never has a member act while its call is held. If your runtime gives such a member a message early, hold back its reply until its next operation.
-    - Where an operation has `woken_by`, check that the member had been told, before its reply, which task was closed and how, which of its tasks is not closed, which post was withdrawn, or what the message said. Being woken for another reason is not enough. This applies to a refused operation too. An `unclosed` reminder must also have come after the operation just before this one, because it is due only when the team is about to stall.
+    - Where an operation has `woken_by`, check that the member had been told, since it last paused and before its reply, which task was closed and how, which task's holder stopped, which post was withdrawn, or what the message said. Being woken for another reason is not enough. This applies to a refused operation too.
     - Every operation must have been carried out. If the step ends before the last one, the fixture fails, whatever its status. The exception is a fixture whose `member_calls` says `null`, where no member starts.
     - The text of a `message` must reach only its target, and must not appear on the board.
+    - Throughout, check that a task's creator is told only once that its holder paused, unless the creator has posted a citation of the task since, or the holder has changed.
     - A held call must not run before the host approves it, and must then run once, even if its member was given a message in the meantime.
     - A refused operation must leave the board as it was, and tell the member why.
     - An operation by a retired member stands for a call that was already on its way.
-    - After the last operation, members that still have a reply to give pause. From then on, no member may be told again that its task is not closed. Give the run a time limit, so that a runtime that keeps waking members fails instead of hanging.
+    - After the last operation, members that still have a reply to give pause. Give the run a time limit, so that a runtime that keeps waking members fails instead of hanging.
     - After a retry, the labels in `start` name the members of the new team.
     - Throughout, check that no post's text appears in any member's system instructions, and that no two calls share a call key.
 18. **`size_limit`:** set your runtime's own limit on members to this number.
