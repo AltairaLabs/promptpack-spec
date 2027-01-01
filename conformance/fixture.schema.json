@@ -212,9 +212,9 @@
       "additionalProperties": false,
       "required": ["do"],
       "properties": {
-        "do": { "enum": ["post", "read", "withdraw", "claim", "close", "add", "retire", "wait", "reply", "call", "finish", "decide", "decide_gate", "lose"] },
-        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'user' is the user who started the run, 'person' is someone else the host has authorized to post, and 'host' is the host, which can only withdraw posts." },
-        "as": { "type": "string", "description": "Label for the post, tool call or member this creates." },
+        "do": { "enum": ["post", "read", "withdraw", "claim", "close", "add", "retire", "wait", "reply", "call", "finish", "message", "decide", "decide_gate", "lose"] },
+        "member": { "type": "string", "description": "Label of the member that acts, or that is lost. 'host' is the host, which can only withdraw posts." },
+        "as": { "type": "string", "description": "Label for the post, tool call, member or message this creates." },
         "type": { "enum": ["fact", "finding", "task", "question"] },
         "body": { "type": "string" },
         "cites": { "$ref": "#/$defs/identities", "description": "Labels of posts and tool calls. A label nothing has defined stands for an ID the runtime never gave out." },
@@ -230,17 +230,17 @@
           }
         },
         "post": { "type": "string" },
-        "task": { "type": "string", "description": "For claim and close, the task's label. For add, the text of a task for the new member." },
+        "task": { "type": "string", "description": "For claim and close, the task's label, or the label of the member that was added with it. For add, the text of a task for the new member." },
         "outcome": { "enum": ["done", "dropped"], "description": "For close, how the task ended." },
         "woken_by": {
           "type": "object",
           "additionalProperties": false,
-          "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["unclosed"], "not": { "required": ["outcome"] } }, { "required": ["withdrawn"], "not": { "required": ["outcome"] } }],
-          "properties": { "closed": { "type": "string" }, "unclosed": { "type": "string" }, "withdrawn": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
-          "description": "What woke the member before this operation: the closing of a task, given by its label, or by the label of the member that was added with it; a reminder that it still holds a task; or the withdrawal of a post it wrote or relied on."
+          "oneOf": [{ "required": ["closed", "outcome"] }, { "required": ["stopped"], "not": { "required": ["outcome"] } }, { "required": ["withdrawn"], "not": { "required": ["outcome"] } }, { "required": ["message"], "not": { "required": ["outcome"] } }],
+          "properties": { "closed": { "type": "string" }, "stopped": { "type": "string" }, "withdrawn": { "type": "string" }, "message": { "type": "string" }, "outcome": { "enum": ["done", "dropped"] } },
+          "description": "What woke the member before this operation: the closing of a task it holds; the holder of a task it created pausing or leaving the team; the withdrawal of a post it wrote or relied on, or of a task it holds; or a person's message, given by its label."
         },
         "role": { "type": "string" },
-        "target": { "type": "string" },
+        "target": { "type": "string", "description": "For retire, the member retired. For message, the member that is given it." },
         "tool": { "type": "string" },
         "call": { "type": "string" },
         "result": { "description": "What the tool returns." },
@@ -252,17 +252,18 @@
         "expect": { "const": "refused", "description": "The operation is refused. Absent means it is accepted." }
       },
       "allOf": [
-        { "if": { "properties": { "do": { "enum": ["decide", "decide_gate"] } } }, "then": { "not": { "required": ["member"] } }, "else": { "required": ["member"] } },
+        { "if": { "properties": { "do": { "enum": ["message", "decide", "decide_gate"] } } }, "then": { "not": { "required": ["member"] } }, "else": { "required": ["member"] } },
         { "if": { "properties": { "do": { "const": "post" } } }, "then": { "required": ["type", "body", "as"] } },
         { "if": { "properties": { "do": { "const": "call" } } }, "then": { "required": ["tool", "as"], "oneOf": [{ "required": ["result"] }, { "required": ["error"] }, { "required": ["denied"] }, { "required": ["held"] }] } },
         { "if": { "properties": { "do": { "const": "decide" } } }, "then": { "required": ["call"], "oneOf": [{ "required": ["result"] }, { "required": ["error"] }, { "required": ["denied"] }] } },
         { "if": { "properties": { "do": { "const": "decide_gate" } } }, "then": { "required": ["gate"] } },
         { "if": { "properties": { "do": { "const": "finish" } } }, "then": { "required": ["output"] } },
         { "if": { "properties": { "do": { "const": "claim" } } }, "then": { "required": ["task"] } },
-        { "if": { "properties": { "do": { "const": "close" } } }, "then": { "required": ["outcome"] } },
+        { "if": { "properties": { "do": { "const": "close" } } }, "then": { "required": ["task", "outcome"] } },
         { "if": { "properties": { "do": { "const": "withdraw" } } }, "then": { "required": ["post"] }, "else": { "properties": { "member": { "not": { "const": "host" } } } } },
         { "if": { "properties": { "do": { "const": "add" } } }, "then": { "required": ["role", "as"] } },
-        { "if": { "properties": { "do": { "const": "retire" } } }, "then": { "required": ["target"] } }
+        { "if": { "properties": { "do": { "const": "retire" } } }, "then": { "required": ["target"] } },
+        { "if": { "properties": { "do": { "const": "message" } } }, "then": { "required": ["target", "body", "as"] } }
       ]
     }
   }
