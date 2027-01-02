@@ -1,9 +1,9 @@
 # RFC 0023: How a Composition Step Uses Its Prompt
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-29
-- **Updated:** 2026-12-30
+- **Updated:** 2027-01-01
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** —
 
@@ -15,7 +15,7 @@ Define two things [RFC 0010](./0010-workflow-composition.md) left open about `pr
 
 A step names a prompt with `prompt_task`, but the spec does not say how the two fit together.
 
-- **Input.** Templates have `{{name}}` placeholders, filled from declared `variables` ([RFC 0003](./0003-template-variables.md)). Steps have `input`. Nothing connects them. Published examples use an undeclared `{{input}}`, which the spec never defines and which fails to render in PromptKit. PromptKit sends the whole input as the user message.
+- **Input.** Templates have `{{name}}` placeholders, filled from declared `variables` ([RFC 0003](./0003-template-variables.md)). Steps have `input`. Nothing connects them. Published examples use an undeclared `{{input}}`, which the spec never defines and which fails to render in PromptKit. PromptKit sent the whole input as the user message before v2.31.0.
 - **Tools.** `AgentStep.tools` is a "subset of the pack's tools". `Prompt.tools` is the list the prompt "is allowed to use". When a step lists a tool that its prompt does not, the first says the step gets it and the second says it does not.
 
 ### Goals
@@ -204,6 +204,7 @@ None.
 - **2026-12-30:** Accepted. No change to the design. The schema descriptions, docs and examples follow in the implementation PR.
 - **2026-12-30:** Schema descriptions, docs, examples and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 - **2026-12-30:** From the first implementation, in PromptKit: placeholders inside an inserted value are never filled, and a runtime may need to send an opening message when `input` adds none.
+- **2027-01-01:** Implemented. [PromptKit v2.31.0](https://github.com/AltairaLabs/PromptKit/releases/tag/v2.31.0) fills a step's prompt from its input ([PromptKit#3256](https://github.com/AltairaLabs/PromptKit/pull/3256)) and passes all 19 conformance fixtures. No change to the design.
 
 ## References
 

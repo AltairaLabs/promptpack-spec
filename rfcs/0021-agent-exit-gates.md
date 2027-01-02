@@ -1,9 +1,9 @@
 # RFC 0021: Agent Step Exit Gates
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-01
-- **Updated:** 2026-12-31
+- **Updated:** 2027-01-01
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** —
 
@@ -230,6 +230,7 @@ A `prompt_task` gate whose structured output feeds `pass`. Same rules, but not d
 - **2026-12-30:** Accepted. Rule 6 now covers a step that gets its tools from its prompt (RFC 0023).
 - **2026-12-30:** Schema, docs and conformance fixtures shipped in spec v1.12.0. Status stays Accepted until a runtime supports it.
 - **2026-12-31:** A reply that does not conform to `output_schema` fails the step. Before, a runtime that does not check replies could have ended the step without running the gate. Found while implementing gates in PromptKit.
+- **2027-01-01:** Implemented. [PromptKit v2.31.0](https://github.com/AltairaLabs/PromptKit/releases/tag/v2.31.0) supports exit gates ([PromptKit#3259](https://github.com/AltairaLabs/PromptKit/pull/3259)) and passes all 17 conformance fixtures. No change to the design.
 
 ## References
 

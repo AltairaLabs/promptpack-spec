@@ -1,6 +1,6 @@
 # RFC 0022: `team` Composition Step
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-12-26
 - **Updated:** 2027-01-01
@@ -443,8 +443,8 @@ None.
    - [x] Cross-language and behavioral fixtures. Those listed as not covered in `conformance/README.md` need a runtime's own tests.
    - [x] Spec docs, and the RFC 0010 and RFC 0018 updates.
 2. **Reference runtime (informational)**
-   - [ ] An in-memory board and team step.
-   - [ ] A conformance suite for hosts that supply their own board.
+   - [x] An in-memory board and team step.
+   - [x] A conformance suite for hosts that supply their own board.
 
 `team` cannot do without RFCs 0021 and 0023. RFC 0019 is needed for durable teams, and RFC 0018 for a team per item.
 
@@ -544,6 +544,7 @@ A board ends with its step. Keeping part of it for later runs needs rules on che
 - **2026-12-31:** A new post cannot cite a withdrawn one. Withdrawing a task closes it as dropped. Found by PromptKit.
 - **2026-12-31:** A person's message that the host passes to a member wakes it. It is not a post. If the member's call is held, the message arrives no later than the decision, and never decides the call.
 - **2027-01-01:** Organizers create tasks, and only a task's creator closes it. Before, the holder closed its own task, and a team could stall with its work done because the holder forgot. The creator is now told when the holder pauses or leaves.
+- **2027-01-01:** Implemented. [PromptKit v2.31.0](https://github.com/AltairaLabs/PromptKit/releases/tag/v2.31.0) supports `team` ([PromptKit#3264](https://github.com/AltairaLabs/PromptKit/pull/3264), with the final task rules in [PromptKit#3279](https://github.com/AltairaLabs/PromptKit/pull/3279)) and passes all 47 conformance fixtures. No change to the design.
 
 ## References
 
