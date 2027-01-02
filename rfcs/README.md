@@ -49,16 +49,15 @@ Each RFC has one of the following statuses:
 | 0016 | [Governance Obligations, Vocabulary and Policy Annotation](0016-governance-and-policy-annotation.md) | Implemented | Charlie Holland | 2026-08-31 |
 | 0017 | [Provider References](0017-provider-references.md) | Implemented | Charlie Holland | 2026-10-07 |
 | 0018 | [`foreach` Composition Step](0018-foreach.md) | Implemented | Charlie Holland | 2026-11-29 |
+| 0019 | [Durable Compositions](0019-durable-compositions.md) | Implemented | Charlie Holland | 2026-11-29 |
 | 0020 | [Resource Limits Are Runtime Policy](0020-runtime-resource-policy.md) | Implemented | Charlie Holland | 2026-12-01 |
+| 0021 | [Agent Step Exit Gates](0021-agent-exit-gates.md) | Implemented | Charlie Holland | 2026-12-01 |
+| 0022 | [`team` Composition Step](0022-team-step.md) | Implemented | Charlie Holland | 2026-12-26 |
+| 0023 | [How a Composition Step Uses Its Prompt](0023-step-prompt-binding.md) | Implemented | Charlie Holland | 2026-12-29 |
 
 ## Active RFCs
 
-| Number | Title | Status | Author | Created |
-|--------|-------|--------|--------|---------|
-| 0019 | [Durable Compositions](0019-durable-compositions.md) | Accepted | Charlie Holland | 2026-11-29 |
-| 0021 | [Agent Step Exit Gates](0021-agent-exit-gates.md) | Accepted | Charlie Holland | 2026-12-01 |
-| 0022 | [`team` Composition Step](0022-team-step.md) | Accepted | Charlie Holland | 2026-12-26 |
-| 0023 | [How a Composition Step Uses Its Prompt](0023-step-prompt-binding.md) | Accepted | Charlie Holland | 2026-12-29 |
+None.
 
 ## Process
 

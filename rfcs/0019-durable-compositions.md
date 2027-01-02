@@ -1,9 +1,9 @@
 # RFC 0019: Durable Compositions
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Author(s):** Charlie Holland
 - **Created:** 2026-11-29
-- **Updated:** 2026-12-30
+- **Updated:** 2027-01-01
 - **Discussion:** [RFC Comments](https://github.com/AltairaLabs/promptpack-spec/discussions/categories/rfc-comments)
 - **Related Issues:** TBD
 
@@ -595,10 +595,10 @@ Runtimes:
    - [x] Behavioural fixtures (below), added after v1.11.0.
    - [x] Spec docs, and the RFC 0010 and RFC 0013 updates.
 2. **Reference runtime (informational)**
-   - [ ] Executors can report "not finished yet", and the engine dispatches every ready step before suspending.
-   - [ ] Composition steps wait on held tool calls instead of failing.
-   - [ ] An in-memory executor with scripted events and holds.
-   - [ ] A conformance kit with orchestrator-crash and executor-loss cases for durable executors. This is where G5 is tested.
+   - [x] Executors can report "not finished yet", and the engine dispatches every ready step before suspending.
+   - [x] Composition steps wait on held tool calls instead of failing.
+   - [x] An in-memory executor with scripted events and holds.
+   - [x] A conformance kit with orchestrator-crash and executor-loss cases for durable executors. This is where G5 is tested. PromptKit's kit crashes both together, so a host whose executors outlive the orchestrator must test attaching to a live execution (G3) itself.
 
 ## Testing Strategy
 
@@ -680,7 +680,7 @@ Timeout fixtures use a fake clock advanced by the runner. How a runtime exposes 
 - [x] Schema guide section as listed under [Specification Impact](#specification-impact), including what the spec does not promise (a tool call cut off in a lost attempt)
 - [x] `await_event` delivery rules from the sender's side
 - [x] Level 4, noting that levels are not cumulative
-- [ ] Schema reference regenerated
+- [x] Schema reference regenerated
 
 ## Future Considerations
 
@@ -707,6 +707,7 @@ If senders that cannot retry turn out to be common, a later RFC could define an 
 - **2026-12-30:** Each tool call gets its own call key, because calls in one attempt share the dispatch key and a tool deduplicating on it could skip a different call. Corrected the claim that deduplicating on the dispatch key prevents a double effect on retry: each attempt has its own key.
 - **2026-12-30:** A call key is never reused for a different call, so a key made only from the call's position is not enough.
 - **2026-12-30:** A runtime may give tools a hash of a key, and should not send raw keys that contain run data to remote tools.
+- **2027-01-01:** Implemented. [PromptKit v2.30.0](https://github.com/AltairaLabs/PromptKit/releases/tag/v2.30.0) supports waits, `await_event`, `on_timeout` and durable compositions. Durable runs need a host that keeps a journal. [PromptKit v2.31.0](https://github.com/AltairaLabs/PromptKit/releases/tag/v2.31.0) also sends call keys to tools outside the process ([PromptKit#3247](https://github.com/AltairaLabs/PromptKit/pull/3247)) and passes all 27 conformance fixtures. No change to the design.
 
 ## References
 
